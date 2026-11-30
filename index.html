@@ -1564,6 +1564,8 @@ function vLoan(){
   const key=S.periodKey;const locked=isLocked(key);
   const list=Object.entries(S.loans).map(([id,l])=>{const posted=(l.potongan||{})[key]!=null;const paidOther=loanPaidBefore(l,key);const now=loanDeduction(l,key);const sisaAwal=(+l.jumlah||0)-paidOther;return Object.assign({_id:id,posted,paidOther,now,sisaAwal,sisaAkhir:sisaAwal-now},l)})
     .sort((a,b)=>(b.sisaAwal>0)-(a.sisaAwal>0)||byRank(S.emps[a.empId]||{id:a.empId},S.emps[b.empId]||{id:b.empId}));
+  // sudah lunas sebelum periode ini dan tidak dipotong lagi: pindah ke Riwayat kasbon lunas (data tidak dihapus)
+  const aktif=list.filter(l=>l.sisaAwal>0||l.now>0||l.posted),lunas=list.filter(l=>!(l.sisaAwal>0||l.now>0||l.posted)).sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
   let tAwal=0,tNow=0,tAkhir=0;list.forEach(l=>{tAwal+=Math.max(0,l.sisaAwal);tNow+=l.now;tAkhir+=Math.max(0,l.sisaAkhir)});
   const canRestore=list.some(l=>!l.posted&&Object.keys(l.potongan||{}).some(k=>k>key&&l.potongan[k]!=null));
   return topbar('Kasbon & pinjaman',true,(canRestore?'<button class="btn" data-act="restoreLoans">'+(S.armed==='restoreLoans'?'Klik lagi untuk memindahkan':'Pulihkan potongan '+esc(periodLabel(key)))+'</button>':'')+'<button class="btn primary" data-act="addLoan">+ Catat kasbon</button>')+
@@ -1572,12 +1574,18 @@ function vLoan(){
   '<div class="kpi"><span class="k">Sisa setelah '+periodLabel(key)+'</span><span class="v">Rp '+rp(tAkhir)+'</span></div></div>'+
   '<p class="note" style="margin:0">Cicilan otomatis dipotong di payroll setiap periode (maksimal sebesar sisa). Potongan resmi tercatat dan saldo berkurang permanen saat payroll periode itu <b>dikunci</b>. Gunakan tombol ‹ › untuk melihat periode lain.</p>'+
   '<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Tanggal</th><th class="num">Jumlah kasbon</th><th class="num">Cicilan/bulan</th><th class="num">Sisa sebelum</th><th class="num">Potongan '+esc(periodLabel(key))+'</th><th class="num">Sisa setelah</th><th>Riwayat</th><th></th></tr></thead><tbody>'+
-  (list.length?list.map(l=>{const e=S.emps[l.empId]||{nama:l.empId+' (data karyawan dihapus)'};
+  (aktif.length?aktif.map(l=>{const e=S.emps[l.empId]||{nama:l.empId+' (data karyawan dihapus)'};
     return '<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(l.empId)+(l.keterangan?' · '+esc(l.keterangan):'')+'</div></td><td class="sub">'+fmtD(l.tanggal)+'</td><td class="num">'+rp(l.jumlah)+'</td><td class="num">'+rp(l.cicilan)+'</td><td class="num">'+rp(Math.max(0,l.sisaAwal))+'</td>'+
     '<td class="num">'+(l.now?'−'+rp(l.now)+'<div>'+(l.posted?'<span class="pill p-ok">Tercatat</span>':'<span class="pill p-warn">Menunggu kunci</span>')+'</div>':'–')+'</td>'+
     '<td class="num">'+(l.sisaAkhir>0?'<b>'+rp(l.sisaAkhir)+'</b>':'<span class="pill p-ok">Lunas</span>')+'</td>'+
-    '<td class="sub" style="white-space:normal;min-width:150px">'+(Object.values(l.potongan||{}).some(v=>v!=null)?Object.entries(l.potongan).filter(([k,v])=>v!=null).sort().map(([k,v])=>esc(periodLabel(k))+': '+rp(v)).join('<br>'):'Belum ada potongan tercatat')+'</td><td><button class="btn" data-act="editLoan" data-id="'+esc(l._id)+'">Ubah</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Belum ada kasbon.</td></tr>')+
-  '</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="num">'+rp(tAwal)+'</td><td class="num">−'+rp(tNow)+'</td><td class="num">'+rp(tAkhir)+'</td><td></td><td></td></tr></tfoot></table></div>';
+    '<td class="sub" style="white-space:normal;min-width:150px">'+(Object.values(l.potongan||{}).some(v=>v!=null)?Object.entries(l.potongan).filter(([k,v])=>v!=null).sort().map(([k,v])=>esc(periodLabel(k))+': '+rp(v)).join('<br>'):'Belum ada potongan tercatat')+'</td><td><button class="btn" data-act="editLoan" data-id="'+esc(l._id)+'">Ubah</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">'+(lunas.length?'Tidak ada kasbon berjalan. Kasbon yang sudah lunas ada di Riwayat di bawah.':'Belum ada kasbon.')+'</td></tr>')+
+  '</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="num">'+rp(tAwal)+'</td><td class="num">−'+rp(tNow)+'</td><td class="num">'+rp(tAkhir)+'</td><td></td><td></td></tr></tfoot></table></div>'+
+  (lunas.length?'<details class="panel"><summary style="cursor:pointer;font-weight:700">Riwayat kasbon lunas · '+lunas.length+' kasbon</summary><p class="note">Kasbon yang sudah lunas sebelum '+esc(periodLabel(key))+'. Data tetap tersimpan dan ikut di file cadangan.</p>'+
+   '<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Tanggal kasbon</th><th class="num">Jumlah</th><th>Lunas</th><th>Potongan per periode</th><th></th></tr></thead><tbody>'+
+   lunas.map(l=>{const e=S.emps[l.empId]||{nama:l.empId+' (data karyawan dihapus)'};const P=Object.entries(l.potongan||{}).filter(([k,v])=>v!=null).sort();let c=0,lk='';for(const [k,v] of P){c+=+v||0;if(c>=(+l.jumlah||0)){lk=k;break}}
+     return '<tr><td><div class="name">'+esc(e.nama)+keluarPill(e)+'</div><div class="sub">'+esc(l.empId)+(l.keterangan?' · '+esc(l.keterangan):'')+'</div></td><td class="sub">'+fmtD(l.tanggal)+'</td><td class="num">'+rp(l.jumlah)+'</td><td>'+(lk?'<span class="pill p-ok">'+esc(periodLabel(lk))+'</span>':'<span class="pill p-ok">Lunas</span>')+'</td>'+
+     '<td class="sub" style="white-space:normal;min-width:150px">'+(P.length?P.map(([k,v])=>esc(periodLabel(k))+': '+rp(v)).join('<br>'):'—')+'</td><td><button class="btn" data-act="editLoan" data-id="'+esc(l._id)+'">Ubah</button></td></tr>'}).join('')+
+   '</tbody></table></div></details>':'');
 }
 function loanForm(id){
   const l=id?S.loans[id]:{empId:'',tanggal:todayISO(),jumlah:0,cicilan:0,keterangan:''};
