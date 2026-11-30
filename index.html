@@ -461,9 +461,12 @@ function jabRank(j){const o=jabOrder().map(normJab),n=normJab(j);if(!n)return 99
 function byRank(a,b){return jabRank(a.jabatan)-jabRank(b.jabatan)||(a.jabatan||'').localeCompare(b.jabatan||'')||a.id.localeCompare(b.id)}
 function empList(includeInactive){return Object.values(S.emps).filter(e=>includeInactive||e.aktif!==false).sort(byRank)}
 // active staff, plus anyone who left during or after this period's start or still has attendance/overtime in it (they are still owed pay)
-function periodEmps(key){key=key||S.periodKey;const per=S.periods[key]||{};const has=id=>{const a=(per.absensi||{})[id]||{},l=(per.lembur||{})[id]||{};return Object.values(a).some(v=>v)||Object.values(l).some(v=>+v)};
-  const st=iso(periodRange(key).start);
-  return Object.values(S.emps).filter(e=>e.aktif!==false||has(e.id)||(e.tglKeluar&&e.tglKeluar>=st)).sort(byRank)}
+// Karyawan keluar hanya ikut absensi & payroll periode ini bila ada kehadiran/lembur/bonus/reimburse di periode ini,
+// atau ditandai masih ada gaji yang belum dibayar (gajiTertunggak). Yang keluar tanpa kehadiran sama sekali tidak ditampilkan.
+const KODE_ADA=['H','SH','LM','LTM','C','I','S'];
+function periodEmps(key){key=key||S.periodKey;const per=S.periods[key]||{};const nz=o=>Object.values(o||{}).some(v=>v&&typeof v==='object'?nz(v):+v);
+  const has=id=>{const a=(per.absensi||{})[id]||{};return Object.values(a).some(v=>KODE_ADA.includes(v))||nz((per.lembur||{})[id])||nz((per.bonus||{})[id])||nz((per.reimburse||{})[id])};
+  return Object.values(S.emps).filter(e=>e.aktif!==false||e.gajiTertunggak||has(e.id)).sort(byRank)}
 function keluarPill(e){return e.aktif===false?' <span class="pill p-mute">Keluar'+(e.tglKeluar?' '+esc(fmtD(e.tglKeluar)):'')+'</span>':''}
 function statusPill(s){const cls=s==='TETAP'?'p-TETAP':s==='KONTRAK'?'p-KONTRAK':s==='TRAINING'?'p-TRAINING':'p-BELUM';return '<span class="pill '+cls+'">'+esc(s||'—')+'</span>'}
 function nextId(){let max=0;for(const id in S.emps){const n=parseInt(id.replace(/\D/g,''),10);if(n>max)max=n}return 'K'+String(max+1).padStart(3,'0')}
@@ -2299,18 +2302,18 @@ function exitSummary(e,tgl){
   li.push(['Masa kerja',esc(masaKerja(e.tglBergabung,tgl))]);
   return '<dl class="kv xsum">'+li.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'}
 function exitForm(id){const e=S.emps[id];if(!e)return;
-  openModal('<h3>Proses karyawan keluar · '+esc(e.nama)+'</h3><p class="note" style="margin:0">Data karyawan tetap disimpan dan bisa dilihat di Karyawan → Keluar. Ia tidak lagi masuk absensi dan payroll setelah periode terakhirnya.</p><div class="form">'+
+  openModal('<h3>Proses karyawan keluar · '+esc(e.nama)+'</h3><p class="note" style="margin:0">Data karyawan tetap disimpan dan bisa dilihat di Karyawan → Keluar. Namanya hilang dari absensi dan payroll di periode yang tidak ada kehadirannya sama sekali.</p><div class="form">'+
    '<label>Tanggal keluar (hari kerja terakhir)<input id="x_tgl" type="date" value="'+esc(e.tglKeluar||todayISO())+'"></label>'+
    '<label>Alasan<select id="x_alasan">'+ALASAN_KELUAR.map(a=>'<option'+(e.alasanKeluar===a?' selected':'')+'>'+a+'</option>').join('')+'</select></label>'+
-   '<label class="full">Catatan (opsional)<input id="x_cat" type="text" value="'+esc(e.catatanKeluar||'')+'" placeholder="Contoh: surat resign diterima 3 Nov, barang kantor sudah dikembalikan"></label></div>'+
+   '<label class="full">Catatan (opsional)<input id="x_cat" type="text" value="'+esc(e.catatanKeluar||'')+'" placeholder="Contoh: surat resign diterima 3 Nov, barang kantor sudah dikembalikan"></label><label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input id="x_tunggak" type="checkbox" style="width:auto"'+(e.gajiTertunggak?' checked':'')+'> Masih ada gaji yang belum dibayar (tetap tampil di absensi &amp; payroll sampai dilunasi)</label></div>'+
    '<div class="panel" style="background:var(--surface-2)" id="xsum">'+exitSummary(e,e.tglKeluar||todayISO())+'</div>'+
    '<div class="row"><button class="btn primary" data-act="exitSave" data-id="'+esc(id)+'">Pindahkan ke Keluar</button><button class="btn" data-act="closeModal">Batal</button></div>')}
 async function exitSave(id){const e=S.emps[id];if(!e)return;const tgl=$('#x_tgl').value;if(!tgl){toast('Isi tanggal keluar.');return}
   if(e.tglBergabung&&tgl<e.tglBergabung){toast('Tanggal keluar sebelum tanggal bergabung ('+fmtD(e.tglBergabung)+').');return}
-  const prev=clone(e);const next=Object.assign({},e,{aktif:false,tglKeluar:tgl,alasanKeluar:$('#x_alasan').value,catatanKeluar:$('#x_cat').value.trim()});
+  const prev=clone(e);const next=Object.assign({},e,{aktif:false,tglKeluar:tgl,alasanKeluar:$('#x_alasan').value,catatanKeluar:$('#x_cat').value.trim(),gajiTertunggak:!!($('#x_tunggak')||{}).checked});
   if(await saveDoc('employees/'+id,next)){S.emps[id]=next;histDoc('Proses keluar '+e.nama,'data','employees/'+id,prev,next,'emps',id);logAct('data','Memproses karyawan keluar · '+e.nama,{ket:next.alasanKeluar+' · hari terakhir '+fmtD(tgl)});
     S.empView='keluar';S.empSel=id;closeModal();toastUndo(e.nama+' dipindahkan ke daftar Keluar.');render(true)}}
-async function empReactivate(id){const e=S.emps[id];if(!e)return;const prev=clone(e);const next=Object.assign({},e,{aktif:true,tglKeluar:'',alasanKeluar:'',catatanKeluar:''});
+async function empReactivate(id){const e=S.emps[id];if(!e)return;const prev=clone(e);const next=Object.assign({},e,{aktif:true,tglKeluar:'',alasanKeluar:'',catatanKeluar:'',gajiTertunggak:false});
   if(await saveDoc('employees/'+id,next)){S.emps[id]=next;histDoc('Aktifkan kembali '+e.nama,'data','employees/'+id,prev,next,'emps',id);logAct('data','Mengaktifkan kembali karyawan · '+e.nama);S.empView='aktif';S.empSel=id;toastUndo(e.nama+' aktif kembali.');render(true)}}
 async function empHardDelete(id){const e=S.emps[id];if(!e)return;const why=empHistory(id);if(why.length){toast('Tidak bisa dihapus: '+e.nama+' punya data '+why.join(', ')+'. Pakai Proses keluar.');return}
   const prev=clone(e);if(await delDoc('employees/'+id)){delete S.emps[id];histDoc('Hapus '+e.nama,'hapus','employees/'+id,prev,null,'emps',id);logAct('hapus','Menghapus karyawan · '+e.nama,{ket:id+' · belum punya data absensi atau gaji'});S.empSel=null;toastUndo(e.nama+' dihapus.');render(true)}}
@@ -2329,7 +2332,7 @@ function empPanel(e){
   '<div class="sect">Pekerjaan</div>'+kv([['Bergabung',e.tglBergabung?esc(fmtD(e.tglBergabung)):'<span class="sub">—</span>'],['Kontrak',e.kontrakSelesai?esc((e.kontrakMulai?fmtD(e.kontrakMulai)+' – ':'s/d ')+fmtD(e.kontrakSelesai)):'<span class="sub">—</span>'],['Sisa cuti',e.aktif===false?'<span class="sub">—</span>':cutiSisa(e)+' hari']])+
   '<div class="sect">Gaji</div>'+kv([['Gaji pokok','Rp '+rp(e.gajiPokok)],['Skema',(e.metode==='HARIAN'?'Harian':'Bulanan penuh')+' · ÷'+(e.pembagi||24)],['Gaji per hari','Rp '+rp((+e.gajiPokok||0)/((+e.pembagi)||24))],['Lembur per jam',esc(otRateLabel(e))],['Rekening',or(e.rekening)]])+
   '<div class="sect">Kontak & identitas</div>'+kv([['WhatsApp',e.wa?'<a class="wa" href="https://wa.me/'+esc(e.wa)+'" target="_blank" rel="noopener">+'+esc(e.wa)+'</a>':'<span class="sub">—</span>'],['Email',or(e.email)],['NIK',or(e.nik)],['NPWP',or(e.npwp)],['Alamat',or(e.alamat)],['Foto KTP',/^https?:\/\//.test(e.ktpUrl||'')?'<a href="'+esc(e.ktpUrl)+'" target="_blank" rel="noopener">Lihat</a>':'<span class="sub">—</span>']])+
-  (e.aktif===false?'<div class="sect">Keluar</div>'+kv([['Hari terakhir',e.tglKeluar?esc(fmtD(e.tglKeluar)):'<span class="sub">—</span>'],['Alasan',or(e.alasanKeluar)],['Masa kerja',esc(masaKerja(e.tglBergabung,e.tglKeluar))],['Sisa kasbon',kasbonSisa(e.id)?'Rp '+rp(kasbonSisa(e.id)):'—'],['Catatan',or(e.catatanKeluar)]]):'')+
+  (e.aktif===false?'<div class="sect">Keluar</div>'+kv([['Hari terakhir',e.tglKeluar?esc(fmtD(e.tglKeluar)):'<span class="sub">—</span>'],['Alasan',or(e.alasanKeluar)],['Masa kerja',esc(masaKerja(e.tglBergabung,e.tglKeluar))],['Sisa kasbon',kasbonSisa(e.id)?'Rp '+rp(kasbonSisa(e.id)):'—'],['Gaji belum dibayar',(e.gajiTertunggak?'<span class="pill p-warn">Ya, tetap tampil di absensi</span> ':'<span class="sub">Tidak</span> ')+(S.readonly?'':'<button class="btn ghost" data-act="empTunggak" data-id="'+esc(e.id)+'">'+(e.gajiTertunggak?'Tandai sudah lunas':'Tandai belum dibayar')+'</button>')],['Catatan',or(e.catatanKeluar)]]):'')+
   '<div class="row"><button class="btn primary" data-act="editEmp" data-id="'+esc(e.id)+'">Ubah data</button><button class="btn" data-act="srtOpen" data-id="'+esc(e.id)+'">Buat surat</button></div>'+
   '<div class="row" style="border-top:1px solid var(--line);padding-top:10px">'+(e.aktif===false?'<button class="btn" data-act="empReact" data-id="'+esc(e.id)+'">Aktifkan kembali</button>':'<button class="btn" data-act="exitForm" data-id="'+esc(e.id)+'">Proses keluar / resign</button>')+
   (()=>{const why=empHistory(e.id);return why.length?'<span class="sub" style="flex-basis:100%">Tidak bisa dihapus permanen karena punya data '+esc(why.join(', '))+'.</span>':'<button class="btn danger" data-act="empDel" data-id="'+esc(e.id)+'">Hapus permanen</button><span class="sub" style="flex-basis:100%">Hapus hanya untuk data yang salah masuk (belum punya absensi atau gaji).</span>'})()+'</div></aside>'}
@@ -3096,6 +3099,8 @@ document.addEventListener('click',async ev=>{
   if(a==='delTtd'){S.settings=Object.assign({},S.settings,{[id]:''});const el=$('#ttdimg_'+id);if(el){el.removeAttribute('src');el.style.display='none'}toast((id==='logo'?'Logo':'Tanda tangan')+' dihapus. Klik Simpan.');return}
   if(a==='addEmp')return empForm(null);
   if(a==='editEmp')return empForm(S.emps[id]);
+  if(a==='empTunggak'){const e=S.emps[id];if(!e||S.readonly)return;const prev=clone(e);const next=Object.assign({},e,{gajiTertunggak:!e.gajiTertunggak});
+    if(await saveDoc('employees/'+id,next)){S.emps[id]=next;histDoc((next.gajiTertunggak?'Tandai gaji belum dibayar ':'Tandai gaji lunas ')+e.nama,'data','employees/'+id,prev,next,'emps',id);logAct('data',(next.gajiTertunggak?'Menandai gaji belum dibayar · ':'Menandai gaji sudah lunas · ')+e.nama);toastUndo(next.gajiTertunggak?e.nama+' tetap tampil di absensi & payroll.':e.nama+' ditandai lunas.');render(true)}return}
   if(a==='saveEmp')return saveEmp(b.dataset.new==='1');
   if(a==='closeModal')return closeModal();
   if(a==='fillToday'){const t=todayISO();if(!periodDates(S.periodKey).includes(t)){toast('Hari ini tidak termasuk periode yang sedang dibuka.');return}if(armed('fillToday'))fillDates([t],false);return}
