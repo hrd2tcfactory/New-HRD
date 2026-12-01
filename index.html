@@ -2728,7 +2728,9 @@ const KPI_PRED=[[9,'Sangat Baik','p-ok'],[7,'Baik','p-ok'],[6,'Cukup','p-warn'],
 const kpiSlug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function kpiPred(s){return s==null?null:KPI_PRED.find(p=>s>=p[0])}
 function kpiPill(s){const p=kpiPred(s);return p?'<span class="pill '+p[2]+'">'+p[1]+'</span>':'<span class="pill p-mute">—</span>'}
-function kpiKey(){return S.kpiMonth||(S.kpiMonth=todayISO().slice(0,7))}
+// bulan awal: bulan berjalan; bila masih kosong (KPI biasanya dinilai setelah bulan selesai), bulan terakhir yang sudah ada nilainya
+function kpiKey(){if(S.kpiMonth)return S.kpiMonth;const now=todayISO().slice(0,7);const isi=k=>{const d=S.kpiN[k]||{};return [d.nilai,d.hist].some(o=>o&&Object.keys(o).length)};
+  if(isi(now)||!S.ready.kpiN)return now;const ks=Object.keys(S.kpiN).filter(k=>k<now&&isi(k)).sort();return S.kpiMonth=ks.length?ks[ks.length-1]:now}
 function kpiMonthLabel(k){const [y,m]=k.split('-').map(Number);return MONTHS[m-1]+' '+y}
 function kpiShift(k,n){const [y,m]=k.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
 function kpiTpl(e){return e.kpiDivisi?S.kpiD[kpiSlug(e.kpiDivisi)]:null}
