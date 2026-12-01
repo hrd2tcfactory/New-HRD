@@ -3019,7 +3019,8 @@ function kpiFormBaca(wb,fname){const out=[];
           if(/^Periode/i.test(t))per=(t.split(':')[1]||'').trim();if(/^Jabatan/i.test(t))jab=(t.split(':')[1]||'').trim()});
         const m=/([a-z]{3})/i.exec(per);cur={file:fname,sheet:sn,nama:nm,jab,bln:m?KPI_BLN2[m[1].toLowerCase()]||null:null,ind:[],akhir:null};out.push(cur);return}
       if(!cur)return;
-      if(typeof c[0]==='number'&&typeof c[1]==='string'&&c.length>=6){const sk=c[c.length-2];if(typeof sk==='number')cur.ind.push({no:c[0],nama:c[1].trim(),skor:sk})}
+      if(c.length===1&&typeof c[0]==='string'&&!/nilai akhir|kriteria|dibuat oleh/i.test(c[0])){cur.kat=c[0].replace(/[▌]/g,'').trim();return}
+      if(typeof c[0]==='number'&&typeof c[1]==='string'&&c.length>=6){const sk=c[c.length-2];if(typeof sk==='number')cur.ind.push({no:c[0],nama:c[1].trim(),skor:sk,bobot:parseFloat(String(c[2]).replace(',','.'))||0,target:String(c[3]==null?'':c[3]).trim(),kat:cur.kat||''})}
       if(/Nilai Akhir/i.test(line)){const v=c.filter(x=>typeof x==='number');if(v.length)cur.akhir=v[v.length-1]}});
     // blok tanpa tulisan bulan: lanjutan dari blok sebelumnya (blok pertama = Juni)
     out.filter(o=>o.sheet===sn&&o.file===fname).forEach(o=>{if(!o.bln&&o.ind.length&&o.akhir)o.bln=prev?prev+1:6;if(o.bln)prev=o.bln})});
@@ -3049,6 +3050,18 @@ async function kpiFormBacaGo(){if(!window.XLSX){toast('Pustaka Excel belum termu
       const ju=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(ju)x.id=kpiFormCocok(x,emps,ju)||''});
     S.kpiF={th,grup};kpiFormPrev()}
   catch(e){console.error(e);toast('File tidak bisa dibaca: '+e.message)}}
+// templat dari form: dipakai bila templat divisi berbeda dan belum ada nilai per indikator yang tersimpan dengan templat lama
+function kpiFormTpl(o){return o.ind.map(x=>{const m=/^\s*(≥|≤|>=|<=|=|>|<)?\s*([\d.,]+)?\s*(.*)$/.exec(x.target)||[];const ar=(m[1]||'≥').replace('>=','≥').replace('<=','≤');
+  return {kategori:x.kat||'',nama:x.nama.replace(/\.$/,''),satuan:(m[3]||'').trim(),arah:ar==='>'?'≥':ar==='<'?'≤':ar,target:m[2]?+String(m[2]).replace(',','.'):0,bobot:x.bobot}})}
+function kpiTplSama(t,o){return t&&t.indikator.length===o.ind.length&&t.indikator.every((x,i)=>kpiNorm(x.nama).join(' ')===kpiNorm(o.ind[i].nama).join(' '))}
+function kpiTplDipakai(dv){const slug=kpiSlug(dv);const ids=Object.values(S.emps).filter(e=>kpiSlug(e.kpiDivisi||'')===slug).map(e=>e.id);
+  return Object.values(S.kpiN).some(d=>ids.some(id=>{const v=(d.nilai||{})[id];return v&&Object.values(v).some(x=>x!=null&&x!=='')}))}
+// templat divisi diganti dari form hanya bila: tidak ada form di impor ini yang cocok dengan templat lama, semua form untuk divisi itu
+// berindikator sama, dan belum ada nilai per indikator yang tersimpan dengan templat lama
+function kpiFormGanti(){const by={};kpiFormRencana().filter(r=>!r.ada).forEach(r=>{const e=S.emps[r.id];if(!e)return;const dv=kpiFormDivisi(e);if(dv)(by[dv]=by[dv]||[]).push(r.o)});
+  const out={};for(const dv in by){const L=by[dv],t=S.kpiD[kpiSlug(dv)];if(L.some(o=>kpiTplSama(t,o))||kpiTplDipakai(dv))continue;
+    const o0=L[0];if(o0.ind.length<3||!o0.ind.reduce((a,x)=>a+(+x.bobot||0),0))continue;if(!L.every(o=>kpiTplSama({indikator:o0.ind},o)))continue;out[dv]=kpiFormTpl(o0)}
+  return out}
 function kpiFormAda(id,k){const d=S.kpiN[k]||{};const v=(d.nilai||{})[id];return ((d.hist||{})[id]!=null&&(d.hist||{})[id]!=='')||(v&&Object.values(v).some(x=>x!=null&&x!==''))}
 function kpiFormRencana(){const F=S.kpiF;const out=[];F.grup.forEach((x,gi)=>{if(!x.id)return;const seen={};x.blok.forEach(o=>{const k=F.th+'-'+pad(o.bln);if(seen[k])return;seen[k]=1;out.push({gi,id:x.id,k,o,ada:kpiFormAda(x.id,k)})})});return out}
 function kpiFormPrev(){const F=S.kpiF;const emps=empList(true);const R=kpiFormRencana();const nBaru=R.filter(r=>!r.ada).length;
@@ -3057,18 +3070,19 @@ function kpiFormPrev(){const F=S.kpiF;const emps=empList(true);const R=kpiFormRe
    F.grup.map((x,gi)=>{const rs=R.filter(r=>r.gi===gi);return '<tr><td class="sub">'+esc(x.file.replace(/\.xlsx?$/i,''))+' · <b>'+esc(x.sheet)+'</b></td><td>'+esc(x.nama||'—')+(x.jab?'<div class="sub">'+esc(x.jab)+'</div>':'')+'</td>'+
      '<td><select data-kfemp="'+gi+'" aria-label="Karyawan untuk sheet '+esc(x.sheet)+'"><option value="">— jangan impor —</option>'+emps.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===x.id?' selected':'')+'>'+esc(e.nama+' · '+(e.jabatan||''))+'</option>').join('')+'</select>'+(x.id?'':'<div class="sub" style="color:var(--warn)">Pilih karyawannya</div>')+'</td>'+
      '<td>'+(x.id?rs.map(r=>'<span class="pill '+(r.ada?'p-mute':'p-ok')+'" title="'+(r.ada?'Sudah ada, dilewati':'Akan diisi')+'">'+esc(MONTHS[r.o.bln-1].slice(0,3))+' '+r.o.akhir+(r.ada?' · ada':'')+'</span>').join(' '):x.blok.map(o=>esc(MONTHS[o.bln-1].slice(0,3))+' '+o.akhir).join(', '))+'</td></tr>'}).join('')+
-   '</tbody></table></div><p class="note" style="margin:0"><span class="pill p-ok">hijau</span> akan diisi · <span class="pill p-mute">abu</span> sudah ada, tidak diubah. Karyawan yang belum punya Divisi KPI diberi divisi sesuai jabatannya (Supervisor CNC, Kabag Produksi, PPIC) supaya muncul di daftar KPI.</p>'+
+   '</tbody></table></div>'+(()=>{const G=kpiFormGanti();const n=Object.keys(G);return n.length?'<p class="note" style="margin:0">Templat indikator <b>'+esc(n.join(', '))+'</b> diganti sesuai form ('+n.map(k=>G[k].length+' indikator').join(', ')+'), karena belum ada nilai per indikator yang memakai templat lama.</p>':''})()+'<p class="note" style="margin:0"><span class="pill p-ok">hijau</span> akan diisi · <span class="pill p-mute">abu</span> sudah ada, tidak diubah. Karyawan yang belum punya Divisi KPI diberi divisi sesuai jabatannya (Supervisor CNC, Kabag Produksi, PPIC) supaya muncul di daftar KPI.</p>'+
    '<div class="row"><button class="btn primary" data-act="kpiFormGo"'+(nBaru?'':' disabled')+'>Isi '+nBaru+' nilai yang belum ada</button><button class="btn" data-act="closeModal">Batal</button></div>')}
 function kpiFormGo(){const F=S.kpiF;if(!F)return;const R=kpiFormRencana().filter(r=>!r.ada);if(!R.length){toast('Tidak ada nilai baru.');return}
   const by={};const divBaru={};let nI=0,nH=0;
+  const G=kpiFormGanti();for(const dv in G){const t={nama:dv,indikator:G[dv]};S.kpiD[kpiSlug(dv)]=t;saveDoc('kpiDivisi/'+kpiSlug(dv),t)}
   R.forEach(r=>{const e=S.emps[r.id];if(!e)return;const dv=kpiFormDivisi(e);if(dv&&dv!==e.kpiDivisi)divBaru[r.id]=dv;
     const t=dv?S.kpiD[kpiSlug(dv)]:null;const p=by[r.k]||(by[r.k]={});
-    const sama=t&&t.indikator.length===r.o.ind.length&&t.indikator.every((x,i)=>kpiNorm(x.nama).join(' ')===kpiNorm(r.o.ind[i].nama).join(' '));
+    const sama=kpiTplSama(t,r.o);
     if(sama){const o={};r.o.ind.forEach((x,i)=>{o[i]=Math.round(x.skor*2*100)/100});(p.nilai=p.nilai||{})[r.id]=o;nI++}
     else{(p.hist=p.hist||{})[r.id]=Math.round(r.o.akhir*2*100)/100;nH++}});
   for(const id in divBaru){const e=S.emps[id];e.kpiDivisi=divBaru[id];queuePatch('employees/'+id,{kpiDivisi:divBaru[id]})}
   for(const k in by){if(!S.kpiN[k])S.kpiN[k]={key:k,nilai:{},catatan:{},hist:{},def:{}};deepMerge(S.kpiN[k],clone(by[k]));queuePatch('kpiNilai/'+k,by[k],{key:k,nilai:{},catatan:{},hist:{},def:{}})}
-  logAct('data','Mengimpor form KPI',{ket:R.length+' nilai bulanan ('+nI+' per indikator, '+nH+' nilai akhir) · '+Object.keys(by).sort().map(kpiMonthLabel).join(', ')+(Object.keys(divBaru).length?' · divisi KPI diisi untuk '+Object.keys(divBaru).length+' karyawan':'')});
+  logAct('data','Mengimpor form KPI',{ket:R.length+' nilai bulanan ('+nI+' per indikator, '+nH+' nilai akhir) · '+Object.keys(by).sort().map(kpiMonthLabel).join(', ')+(Object.keys(divBaru).length?' · divisi KPI diisi untuk '+Object.keys(divBaru).length+' karyawan':'')+(Object.keys(G).length?' · templat diganti: '+Object.keys(G).join(', '):'')});
   S.kpiF=null;closeModal();render(true);toast(R.length+' nilai KPI diisi.')}
 function kpiClick(a,id){
   if(a==='kpiPrev'||a==='kpiNext'){S.kpiMonth=kpiShift(kpiKey(),a==='kpiPrev'?-1:1);render(true);return}
