@@ -22,7 +22,7 @@ function fakeEl() {
 }
 
 const EXPORTS = ['S', 'liveCalc', 'calc', 'proRange', 'workDays', 'periodRange', 'periodDates', 'keyFor', 'counts',
-  'kasbonFor', 'loanDeduction', 'otRate', 'shRateFor', 'mealDays', 'cutiSisa', 'cutiUsed', 'payEmp', 'slipCutiHtml', 'payChecks', 'shiftOf', 'jadwalMasuk', 'mesinTelatAll', 'absMin', 'telatHitung', 'iso', 'parse', 'mesinTxt', 'mesinJam', 'jamKerjaBaca', 'mesinSusun', 'periodEmps', 'mesinJamShift', 'shiftOf'];
+  'kasbonFor', 'loanDeduction', 'otRate', 'shRateFor', 'mealDays', 'cutiSisa', 'cutiUsed', 'payEmp', 'slipCutiHtml', 'payChecks', 'shiftOf', 'jadwalMasuk', 'mesinTelatAll', 'absMin', 'telatHitung', 'iso', 'parse', 'mesinTxt', 'mesinJam', 'jamKerjaBaca', 'mesinSusun', 'periodEmps', 'mesinJamShift', 'shiftOf', 'kpiFormCocok', 'nameToks', 'arsipLev1', 'normJab', 'kpiFormSkor'];
 
 function loadApp() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
