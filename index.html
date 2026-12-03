@@ -258,6 +258,14 @@ input.bad{border-color:var(--bad)}
 .histbtns{display:inline-flex;gap:2px}.histbtns .btn{font-size:17px;line-height:1;padding:6px 9px}.histbtns .btn:disabled{opacity:.35;cursor:default}
 .srvset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2)}.srvset summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.srvset ol{margin:10px 0 0 18px;padding:0;line-height:1.55;font-size:13px}.srvset li{margin:4px 0}
 .xsum dd{text-align:left}.xsum{grid-template-columns:150px minmax(0,1fr)}
+.subtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px 0 14px;overflow-x:auto;scrollbar-width:thin}
+.subtabs button{all:unset;cursor:pointer;padding:9px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.subtabs button:hover{color:var(--fg)}.subtabs button[aria-current="true"]{color:var(--g,var(--accent));border-bottom-color:var(--g,var(--accent))}
+.subtabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.navn{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;background:var(--accent);color:var(--accent-ink,#fff)}
+.ckl .li.blok .btn{opacity:.6}.ckl2{margin-top:10px}.ckl2 summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0}
+.ringkas{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.ringkas div{background:var(--surface-2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.ringkas span{font-size:11px;color:var(--muted)}.ringkas b{font-size:15px}.linkbtn{all:unset;cursor:pointer;font-size:11px;color:var(--accent);font-weight:600}.linkbtn:hover{text-decoration:underline}
 .navgrp{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--g,var(--muted));padding:12px 10px 4px;display:flex;align-items:center;gap:7px}
 .navgrp::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--g,var(--muted))}
 .nav button[class^="g-"] .ico{color:var(--g)}
@@ -412,7 +420,7 @@ const ICONS={
   set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 };
 const TABS=[
-  ['dash','Dasbor','dash',''],
+  ['dash','Beranda','dash',''],
   ['att','Absensi','att','Harian'],['ot','Lembur','ot','Harian'],['telat','Telat & Shift','telat','Harian'],
   ['pay','Payroll','pay','Gaji'],['slip','Slip Gaji','slip','Gaji'],['loan','Kasbon','loan','Gaji'],['rep','Laporan','rep','Gaji'],
   ['emp','Karyawan','emp','Karyawan'],['leave','Cuti','leave','Karyawan'],['ctr','Kontrak & PKL','ctr','Karyawan'],['sp','Surat Peringatan','sp','Karyawan'],['kpi','KPI','kpi','Karyawan'],['note','Catatan','note','Karyawan'],
@@ -616,7 +624,15 @@ async function delDoc(path){if(!S.db)return false;setSaving(1);try{await S.db.do
 function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeout(()=>{if(S.armed===id){S.armed=null;render()}},4000);render();return false}
 
 // ---------- nav ----------
-function renderNav(){let g='';$('#nav').innerHTML=TABS.map(([k,l,i,grp])=>{const gc=grp?' class="g-'+grp.toLowerCase()+'"':'';const h=grp&&grp!==g?'<div class="navgrp g-'+grp.toLowerCase()+'">'+grp+'</div>':'';g=grp;return h+'<button'+gc+' data-tab="'+k+'" aria-current="'+(S.tab===k)+'">'+icon(i)+'<span>'+l+'</span></button>'}).join('')}
+// Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat']],['gaji','Gaji','pay','Gaji',['pay','slip','loan','rep']],
+  ['karyawan','Karyawan','emp','Karyawan',['emp','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
+const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',leave:'Cuti',ctr:'Kontrak & PKL',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
+function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';return '<nav class="subtabs g-'+g[3].toLowerCase()+'" aria-label="'+esc(g[1])+'">'+g[4].map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+'</button>').join('')+'</nav>'}
+function tutupSisa(){try{if(!S.ready.emps||!S.ready.settings||!S.periodKey)return 0;return tutupBulan(S.periodKey).utama.filter(x=>!x.done).length}catch(e){return 0}}
+function renderNav(){const cur=navGrupOf(S.tab);const n=tutupSisa();$('#nav').innerHTML=NAV_GRUP.map(([id,l,ic,grp,subs])=>{const last=lsGet('hrd.sub.'+id);const tgt=subs.includes(S.tab)?S.tab:(subs.includes(last)?last:subs[0]);
+    return '<button'+(grp?' class="g-'+grp.toLowerCase()+'"':'')+' data-tab="'+tgt+'" aria-current="'+(cur[0]===id)+'">'+icon(ic)+'<span>'+l+'</span>'+(id==='beranda'&&n?'<em class="navn" title="Langkah tutup bulan yang belum selesai">'+n+'</em>':'')+'</button>'}).join('')}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;S.tab=b.dataset.tab;S.armed=null;lsSet('hrd.tab',S.tab);renderNav();render(true);window.scrollTo(0,0)});
 
 function topbar(title,withPeriod,extra){
@@ -637,15 +653,17 @@ function render(force){
   if(!S.ready.emps||!S.ready.settings){main.innerHTML='<div class="empty">Memuat data HRD…</div>';return}
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
   const f={dash:vDash,emp:vEmp,att:vAtt,ot:vOt,telat:vTelat,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
-  main.innerHTML=f();if(S.tab==='org')requestAnimationFrame(orgLines);
+  lsSet('hrd.sub.'+navGrupOf(S.tab)[0],S.tab);
+  main.innerHTML=subTabs()+f();if(S.tab==='org')requestAnimationFrame(orgLines);
   const gw2=main.querySelector('.tablewrap');if(gw2&&!force){gw2.scrollLeft=gl;gw2.scrollTop=gt}
   if(!force)window.scrollTo(sx,sy);
   if(S.settings)$('#coName').textContent=S.settings.nama||'';
+  {const n=tutupSisa();const el=document.querySelector('#nav .navn');if((el?+el.textContent:0)!==n)renderNav()}
   if(!remAuto.run&&!remAuto.t)remAuto.t=setInterval(()=>{if(remAuto.run){clearInterval(remAuto.t);return}remAuto()},4000);
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(S.dirty){const ae=document.activeElement;if(!ae||!$('#main').contains(ae)||!/INPUT|SELECT|TEXTAREA/.test(ae.tagName))render()}},50)});
 
-// ===== Dasbor =====
+// ===== Beranda (dulu Dasbor) =====
 function vDash(){
   const emps=empList();const key=S.periodKey;const t=todayISO();
   const byS={};emps.forEach(e=>byS[e.status]=(byS[e.status]||0)+1);
@@ -671,13 +689,13 @@ function vDash(){
   const vals=dates.map(d=>emps.reduce((n,e)=>{const v=(A[e.id]||{})[d];return n+(v==='H'||v==='SH'||v==='LM'||v==='LTM'?1:0)},0));
   const mx=Math.max(emps.length,1);
   const bars=dates.map((d,i)=>{const dt=parse(d);const sun=dt.getDay()===0||hol.has(d);return '<div class="b'+(sun?' sun':'')+(d===t?' today':'')+'" style="height:'+(Math.max(vals[i]/mx*100,1.5))+'%" title="'+fmtD(d)+': '+vals[i]+' hadir"></div>'}).join('');
-  return topbar('Dasbor',true)+
+  return topbar('Beranda',true)+checklistPanel(key)+
   '<div class="kpis">'+
    '<div class="kpi"><span class="k">Karyawan aktif</span><span class="v">'+emps.length+'</span><span class="s">'+STATUSES.filter(s=>byS[s]).map(s=>byS[s]+' '+s.toLowerCase()).join(' · ')+'</span></div>'+
    '<div class="kpi"><span class="k">Hadir hari ini</span><span class="v">'+tc.H+'<small style="font-size:14px;color:var(--muted)"> / '+emps.length+'</small></span><span class="s">'+(tc.kosong===emps.length?'Absensi hari ini belum diisi':'Izin '+tc.I+' · Sakit '+tc.S+' · Cuti '+tc.C+' · Alpha '+tc.A+(tc.kosong?' · '+tc.kosong+' belum diisi':''))+'</span></div>'+
    '<div class="kpi"><span class="k">Total gaji '+periodLabel(key)+'</span><span class="v">Rp '+rp(total)+'</span><span class="s">Take home pay seluruh karyawan</span></div>'+
    '<div class="kpi"><span class="k">Kasbon berjalan</span><span class="v">Rp '+rp(out)+'</span><span class="s">'+nLoan+' karyawan masih punya sisa</span></div>'+
-  '</div>'+checklistPanel(key)+
+  '</div>'+
   '<div class="grid2">'+
    '<div class="panel"><h2>Kehadiran harian<small>jumlah karyawan hadir per tanggal, '+periodSub(key)+'</small></h2><div class="bars">'+bars+'</div><div class="axis"><span>'+fmtD(dates[0])+'</span><span>'+fmtD(dates[dates.length-1])+'</span></div><p class="note" style="margin:10px 0 0">Batang abu-abu = hari Minggu/libur. Garis tebal = hari ini.</p></div>'+
    '<div class="panel"><h2>Perlu perhatian<small>'+alerts.length+' item</small></h2><div class="list">'+(alerts.length?alerts.slice(0,14).map(a=>'<div class="li"><div class="t"><div class="name">'+esc(a.t)+'</div><div class="sub">'+esc(a.s)+'</div></div>'+a.html+'</div>').join(''):'<div class="empty">Tidak ada yang mendesak.</div>')+'</div></div>'+
@@ -1635,7 +1653,7 @@ function vWarn(){
   '<div class="kpis"><div class="kpi"><span class="k">SP sedang berlaku</span><span class="v">'+act.length+'</span></div>'+
   '<div class="kpi"><span class="k">Karyawan sedang ber-SP</span><span class="v">'+new Set(act.map(w=>w.empId)).size+'</span></div>'+
   '<div class="kpi"><span class="k">Berakhir dalam 30 hari</span><span class="v">'+soon.length+'</span></div></div>'+
-  '<p class="note" style="margin:0">Catat setiap SP beserta lama berlakunya. Tanggal “Berlaku sampai” terisi otomatis dari tanggal terbit + lama (bulan), dan masih bisa diubah manual. SP yang akan berakhir dalam 30 hari muncul di Dasbor.</p>'+
+  '<p class="note" style="margin:0">Catat setiap SP beserta lama berlakunya. Tanggal “Berlaku sampai” terisi otomatis dari tanggal terbit + lama (bulan), dan masih bisa diubah manual. SP yang akan berakhir dalam 30 hari muncul di Beranda.</p>'+
   '<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Tingkat</th><th>No. surat</th><th>Tanggal terbit</th><th class="num">Lama</th><th>Berlaku sampai</th><th>Status</th><th>Pelanggaran</th><th></th></tr></thead><tbody>'+
   (list.length?list.map(w=>{const e=S.emps[w.empId]||{nama:w.empId+' (data karyawan dihapus)',jabatan:''};
     return '<tr><td><div class="name">'+esc(e.nama)+keluarPill(e)+'</div><div class="sub">'+esc(w.empId)+(e.jabatan?' · '+esc(e.jabatan):'')+'</div></td><td><b>'+esc(w.tingkat)+'</b></td><td class="sub">'+esc(w.nomor||'—')+'</td><td class="sub">'+fmtD(w.tanggal)+'</td><td class="num">'+(w.lama?w.lama+' bln':'—')+'</td><td class="sub">'+fmtD(w.sampai)+'</td><td><span class="pill '+w.st.cls+'">'+esc(w.st.label)+'</span></td><td class="sub" style="white-space:normal;min-width:180px">'+esc(w.pelanggaran||'—')+'</td><td><button class="btn" data-act="editWarn" data-id="'+esc(w._id)+'">Ubah</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Belum ada surat peringatan.</td></tr>')+
@@ -1672,6 +1690,13 @@ async function importWarns(file){
     const nid='W'+Date.now().toString(36)+n;if(await saveDoc('warnings/'+nid,d)){S.warns[nid]=d;n++}}
   toast(n+' surat peringatan diimpor'+(skip?', '+skip+' dilewati (karyawan tidak ditemukan atau sudah ada).':'.'));render(true)}
 // ===== Checklist bulanan =====
+// Tutup bulan: 6 langkah utama berurutan + langkah sesudahnya. Dibangun dari checklist().
+function tutupBulan(key){const it=checklist(key);const per=S.periods[key]||{};const man=per.ceklis||{};const locked=isLocked(key);const by=Object.fromEntries(it.map(x=>[x.id,x]));
+  const ji=per.jamScanInfo;const mesin={id:'mesin',tab:'att',judul:'Impor mesin absen',done:!!(ji||man.mesin||locked),manual:!(ji||locked),dicentang:!!man.mesin,
+    sub:ji?'File '+(ji.file||'mesin')+' · '+fmtD(ji.dari)+' – '+fmtD(ji.sampai):locked?'Periode sudah dikunci':man.mesin?'Ditandai: absensi diisi tanpa file mesin':'Absensi → Cocokkan mesin absen → pilih file dari flashdisk. Centang bila absensi diisi manual'};
+  const bad=locked?0:payChecks(key).filter(c=>c.lvl==='bad').length;const kunci=Object.assign({},by.kunci);if(!locked&&bad)kunci.sub='Bisa setelah '+bad+' kesalahan di Cek payroll dibereskan';kunci.blok=!locked&&bad>0;
+  const lembur=Object.assign({},by.lembur,{judul:'Isi lembur & cek telat'});
+  return {utama:[mesin,by.absen,lembur,by.cek,kunci,by.slip],lanjut:[by.laporan,by.kpi,by.cadangan]}}
 function checklist(key){
   const per=S.periods[key]||{};const man=per.ceklis||{};const locked=isLocked(key);const t=todayISO();const {end}=periodRange(key);const endISO=iso(end);
   const emps=payEmps(key);const hasData=locked||Object.values(per.absensi||{}).some(r=>Object.values(r).some(v=>v));
@@ -1692,19 +1717,19 @@ function checklist(key){
   add('cadangan','set','Unduh cadangan data',locked&&lb&&lb.slice(0,10)>=lockAt,lb?'Cadangan terakhir '+fmtD(lb.slice(0,10))+(locked&&lb.slice(0,10)<lockAt?', sebelum payroll dikunci':''):'Belum pernah dicadangkan');
   return it}
 function checklistPanel(key){
-  const it=checklist(key);const n=it.filter(x=>x.done).length;const next=it.find(x=>!x.done);
-  return '<div class="panel ckl"><h2>Checklist '+esc(periodLabel(key))+'<small>'+n+' dari '+it.length+' selesai'+(next?' · berikutnya: '+esc(next.judul.toLowerCase()):'')+'</small></h2>'+
-  '<div class="cklbar"><i style="width:'+Math.round(n/it.length*100)+'%"></i></div><div class="list">'+
-  it.map((x,i)=>'<div class="li'+(x.done?' done':x===next?' next':'')+'">'+
-    (x.manual||(x.done&&x.dicentang)?'<button class="cklbox" data-act="cklTick" data-id="'+x.id+'" aria-pressed="'+x.done+'" aria-label="'+(x.done?'Batalkan centang ':'Tandai selesai: ')+esc(x.judul)+'">'+(x.done?'✓':'')+'</button>':'<span class="cklbox auto" aria-hidden="true">'+(x.done?'✓':i+1)+'</span>')+
-    '<div class="t"><div class="name">'+esc(x.judul)+'</div><div class="sub">'+esc(x.sub)+'</div></div>'+
-    '<button class="btn'+(x===next?' primary':'')+'" data-act="goTab" data-id="'+x.tab+'">Buka</button></div>').join('')+
-  '</div><p class="note" style="margin:10px 0 0">Tanda ✓ muncul otomatis dari data. Langkah berkotak bisa dicentang sendiri. Ganti periode dengan tombol ‹ › di kanan atas.</p></div>'}
+  const T=tutupBulan(key);const it=T.utama;const n=it.filter(x=>x.done).length;const next=it.find(x=>!x.done);
+  const box=(x,i)=>x.manual||(x.done&&x.dicentang)?'<button class="cklbox" data-act="cklTick" data-id="'+x.id+'" aria-pressed="'+x.done+'" aria-label="'+(x.done?'Batalkan centang ':'Tandai selesai: ')+esc(x.judul)+'">'+(x.done?'✓':i+1)+'</button>':'<span class="cklbox auto" aria-hidden="true">'+(x.done?'✓':i+1)+'</span>';
+  const row=(x,i,kecil)=>'<div class="li'+(x.done?' done':x===next?' next':'')+(x.blok?' blok':'')+'">'+box(x,i)+'<div class="t"><div class="name">'+esc(x.judul)+'</div><div class="sub">'+esc(x.sub)+'</div></div>'+
+    '<button class="btn'+(x===next?' primary':'')+'" data-act="goTab" data-id="'+x.tab+'">'+(x.done?'Lihat':x===next?'Kerjakan':'Buka')+'</button></div>';
+  return '<div class="panel ckl"><h2>Tutup bulan '+esc(periodLabel(key))+'<small>'+(n===it.length?'Semua langkah selesai':n+' dari '+it.length+' selesai · berikutnya: '+esc(next.judul.toLowerCase()))+'</small></h2>'+
+  '<div class="cklbar"><i style="width:'+Math.round(n/it.length*100)+'%"></i></div><div class="list">'+it.map((x,i)=>row(x,i)).join('')+'</div>'+
+  '<details class="ckl2"'+(n===it.length?' open':'')+'><summary>Setelah tutup bulan · '+T.lanjut.filter(x=>x.done).length+' dari '+T.lanjut.length+' selesai</summary><div class="list">'+T.lanjut.map((x,i)=>row(x,i+it.length,true)).join('')+'</div></details>'+
+  '<p class="note" style="margin:10px 0 0">Ikuti dari atas ke bawah. Tanda ✓ muncul otomatis dari data; langkah berkotak bisa dicentang sendiri. Ganti periode dengan tombol ‹ › di kanan atas.</p></div>'}
 function cklTick(id){const key=S.periodKey;const cur=((S.periods[key]||{}).ceklis||{})[id];patchPeriod({ceklis:{[id]:!cur}});render(true)}
 
 // ===== Petunjuk singkat per halaman =====
 const PAGE_HELP={
- dash:['Ringkasan kondisi hari ini dan daftar pekerjaan bulan ini.',['Ikuti Checklist dari atas ke bawah; tombol Buka membawa Anda ke halaman yang tepat.','Daftar "Perlu perhatian" berisi hal yang mendekati tenggat: kontrak habis, SP berakhir, cuti habis, cadangan lama.','Tombol ‹ › di kanan atas mengganti periode gaji yang ditampilkan.']],
+ dash:['Pekerjaan bulan ini dan ringkasan kondisi hari ini.',['Ikuti Tutup bulan dari atas ke bawah; tombol Kerjakan membawa Anda ke halaman yang tepat. Angka di menu Beranda = langkah yang belum selesai.','Daftar "Perlu perhatian" berisi hal yang mendekati tenggat: kontrak habis, SP berakhir, cuti habis, cadangan lama.','Tombol ‹ › di kanan atas mengganti periode gaji yang ditampilkan.']],
  emp:['Data induk semua karyawan: jabatan, status, gaji, rekening, dan identitas.',['Klik satu baris untuk melihat rincian di panel kanan, lalu Ubah data untuk menggantinya. Tombol jarang dipakai ada di menu Lainnya.','Formulir dibagi per bagian; titik merah berarti harus diperbaiki, titik kuning berarti peringatan.','Karyawan yang resign: pilih orangnya lalu Proses keluar / resign. Datanya pindah ke tab Keluar dan tetap tersimpan.','Tombol Buat surat menyiapkan kontrak, SP, skorsing, keterangan kerja, dan penawaran kerja.','Tanda merah "SP" di samping nama berarti karyawan itu sedang punya SP berlaku.']],
  att:['Kehadiran harian setiap karyawan dalam satu periode gaji.',['Per hari: klik kode di samping nama untuk hari yang dipilih; setiap perubahan bisa diurungkan.','Tabel sebulan: pilih kode di atas tabel, lalu klik atau seret di sel tanggal. Klik judul tanggal untuk mengisi satu kolom.','Baca panel Cek absensi: di situ muncul hari kosong dan kode yang janggal.','Setelah payroll dikunci, absensi periode itu tidak bisa diubah.']],
  sop:['SOP (standar kerja) tiap divisi: tulis, simpan draf, tandai berlaku, unduh Word atau cetak.',['Klik + Buat SOP, pilih divisi dan mulai dari kerangka atau contoh.','Isi langkah kerja satu kotak satu langkah; pratinjau cetak di kanan berubah saat mengetik.','Simpan &amp; tandai berlaku setelah disetujui. Mengubah SOP yang berlaku membuat versi baru.','SOP yang berlaku lebih dari 1 tahun ditandai Perlu ditinjau.']],
@@ -1716,9 +1741,9 @@ const PAGE_HELP={
  slip:['Slip gaji per karyawan untuk periode yang dipilih.',['Pilih karyawan, lalu Unduh PDF, Kirim via email, atau Kirim PDF via WhatsApp.','Untuk mengirim ke semua karyawan sekaligus, pakai tombol Kirim semua slip via email di halaman Payroll.','Kirim slip setelah payroll dikunci, supaya angkanya tidak berubah lagi.']],
  loan:['Pinjaman karyawan dan cicilannya.',['Klik + Catat kasbon, isi jumlah dan cicilan per bulan.','Cicilan dipotong otomatis di Payroll setiap periode sampai lunas.','Saldo baru berkurang resmi saat payroll periode itu dikunci.']],
  leave:['Kuota, pemakaian, dan sisa cuti tahunan tiap karyawan.',['Cuti terpakai dihitung dari kode C di Absensi; tidak perlu diisi di sini.','Bila sisa cuti 0, kode C ditolak di Absensi. Untuk pengecualian, naikkan kuota orang itu di sini; perubahannya tercatat di Riwayat.','Kuota per karyawan bisa diubah langsung di tabel.','Saldo diperbarui otomatis tiap awal tahun cuti (bulannya diatur di Pengaturan).']],
- ctr:['Masa kontrak karyawan dan data siswa PKL.',['Kontrak yang akan habis dalam 90 hari muncul di Dasbor.','Tanggal kontrak diubah lewat data Karyawan, atau otomatis saat membuat surat kontrak.','Siswa PKL dicatat dengan + Tambah siswa PKL.']],
- note:['Catatan bebas untuk kantor atau per karyawan, dengan tanggal pengingat.',['Klik + Tambah catatan dan isi tanggal pengingat bila perlu diingatkan.','Catatan yang mendekati tanggal pengingat muncul di Dasbor.','Tandai Selesai bila sudah beres.']],
- sp:['Daftar surat peringatan dan masa berlakunya.',['Klik + Catat SP, pilih karyawan, tingkat, tanggal terbit, dan lama berlaku.','Tanggal Berlaku sampai terisi otomatis dan bisa diubah.','SP yang tinggal 30 hari muncul di Dasbor.','Suratnya sendiri dibuat dari Karyawan → Buat surat.']],
+ ctr:['Masa kontrak karyawan dan data siswa PKL.',['Kontrak yang akan habis dalam 90 hari muncul di Beranda.','Tanggal kontrak diubah lewat data Karyawan, atau otomatis saat membuat surat kontrak.','Siswa PKL dicatat dengan + Tambah siswa PKL.']],
+ note:['Catatan bebas untuk kantor atau per karyawan, dengan tanggal pengingat.',['Klik + Tambah catatan dan isi tanggal pengingat bila perlu diingatkan.','Catatan yang mendekati tanggal pengingat muncul di Beranda.','Tandai Selesai bila sudah beres.']],
+ sp:['Daftar surat peringatan dan masa berlakunya.',['Klik + Catat SP, pilih karyawan, tingkat, tanggal terbit, dan lama berlaku.','Tanggal Berlaku sampai terisi otomatis dan bisa diubah.','SP yang tinggal 30 hari muncul di Beranda.','Suratnya sendiri dibuat dari Karyawan → Buat surat.']],
  kpi:['Penilaian kinerja bulanan per karyawan, berdasarkan indikator tiap divisi.',['Pilih bulan, lalu klik karyawan untuk mengisi nilainya.','Lengkapi otomatis mengisi nilai kehadiran dari Absensi.','Bisa impor dan ekspor Excel dari tombol di kanan atas.']],
  rep:['Ringkasan satu periode untuk pimpinan: gaji, kehadiran, per jabatan, dan catatan SDM.',['Pilih periode dengan tombol ‹ ›.','Unduh Excel, atau Cetak / simpan PDF.','Kirim laporan setelah payroll dikunci; sebelum itu angkanya masih draft.']],
  set:['Aturan yang dipakai seluruh aplikasi, dan cadangan data.',['Ubah hanya bila aturannya memang berubah: tarif lembur, tanggal tutup absen, libur nasional, potongan.','Klik Simpan pengaturan setelah mengubah.','Unduh cadangan setiap bulan setelah payroll dikunci.','Pengingat email: isi penerima dan pilih jenis pengingat. Email dikirim saat aplikasi dibuka pada hari kirim.']],
@@ -2362,12 +2387,23 @@ async function empHardDelete(id){const e=S.emps[id];if(!e)return;const why=empHi
 function empMissing(e){const m=identMissing(e).slice();if(!String(e.rekening||'').trim())m.unshift('rekening');return m}
 function kontrakCell(e){if(!e.kontrakSelesai)return '<span class="sub">—</span>';const d=daysBetween(todayISO(),e.kontrakSelesai);return d<0?'<span class="pill p-bad">'+esc(fmtD(e.kontrakSelesai))+'</span>':d<=30?'<span class="pill p-warn">'+esc(fmtD(e.kontrakSelesai))+'</span>':esc(fmtD(e.kontrakSelesai))}
 function moreMenu(items){return '<details class="more"><summary class="btn">Lainnya ▾</summary><div class="morelist">'+items.map(([a,l])=>'<button data-act="'+a+'">'+l+'</button>').join('')+'</div></details>'}
+// ringkasan satu orang: cuti, kehadiran periode lalu, KPI terakhir, kasbon, SP, kontrak
+function empRingkas(e){const t=todayISO();const it=[];const go=(tab,lbl)=>'<button class="linkbtn" data-act="goTab" data-id="'+tab+'">'+lbl+'</button>';
+  if(e.aktif!==false)it.push(['Sisa cuti',cutiSisa(e)+' hari',go('leave','Cuti')]);
+  const pk=shiftKey(keyFor(new Date()),-1);const {start,end}=periodRange(pk);let a=iso(start),b=iso(end);if(e.tglBergabung&&e.tglBergabung>a)a=e.tglBergabung;if(e.tglKeluar&&e.tglKeluar<b)b=e.tglKeluar;
+  if(a<=b){const wd=workDays(a,b);const A=((S.periods[pk]||{}).absensi||{})[e.id]||{};const h=Object.entries(A).filter(([d,v])=>d>=a&&d<=b&&['H','SH','LM','LTM'].includes(v)&&parse(d).getDay()!==0).length;
+    if(wd)it.push(['Kehadiran '+MONTHS[+pk.slice(5)-1].slice(0,3),Math.min(100,Math.round(h/wd*100))+'%',go('att','Absensi')])}
+  const ks=Object.keys(S.kpiN).sort().reverse().find(k=>kpiScore(e,k).skor!=null);if(ks){const sc=kpiScore(e,ks).skor;it.push(['KPI '+MONTHS[+ks.slice(5)-1].slice(0,3),(Math.round(sc*10)/10).toString().replace('.',','),go('kpi','KPI')])}
+  const kb=kasbonSisa(e.id);if(kb||Object.values(S.loans).some(l=>l.empId===e.id))it.push(['Kasbon',kb?'Rp '+rp(kb):'Lunas',go('loan','Kasbon')]);
+  const sp=activeWarns(e.id);if(sp.length)it.push(['Surat peringatan',sp.map(w=>w.tingkat).join(', '),go('sp','SP')]);
+  if(e.aktif!==false&&e.kontrakSelesai){const d=daysBetween(t,e.kontrakSelesai);it.push(['Kontrak',d<0?'Lewat':d+' hari lagi',go('ctr','Kontrak')])}
+  return it.length?'<div class="ringkas">'+it.map(([k,v,l])=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b>'+l+'</div>').join('')+'</div>':''}
 function empPanel(e){
   if(!e)return '<aside class="panel emppanel"><div class="empty">Klik satu karyawan untuk melihat rinciannya.</div></aside>';
   const m=empMissing(e);const kv=rows=>'<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>';const or=v=>v?esc(v):'<span class="sub">—</span>';
   return '<aside class="panel emppanel" id="empPanel" aria-live="polite"><div><h2 style="margin:0">'+esc(e.nama)+'</h2><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></div>'+
   '<div class="row" style="gap:6px">'+statusPill(e.status)+(e.aktif===false?'<span class="pill p-mute">Nonaktif'+(e.tglKeluar?' sejak '+esc(fmtD(e.tglKeluar)):'')+'</span>':'')+spPill(e.id)+'</div>'+
-  (m.length?'<div class="pill p-warn" style="align-self:flex-start;white-space:normal">Belum ada: '+esc(m.join(', '))+'</div>':'')+
+  (m.length?'<div class="pill p-warn" style="align-self:flex-start;white-space:normal">Belum ada: '+esc(m.join(', '))+'</div>':'')+empRingkas(e)+
   '<div class="sect">Pekerjaan</div>'+kv([['Bergabung',e.tglBergabung?esc(fmtD(e.tglBergabung)):'<span class="sub">—</span>'],['Kontrak',e.kontrakSelesai?esc((e.kontrakMulai?fmtD(e.kontrakMulai)+' – ':'s/d ')+fmtD(e.kontrakSelesai)):'<span class="sub">—</span>'],['Sisa cuti',e.aktif===false?'<span class="sub">—</span>':cutiSisa(e)+' hari']])+
   '<div class="sect">Gaji</div>'+kv([['Gaji pokok','Rp '+rp(e.gajiPokok)],['Skema',(e.metode==='HARIAN'?'Harian':'Bulanan penuh')+' · ÷'+(e.pembagi||24)],['Gaji per hari','Rp '+rp((+e.gajiPokok||0)/((+e.pembagi)||24))],['Lembur per jam',esc(otRateLabel(e))],['Rekening',or(e.rekening)]])+
   '<div class="sect">Kontak & identitas</div>'+kv([['WhatsApp',e.wa?'<a class="wa" href="https://wa.me/'+esc(e.wa)+'" target="_blank" rel="noopener">+'+esc(e.wa)+'</a>':'<span class="sub">—</span>'],['Email',or(e.email)],['NIK',or(e.nik)],['NPWP',or(e.npwp)],['Alamat',or(e.alamat)],['Foto KTP',/^https?:\/\//.test(e.ktpUrl||'')?'<a href="'+esc(e.ktpUrl)+'" target="_blank" rel="noopener">Lihat</a>':'<span class="sub">—</span>']])+
@@ -2622,7 +2658,7 @@ function vHelp(){
    '<b>Laporan bulanan</b>: buka menu Laporan, unduh Excel atau cetak ke PDF untuk pimpinan.',
    '<b>KPI</b>: isi atau impor nilai KPI bulan itu.',
    '<b>Cadangan</b>: Pengaturan → Unduh cadangan. Simpan filenya.',
-   '<b>Dasbor</b>: pastikan semua langkah di Checklist bercentang dan baca daftar “Perlu perhatian” (kontrak habis, SP berakhir, cuti habis).']),true)+
+   '<b>Beranda</b>: pastikan semua langkah Tutup bulan bercentang dan baca daftar “Perlu perhatian” (kontrak habis, SP berakhir, cuti habis).']),true)+
   sec('2. Periode dan cut-off','<p style="margin:0">Satu periode gaji berjalan dari tanggal <b>'+c+'</b> bulan sebelumnya sampai tanggal <b>'+(c-1)+'</b>. Contoh: periode Oktober = 21 September s/d 20 Oktober. Tanggal cut-off bisa diubah di Pengaturan (“Tanggal tutup absen”). Tanggal merah / libur nasional diisi di Pengaturan supaya kolomnya berwarna merah.</p>')+
   sec('3. Kode absensi dan rumus gaji',ul([
    '<b>H</b> hadir, <b>SH</b> setengah hari, <b>I</b> izin, <b>S</b> sakit, <b>C</b> cuti, <b>A</b> alpha, <b>L</b> libur, <b>LM</b> lembur Minggu, <b>LTM</b> lembur tanggal merah.',
@@ -2644,14 +2680,14 @@ function vHelp(){
    '<b>Isi manual</b>: tab Isi manual untuk mengetik menit telat langsung per tanggal (misalnya bila mesin rusak).',
    'Semua langkah bisa diurungkan dengan ↶ selama payroll belum dikunci.']))+
   sec('5. Fungsi tiap menu',ul([
-   '<b>Dasbor</b>: <b>Checklist</b> langkah bulanan (✓ muncul otomatis; tombol Buka menuju halamannya), ringkasan, dan daftar “Perlu perhatian” (kontrak habis, SP berakhir, cuti habis, payroll belum dikunci, cadangan lama).',
+   '<b>Beranda</b>: <b>Tutup bulan</b> (6 langkah berurutan; ✓ muncul otomatis; tombol Kerjakan menuju halamannya), ringkasan, dan daftar “Perlu perhatian” (kontrak habis, SP berakhir, cuti habis, payroll belum dikunci, cadangan lama).',
    '<b>Karyawan</b>: data karyawan, gaji, skema, identitas. Tanda merah “SP 1 s/d …” muncul di samping nama karyawan yang sedang punya SP berlaku. Tombol “Buat surat” menyiapkan PKWT, SP, skorsing, keterangan kerja, penawaran kerja, paklaring, dan pemberhentian kerja (PHK) dengan templat per alasan. Surat diunduh sebagai <b>Word (.docx)</b> supaya bisa diedit sebelum dicetak; versi PDF juga tersedia.',
    '<b>Absensi, Lembur, Payroll, Slip Gaji</b>: lihat Rutinitas bulanan.',
    '<b>Kasbon</b>: pinjaman karyawan dan cicilannya. Saldo berkurang resmi saat payroll dikunci. Bila payroll dibuka kuncinya, potongan periode itu dibatalkan.',
    '<b>Cuti</b>: kuota, cuti terpakai (dari kode C di absensi), dan sisa. Saldo diperbarui tiap awal tahun cuti (bulan diatur di Pengaturan).',
    '<b>Kontrak & PKL</b>: tanggal kontrak karyawan dan data siswa PKL.',
    '<b>Catatan</b>: catatan kantor / karyawan dengan pengingat.',
-   '<b>Surat Peringatan</b>: catat SP, tingkat, lama berlaku, dan tanggal berakhirnya. SP yang tinggal 30 hari muncul di Dasbor.',
+   '<b>Surat Peringatan</b>: catat SP, tingkat, lama berlaku, dan tanggal berakhirnya. SP yang tinggal 30 hari muncul di Beranda.',
    '<b>KPI</b>: penilaian bulanan per divisi, bisa impor / ekspor Excel.',
    '<b>Laporan</b>: ringkasan bulanan untuk pimpinan.',
    '<b>Pengaturan</b>: data perusahaan, aturan gaji, urutan jabatan, pengingat email, dan cadangan data.',
@@ -2664,15 +2700,15 @@ function vHelp(){
    '<b>Peraturan Perusahaan</b> (Dokumen): dibaca per poin. <b>Ubah</b> untuk menambah / mengubah / menghapus aturan; tandai “baru” atau “diubah”. Teks biru (toleransi telat, potongan telat, kuota cuti, masa SP) diambil dari Pengaturan. Tulis <code>{toleransi}</code>, <code>{tarifTelat}</code>, <code>{kuotaCuti}</code>, <code>{spLama}</code> untuk memakainya. Tahapan di atas (draf → masukan wakil karyawan → Disnaker → sah) diklik sesuai kemajuan.',
    '<b>Struktur Organisasi</b> (Dokumen): bagan otomatis dari jabatan di data karyawan. Bila seseorang masuk kotak “Lainnya”, rapikan teks jabatannya. Untuk menyembunyikan seseorang dari bagan, hilangkan centang “Tampil di bagan perusahaan” di form karyawan. Nama Direktur diatur di Pengaturan. Cetak / PDF untuk disahkan.']))+
   sec('6. Kalender HRD',ul([
-   '<b>Tiap hari</b>: isi absensi; cek Dasbor bila ada pengingat.',
+   '<b>Tiap hari</b>: isi absensi; cek Beranda bila ada pengingat.',
    '<b>Tiap tanggal tutup absen ('+c+')</b>: lengkapi absensi &amp; lembur, unggah file mesin absen, selesaikan Perlu dicek, periksa payroll, bayar gaji, <b>kunci payroll</b>, kirim slip, unduh laporan dan cadangan.',
-   '<b>Awal bulan</b>: cek kontrak yang akan habis (Kontrak &amp; PKL) dan SP yang berakhir (Dasbor).',
+   '<b>Awal bulan</b>: cek kontrak yang akan habis (Kontrak &amp; PKL) dan SP yang berakhir (Beranda).',
    '<b>Ada karyawan baru / keluar / pindah jabatan</b>: perbarui data karyawan hari itu juga (grup shift, email, rekening); untuk keluar pakai Proses keluar / resign lalu buat paklaring.',
    '<b>Tiap tahun cuti (1 '+esc(MONTHS[cutiStartMonth()-1])+')</b>: saldo cuti kembali penuh otomatis; cek kuota khusus di halaman Cuti.',
    '<b>Tiap tahun</b>: tinjau SOP yang ditandai Perlu ditinjau; Peraturan Perusahaan wajib diperbarui sebelum masa 2 tahunnya habis.',
-   '<b>Tiap 30 hari</b>: unduh cadangan data (Dasbor mengingatkan).']))+
+   '<b>Tiap 30 hari</b>: unduh cadangan data (Beranda mengingatkan).']))+
   sec('7. Cadangan dan pemulihan',ol([
-   'Buka <b>Pengaturan → Cadangan data → Unduh cadangan (JSON)</b>. Dasbor akan mengingatkan bila cadangan terakhir lebih dari 30 hari.',
+   'Buka <b>Pengaturan → Cadangan data → Unduh cadangan (JSON)</b>. Beranda akan mengingatkan bila cadangan terakhir lebih dari 30 hari.',
    'Simpan file di tempat aman (mis. flashdisk atau Google Drive perusahaan). File ini berisi gaji dan data pribadi.',
    'Untuk memulihkan: <b>Pulihkan dari cadangan</b> → klik lagi → pilih file. Data dengan ID yang sama akan ditimpa.']))+
   sec('8. Menambah pengguna HRD baru',ol([

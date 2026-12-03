@@ -119,6 +119,8 @@ Ringkasan rutinitas tiap tanggal tutup absen:
 
 Aturan telat, jam shift, jadwal grup minggu ini, masa berlaku SP, dan nama Direktur diatur di **Pengaturan**. **Jam masuk & pulang dari mesin absen:** colokkan flashdisk dari mesin sidik jari, lalu di **Absensi → Cocokkan mesin absen** pilih file `.txt`-nya (file Excel juga bisa). Periksa pasangan nama, lalu klik **Simpan jam scan**. Hasilnya ada di **Absensi → Jam scan**: jam masuk tebal, jam pulang tipis, garis merah = lupa scan atau kode hadir tanpa scan. Menyimpan jam scan tidak mengubah kode absensi atau gaji, jadi aman juga untuk bulan yang sudah dikunci.
 
+**Menu** ada 7: Beranda, Absensi, Gaji, Karyawan, Dokumen, Catatan, Pengaturan. Halaman di dalamnya tampil sebagai tab di atas (misalnya Gaji → Payroll, Slip gaji, Kasbon, Laporan). Pekerjaan bulanan cukup mengikuti **Tutup bulan** di Beranda dari atas ke bawah.
+
 SOP, Peraturan Perusahaan, dan Struktur Organisasi ada di kelompok menu **Dokumen**.
 
 Tanda tangan digital disimpan sekali per orang di **Pengaturan → Daftar tanda tangan** (unggah foto/scan atau gambar langsung di layar). Surat, SOP, dan Peraturan Perusahaan otomatis memakai tanda tangan orang yang namanya tertulis sebagai penanda tangan; slip gaji sementara tidak memakai tanda tangan digital. Kartu berlabel "Gambar belum ada" menunjukkan nama yang sudah dipakai di dokumen tetapi belum punya tanda tangan.
