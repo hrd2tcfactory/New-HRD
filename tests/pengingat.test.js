@@ -11,7 +11,7 @@ test('jadwal kirim: Senin, hari kerja, tanggal 1 dan 15', () => {
   assert.equal(core.remSlot(c('1-15'), '2026-11-03'), '2026-11-01');
 });
 
-test('isi pengingat: kontrak, SP, payroll belum dikunci, PKL, cadangan', () => {
+test('isi pengingat: kontrak, SP, payroll belum dikunci, cadangan (PKL tidak lagi diurus)', () => {
   const data = {
     settings: { cutoff: 21, lastBackup: '2026-09-01T00:00:00Z' },
     emps: { K1: { id: 'K1', nama: 'BUDI', aktif: true, kontrakSelesai: '2026-11-30' }, K2: { id: 'K2', nama: 'SITI', aktif: false, kontrakSelesai: '2026-11-25' } },
@@ -24,7 +24,7 @@ test('isi pengingat: kontrak, SP, payroll belum dikunci, PKL, cadangan', () => {
   assert.deepEqual(by['Kontrak akan berakhir'], ['BUDI · kontrak berakhir 30 Nov 2026 (12 hari lagi)'], 'karyawan nonaktif tidak diingatkan');
   assert.deepEqual(by['Surat peringatan akan berakhir'], ['BUDI · SP 1 berakhir 25 Nov 2026 (7 hari lagi)']);
   assert.equal(by['Payroll belum dikunci'], undefined, 'periode Oktober tidak ada datanya');
-  assert.deepEqual(by['PKL akan selesai'], ['SISWA · selesai 27 Nov 2026 (9 hari lagi)']);
+  assert.equal(by['PKL akan selesai'], undefined);
   assert.match(by['Cadangan data sudah lama'][0], /78 hari lalu/);
 });
 

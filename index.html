@@ -423,7 +423,7 @@ const TABS=[
   ['dash','Beranda','dash',''],
   ['att','Absensi','att','Harian'],['ot','Lembur','ot','Harian'],['telat','Telat & Shift','telat','Harian'],
   ['pay','Payroll','pay','Gaji'],['slip','Slip Gaji','slip','Gaji'],['loan','Kasbon','loan','Gaji'],['rep','Laporan','rep','Gaji'],
-  ['emp','Karyawan','emp','Karyawan'],['leave','Cuti','leave','Karyawan'],['ctr','Kontrak & PKL','ctr','Karyawan'],['sp','Surat Peringatan','sp','Karyawan'],['kpi','KPI','kpi','Karyawan'],['note','Catatan','note','Karyawan'],
+  ['emp','Karyawan','emp','Karyawan'],['leave','Cuti','leave','Karyawan'],['ctr','Kontrak','ctr','Karyawan'],['sp','Surat Peringatan','sp','Karyawan'],['kpi','KPI','kpi','Karyawan'],['note','Catatan','note','Karyawan'],
   ['sop','SOP','sop','Dokumen'],['pp','Peraturan Perusahaan','pp','Dokumen'],['org','Struktur Organisasi','org','Dokumen'],
   ['set','Pengaturan','set','Lainnya'],['log','Riwayat','log','Lainnya'],['help','Panduan','help','Lainnya']];
 
@@ -627,7 +627,7 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
 const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat']],['gaji','Gaji','pay','Gaji',['pay','slip','loan','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
-const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',leave:'Cuti',ctr:'Kontrak & PKL',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';return '<nav class="subtabs g-'+g[3].toLowerCase()+'" aria-label="'+esc(g[1])+'">'+g[4].map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+'</button>').join('')+'</nav>'}
 function tutupSisa(){try{if(!S.ready.emps||!S.ready.settings||!S.periodKey)return 0;return tutupBulan(S.periodKey).utama.filter(x=>!x.done).length}catch(e){return 0}}
@@ -648,7 +648,7 @@ function render(force){
   S.dirty=false;
   if(S.configMissing){main.innerHTML='<div class="panel"><h2>Firebase belum diatur</h2><p class="note">Isi file <b>firebase-config.js</b> dengan konfigurasi proyek Firebase Anda, lalu deploy ulang. Lihat PANDUAN.md.</p></div>';return}
   if(S.noAccess){main.innerHTML='<div class="panel"><h2>Akun ini belum diberi akses</h2><p class="note">Tambahkan email akun ini ke daftar di aturan keamanan Firestore (firestore.rules), lalu publish ulang aturannya.</p></div>';return}
-  if(S.needImport&&S.ready.emps&&!Object.keys(S.emps).length){main.innerHTML='<div class="panel" style="max-width:640px"><h2>Database masih kosong</h2><p class="note">Impor data dari aplikasi lama: 53 karyawan, absensi &amp; lembur Oktober 2026, 13 kasbon, 18 siswa PKL dan pengaturan. Cukup sekali saja.</p><div class="row"><input id="impFile" type="file" accept=".json,application/json" aria-label="File data-awal.json"><button class="btn primary" type="button" onclick="window.__runImport(this)">Impor data awal</button></div><p class="note">Pilih file <b>data-awal.json</b> dari paket yang dikirim (jangan ikut diunggah ke GitHub/Vercel karena berisi gaji dan rekening).</p></div>';return}
+  if(S.needImport&&S.ready.emps&&!Object.keys(S.emps).length){main.innerHTML='<div class="panel" style="max-width:640px"><h2>Database masih kosong</h2><p class="note">Impor data dari aplikasi lama: 53 karyawan, absensi &amp; lembur Oktober 2026, 13 kasbon dan pengaturan. Cukup sekali saja.</p><div class="row"><input id="impFile" type="file" accept=".json,application/json" aria-label="File data-awal.json"><button class="btn primary" type="button" onclick="window.__runImport(this)">Impor data awal</button></div><p class="note">Pilih file <b>data-awal.json</b> dari paket yang dikirim (jangan ikut diunggah ke GitHub/Vercel karena berisi gaji dan rekening).</p></div>';return}
   if(!S.db){main.innerHTML=S.dbMissing?'<div class="panel empty"><b>Database tidak bisa dibuka di tampilan ini.</b><br>Buka halaman ini lewat claude.ai dalam keadaan masuk (login) agar data HRD bisa dibaca dan disimpan.</div>':'<div class="empty">Memuat data HRD…</div>';return}
   if(!S.ready.emps||!S.ready.settings){main.innerHTML='<div class="empty">Memuat data HRD…</div>';return}
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
@@ -675,7 +675,6 @@ function vDash(){
   const alerts=[];
   emps.forEach(e=>{if(e.kontrakSelesai){const d=daysBetween(t,e.kontrakSelesai);if(d<=90)alerts.push({d,html:'<span class="pill '+(d<0?'p-bad':d<=30?'p-bad':'p-warn')+'">'+(d<0?'Lewat '+(-d)+' hr':d+' hari')+'</span>',t:'Kontrak '+e.nama+' berakhir',s:fmtD(e.kontrakSelesai)+' · '+e.jabatan})}});
   emps.forEach(e=>{if(e.status==='BELUM KONTRAK'||e.status==='TRAINING'){alerts.push({d:200,html:'<span class="pill p-mute">'+esc(e.status)+'</span>',t:e.nama+' belum punya kontrak',s:(e.tglBergabung?'Bergabung '+fmtD(e.tglBergabung):'Tanggal bergabung belum diisi')+' · '+e.jabatan})}});
-  Object.values(S.interns).forEach(p=>{if(p.selesai){const d=daysBetween(t,p.selesai);if(d>=0&&d<=30)alerts.push({d,html:'<span class="pill p-warn">'+d+' hari</span>',t:'PKL '+p.nama+' selesai',s:fmtD(p.selesai)+' · '+p.sekolah})}});
   Object.values(S.warns).forEach(w=>{const st=warnStatus(w,t);if(st.k==='soon'){const e=S.emps[w.empId]||{nama:w.empId};alerts.push({d:st.d,html:'<span class="pill p-warn">'+st.d+' hari</span>',t:w.tingkat+' '+e.nama+' berakhir',s:fmtD(w.sampai)+(w.pelanggaran?' · '+w.pelanggaran:'')})}});
   ((S.settings&&S.settings.reminders)||[]).forEach(r=>{const d=daysBetween(t,r.tanggal);if(d>=-7&&d<=120)alerts.push({d,html:'<span class="pill '+(d<=30?'p-warn':'p-mute')+'">'+(d<0?'Lewat':d+' hari')+'</span>',t:r.judul,s:fmtD(r.tanggal)})});
   Object.entries(S.notes).forEach(([id,n])=>{if(n.selesai||!n.pengingat)return;const d=daysBetween(t,n.pengingat);if(d<=14)alerts.push({d,html:'<span class="pill '+(d<0?'p-bad':d<=3?'p-warn':'p-mute')+'">'+(d<0?'Lewat '+(-d)+' hr':d===0?'Hari ini':d+' hari')+'</span>',t:'Catatan: '+n.judul,s:fmtD(n.pengingat)+' · '+(NOTE_CATS.find(c=>c===n.kategori)||'Lainnya')})});
@@ -1741,7 +1740,7 @@ const PAGE_HELP={
  slip:['Slip gaji per karyawan untuk periode yang dipilih.',['Pilih karyawan, lalu Unduh PDF, Kirim via email, atau Kirim PDF via WhatsApp.','Untuk mengirim ke semua karyawan sekaligus, pakai tombol Kirim semua slip via email di halaman Payroll.','Kirim slip setelah payroll dikunci, supaya angkanya tidak berubah lagi.']],
  loan:['Pinjaman karyawan dan cicilannya.',['Klik + Catat kasbon, isi jumlah dan cicilan per bulan.','Cicilan dipotong otomatis di Payroll setiap periode sampai lunas.','Saldo baru berkurang resmi saat payroll periode itu dikunci.']],
  leave:['Kuota, pemakaian, dan sisa cuti tahunan tiap karyawan.',['Cuti terpakai dihitung dari kode C di Absensi; tidak perlu diisi di sini.','Bila sisa cuti 0, kode C ditolak di Absensi. Untuk pengecualian, naikkan kuota orang itu di sini; perubahannya tercatat di Riwayat.','Kuota per karyawan bisa diubah langsung di tabel.','Saldo diperbarui otomatis tiap awal tahun cuti (bulannya diatur di Pengaturan).']],
- ctr:['Masa kontrak karyawan dan data siswa PKL.',['Kontrak yang akan habis dalam 90 hari muncul di Beranda.','Tanggal kontrak diubah lewat data Karyawan, atau otomatis saat membuat surat kontrak.','Siswa PKL dicatat dengan + Tambah siswa PKL.']],
+ ctr:['Masa kontrak karyawan.',['Kontrak yang akan habis dalam 90 hari muncul di Beranda.','Tanggal kontrak diubah lewat data Karyawan, atau otomatis saat membuat surat kontrak.','Siswa PKL dicatat dengan + Tambah siswa PKL.']],
  note:['Catatan bebas untuk kantor atau per karyawan, dengan tanggal pengingat.',['Klik + Tambah catatan dan isi tanggal pengingat bila perlu diingatkan.','Catatan yang mendekati tanggal pengingat muncul di Beranda.','Tandai Selesai bila sudah beres.']],
  sp:['Daftar surat peringatan dan masa berlakunya.',['Klik + Catat SP, pilih karyawan, tingkat, tanggal terbit, dan lama berlaku.','Tanggal Berlaku sampai terisi otomatis dan bisa diubah.','SP yang tinggal 30 hari muncul di Beranda.','Suratnya sendiri dibuat dari Karyawan → Buat surat.']],
  kpi:['Penilaian kinerja bulanan per karyawan, berdasarkan indikator tiap divisi.',['Pilih bulan, lalu klik karyawan untuk mengisi nilainya.','Lengkapi otomatis mengisi nilai kehadiran dari Absensi.','Bisa impor dan ekspor Excel dari tombol di kanan atas.']],
@@ -2511,16 +2510,15 @@ function attAllH(){
   histPer(ids.length+' karyawan ditandai '+v+' ('+fmtD(d)+')','absen',S.periodKey,{absensi:before},{absensi:patch});toastUndo(ids.length+' karyawan ditandai '+v+'.')}
 
 // ===== Pengingat email =====
-const REM_LIST=[['kontrak','Kontrak akan berakhir','Karyawan kontrak yang masa kontraknya hampir habis atau sudah lewat',30],['sp','Surat peringatan akan berakhir','SP yang masa berlakunya hampir selesai',14],['payroll','Payroll belum dikunci','Periode sudah ditutup tetapi payroll belum dikunci',0],['absen','Absensi belum lengkap','Hari kerja yang belum diisi di periode berjalan',0],['pkl','PKL akan selesai','Siswa PKL yang masa magangnya hampir habis',14],['cadangan','Cadangan data sudah lama','Cadangan terakhir lebih dari 30 hari lalu',0]];
+const REM_LIST=[['kontrak','Kontrak akan berakhir','Karyawan kontrak yang masa kontraknya hampir habis atau sudah lewat',30],['sp','Surat peringatan akan berakhir','SP yang masa berlakunya hampir selesai',14],['payroll','Payroll belum dikunci','Periode sudah ditutup tetapi payroll belum dikunci',0],['absen','Absensi belum lengkap','Hari kerja yang belum diisi di periode berjalan',0],['cadangan','Cadangan data sudah lama','Cadangan terakhir lebih dari 30 hari lalu',0]];
 const REM_JADWAL=[['senin','Setiap Senin'],['harian','Setiap hari kerja'],['1-15','Tanggal 1 dan 15']];
-function remCfg(src){const c=src||(S.settings||{}).pengingat||{};const on={},hari={};REM_LIST.forEach(([k,,,h])=>{on[k]=c.on&&c.on[k]!=null?!!c.on[k]:k!=='pkl';if(h)hari[k]=(c.hari&&+c.hari[k])||h});return {to:(c.to||[]).slice(),jadwal:c.jadwal||'senin',on,hari,last:c.last||''}}
+function remCfg(src){const c=src||(S.settings||{}).pengingat||{};const on={},hari={};REM_LIST.forEach(([k,,,h])=>{on[k]=c.on&&c.on[k]!=null?!!c.on[k]:true;if(h)hari[k]=(c.hari&&+c.hari[k])||h});return {to:(c.to||[]).slice(),jadwal:c.jadwal||'senin',on,hari,last:c.last||''}}
 function remSections(c){
   const t=todayISO();const out=[];const add=(k,items)=>{if(c.on[k]&&items.length)out.push({judul:REM_LIST.find(r=>r[0]===k)[1],items})};const lagi=d=>d<0?'sudah lewat '+(-d)+' hari':d===0?'hari ini':d+' hari lagi';
   add('kontrak',empList().filter(e=>e.kontrakSelesai&&daysBetween(t,e.kontrakSelesai)<=c.hari.kontrak).sort((a,b)=>a.kontrakSelesai.localeCompare(b.kontrakSelesai)).map(e=>e.nama+' · kontrak berakhir '+fmtD(e.kontrakSelesai)+' ('+lagi(daysBetween(t,e.kontrakSelesai))+')'));
   add('sp',Object.values(S.warns).filter(w=>{const st=warnStatus(w,t);return ['on','soon'].includes(st.k)&&st.d<=c.hari.sp}).map(w=>enm(w.empId)+' · '+w.tingkat+' berakhir '+fmtD(w.sampai)+' ('+lagi(daysBetween(t,w.sampai))+')'));
   {const pk=shiftKey(keyFor(new Date()),-1);const pp=S.periods[pk];if(pp&&Object.keys(pp.absensi||{}).length&&!isLocked(pk))add('payroll',['Payroll '+periodLabel(pk)+' belum dikunci (periode ditutup '+fmtD(iso(periodRange(pk).end))+')'])}
   {const ck=keyFor(new Date());const n=attChecks(ck).filter(x=>/belum diisi/.test(x.s)).length;if(n)add('absen',[n+' karyawan punya hari kerja kosong di periode '+periodLabel(ck)])}
-  add('pkl',Object.values(S.interns).filter(p=>p.selesai&&daysBetween(t,p.selesai)>=0&&daysBetween(t,p.selesai)<=c.hari.pkl).map(p=>p.nama+' · selesai '+fmtD(p.selesai)+' ('+lagi(daysBetween(t,p.selesai))+')'));
   {const lb=(S.settings||{}).lastBackup;const d=lb?daysBetween(lb.slice(0,10),t):null;if(d==null||d>30)add('cadangan',[d==null?'Data belum pernah dicadangkan':'Cadangan terakhir '+fmtD(lb.slice(0,10))+' ('+d+' hari lalu)'])}
   return out}
 function remSlot(c,t){const d=parse(t);let s=new Date(d);if(c.jadwal==='harian'){if(s.getDay()===0)s.setDate(s.getDate()-1)}else if(c.jadwal==='1-15')s=new Date(d.getFullYear(),d.getMonth(),d.getDate()>=15?15:1);else s.setDate(s.getDate()-((s.getDay()+6)%7));return iso(s)}
@@ -2618,7 +2616,7 @@ async function repXlsx(){
 function repDone(){const key=S.periodKey;const per=S.periods[key];if(per&&!(per.ceklis||{}).laporan&&!S.readonly)patchPeriod({ceklis:{laporan:true}})}
 
 // ===== Cadangan data =====
-const BK_COLS=[['employees','emps'],['loans','loans'],['warnings','warns'],['interns','interns'],['notes','notes'],['periods','periods'],['kpiDivisi','kpiD'],['kpiNilai','kpiN'],['surat','surat'],['riwayat','logs'],['sop','sop'],['dokumen','dok'],['ttd','ttd']];
+const BK_COLS=[['employees','emps'],['loans','loans'],['warnings','warns'],['notes','notes'],['periods','periods'],['kpiDivisi','kpiD'],['kpiNilai','kpiN'],['surat','surat'],['riwayat','logs'],['sop','sop'],['dokumen','dok'],['ttd','ttd']];
 function backupObj(){const o={settings:{company:clone(S.settings||{})}};BK_COLS.forEach(([c,k])=>{o[c]=clone(S[k]||{})});return o}
 async function backupDownload(){
   if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
@@ -2685,7 +2683,7 @@ function vHelp(){
    '<b>Absensi, Lembur, Payroll, Slip Gaji</b>: lihat Rutinitas bulanan.',
    '<b>Kasbon</b>: pinjaman karyawan dan cicilannya. Saldo berkurang resmi saat payroll dikunci. Bila payroll dibuka kuncinya, potongan periode itu dibatalkan.',
    '<b>Cuti</b>: kuota, cuti terpakai (dari kode C di absensi), dan sisa. Saldo diperbarui tiap awal tahun cuti (bulan diatur di Pengaturan).',
-   '<b>Kontrak & PKL</b>: tanggal kontrak karyawan dan data siswa PKL.',
+   '<b>Kontrak</b>: tanggal kontrak karyawan yang akan habis.',
    '<b>Catatan</b>: catatan kantor / karyawan dengan pengingat.',
    '<b>Surat Peringatan</b>: catat SP, tingkat, lama berlaku, dan tanggal berakhirnya. SP yang tinggal 30 hari muncul di Beranda.',
    '<b>KPI</b>: penilaian bulanan per divisi, bisa impor / ekspor Excel.',
@@ -2702,7 +2700,7 @@ function vHelp(){
   sec('6. Kalender HRD',ul([
    '<b>Tiap hari</b>: isi absensi; cek Beranda bila ada pengingat.',
    '<b>Tiap tanggal tutup absen ('+c+')</b>: lengkapi absensi &amp; lembur, unggah file mesin absen, selesaikan Perlu dicek, periksa payroll, bayar gaji, <b>kunci payroll</b>, kirim slip, unduh laporan dan cadangan.',
-   '<b>Awal bulan</b>: cek kontrak yang akan habis (Kontrak &amp; PKL) dan SP yang berakhir (Beranda).',
+   '<b>Awal bulan</b>: cek kontrak yang akan habis (Karyawan → Kontrak) dan SP yang berakhir (Beranda).',
    '<b>Ada karyawan baru / keluar / pindah jabatan</b>: perbarui data karyawan hari itu juga (grup shift, email, rekening); untuk keluar pakai Proses keluar / resign lalu buat paklaring.',
    '<b>Tiap tahun cuti (1 '+esc(MONTHS[cutiStartMonth()-1])+')</b>: saldo cuti kembali penuh otomatis; cek kuota khusus di halaman Cuti.',
    '<b>Tiap tahun</b>: tinjau SOP yang ditandai Perlu ditinjau; Peraturan Perusahaan wajib diperbarui sebelum masa 2 tahunnya habis.',
@@ -2736,27 +2734,17 @@ function vHelp(){
   '<p class="note">Panduan ini ditulis dari fitur aplikasi per '+esc(fmtD(todayISO()))+'.</p>';
 }
 
-// ===== Kontrak & PKL =====
+// ===== Kontrak =====
 function vCtr(){
   const t=todayISO();
   const ctr=empList().filter(e=>e.status!=='TETAP').map(e=>Object.assign({_d:e.kontrakSelesai?daysBetween(t,e.kontrakSelesai):9999},e)).sort((a,b)=>a._d-b._d);
-  const pk=Object.entries(S.interns).map(([id,p])=>Object.assign({_id:id,_d:p.selesai?daysBetween(t,p.selesai):9999},p)).sort((a,b)=>(a._d<0)-(b._d<0)||a._d-b._d);
   const pill=d=>d===9999?'<span class="pill p-mute">Tanggal kosong</span>':d<0?'<span class="pill p-mute">Selesai</span>':d<=30?'<span class="pill p-bad">'+d+' hari lagi</span>':d<=90?'<span class="pill p-warn">'+d+' hari lagi</span>':'<span class="pill p-ok">'+d+' hari lagi</span>';
   const rem=(S.settings&&S.settings.reminders)||[];
-  return topbar('Kontrak & PKL',false,'<button class="btn" data-act="addPkl">+ Tambah siswa PKL</button>')+
+  return topbar('Kontrak',false)+
   (rem.length?'<div class="panel"><h2>Pengingat<small>ubah di Pengaturan</small></h2><div class="list">'+rem.map(r=>'<div class="li"><div class="t"><div class="name">'+esc(r.judul)+'</div><div class="sub">'+fmtD(r.tanggal)+'</div></div>'+pill(daysBetween(t,r.tanggal))+'</div>').join('')+'</div></div>':'')+
   '<div class="panel" style="padding:0"><div style="padding:16px 16px 0"><h2>Kontrak karyawan<small>'+ctr.length+' karyawan non-tetap</small></h2></div><div class="tablewrap" style="border:none;border-top:1px solid var(--line);border-radius:0 0 10px 10px"><table><thead><tr><th>Karyawan</th><th>Status</th><th>Mulai</th><th>Berakhir</th><th>Sisa</th><th></th></tr></thead><tbody>'+
-  ctr.map(e=>'<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></td><td>'+statusPill(e.status)+'</td><td class="sub">'+fmtD(e.kontrakMulai)+'</td><td class="sub">'+fmtD(e.kontrakSelesai)+'</td><td>'+pill(e._d)+'</td><td><button class="btn ghost" data-act="editEmp" data-id="'+esc(e.id)+'">Ubah</button></td></tr>').join('')+'</tbody></table></div></div>'+
-  '<div class="panel" style="padding:0"><div style="padding:16px 16px 0"><h2>Siswa PKL<small>'+pk.length+' siswa</small></h2></div><div class="tablewrap" style="border:none;border-top:1px solid var(--line);border-radius:0 0 10px 10px"><table><thead><tr><th>Nama</th><th>Sekolah</th><th>HP siswa</th><th>HP orang tua</th><th>Periode</th><th>Status</th><th></th></tr></thead><tbody>'+
-  (pk.length?pk.map(p=>'<tr><td class="name">'+esc(p.nama)+'</td><td class="sub">'+esc(p.sekolah)+'</td><td class="sub">'+esc(p.hpSiswa||'—')+'</td><td class="sub">'+esc(p.hpOrtu||'—')+'</td><td class="sub">'+fmtD(p.mulai)+' – '+fmtD(p.selesai)+'</td><td>'+pill(p._d)+'</td><td><button class="btn ghost" data-act="editPkl" data-id="'+esc(p._id)+'">Ubah</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">Belum ada siswa PKL.</td></tr>')+'</tbody></table></div></div>';
+  ctr.map(e=>'<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></td><td>'+statusPill(e.status)+'</td><td class="sub">'+fmtD(e.kontrakMulai)+'</td><td class="sub">'+fmtD(e.kontrakSelesai)+'</td><td>'+pill(e._d)+'</td><td><button class="btn ghost" data-act="editEmp" data-id="'+esc(e.id)+'">Ubah</button></td></tr>').join('')+'</tbody></table></div></div>';
 }
-function pklForm(id){
-  const p=id?S.interns[id]:{nama:'',sekolah:'',hpSiswa:'',hpOrtu:'',mulai:todayISO(),selesai:''};
-  const f=(k,l,t)=>'<label>'+l+'<input id="p_'+k+'" type="'+(t||'text')+'" value="'+esc(p[k]||'')+'"></label>';
-  openModal('<h3>'+(id?'Ubah siswa PKL':'Tambah siswa PKL')+'</h3><div class="form">'+f('nama','Nama')+f('sekolah','Sekolah')+f('hpSiswa','HP siswa','tel')+f('hpOrtu','HP orang tua','tel')+f('mulai','Mulai PKL','date')+f('selesai','Selesai PKL','date')+
-  '</div><div class="row"><button class="btn primary" data-act="savePkl" data-id="'+esc(id||'')+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button><span class="spacer"></span>'+(id?'<button class="btn danger" data-act="delPkl" data-id="'+esc(id)+'">'+(S.armed==='delP'+id?'Klik lagi untuk hapus':'Hapus')+'</button>':'')+'</div>');
-}
-
 // ===== KPI =====
 // Penilaian bulanan per karyawan. Templat indikator per "Divisi KPI" (kpiDivisi), nilai 1–10 per indikator (kpiNilai/YYYY-MM).
 // Skor = rata-rata nilai berbobot (nilai × bobot ÷ total bobot), jadi total bobot 100 atau 120 sama-sama menghasilkan skala 1–10.
@@ -3401,10 +3389,6 @@ document.addEventListener('click',async ev=>{
   if(a==='saveLoan')return saveLoan(id||null);
   if(a==='restoreLoans'){if(armed('restoreLoans')){const n=restoreLoans(S.periodKey);toast(n+' potongan kasbon dipindahkan ke '+periodLabel(S.periodKey)+(isLocked()?'. Payroll terkunci: Buka kunci lalu kunci lagi agar slip ikut berubah.':'.'));render(true)}return}
   if(a==='delLoan'){if(S.armed==='del'+id){S.armed=null;if(await delDoc('loans/'+id)){{const L0=S.loans[id]||{};histDoc('Hapus kasbon '+enm(L0.empId),'hapus','loans/'+id,L0,null,'loans',id);logAct('hapus','Menghapus kasbon · '+enm(L0.empId),{ket:'Rp '+rp(L0.jumlah)+', cicilan Rp '+rp(L0.cicilan)})}delete S.loans[id];closeModal();toast('Kasbon dihapus.');render(true)}}else{S.armed='del'+id;b.textContent='Klik lagi untuk hapus'}return}
-  if(a==='addPkl')return pklForm(null);
-  if(a==='editPkl')return pklForm(id);
-  if(a==='savePkl'){const p={};['nama','sekolah','hpSiswa','hpOrtu','mulai','selesai'].forEach(k=>p[k]=$('#p_'+k).value.trim());if(!p.nama){toast('Nama wajib diisi.');return}const nid=id||('P'+Date.now().toString(36));if(await saveDoc('interns/'+nid,p)){S.interns[nid]=p;closeModal();render(true)}return}
-  if(a==='delPkl'){if(S.armed==='delP'+id){S.armed=null;if(await delDoc('interns/'+id)){delete S.interns[id];closeModal();render(true)}}else{S.armed='delP'+id;b.textContent='Klik lagi untuk hapus'}return}
   if(a==='addNote')return noteForm(null);
   if(a==='editNote')return noteForm(id);
   if(a==='saveNote')return saveNote(id||null);
@@ -3494,7 +3478,12 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-01-kpi-alias-ari',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-03-hapus-pkl',run:async db=>{
+  // Data siswa PKL dihapus atas permintaan HRD (bukan wewenang HRD mengurusnya). Salinan hanya ada di file cadangan lama.
+  let n=0;while(!S.ready.interns&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.interns)throw new Error('data PKL belum termuat');
+  const ids=Object.keys(S.interns||{});for(const id of ids){await db.doc('interns/'+id).delete();delete S.interns[id]}
+  if(ids.length)logAct('hapus','Menghapus data siswa PKL',{ket:ids.length+' siswa'});return ids.length?['data siswa PKL dihapus: '+ids.length+' siswa']:[]}},
+{id:'2026-12-01-kpi-alias-ari',run:async db=>{
   // Form KPI: sheet "ARI TULANG" dan "QC" = Ari A S (dulu wakil supervisor, sekarang QC)
   const e=Object.values(S.emps).filter(x=>(x.nama||'').trim().toUpperCase()==='ARI A S');if(e.length!==1)return [];
   const al=Object.assign({},(S.settings||{}).kpiAlias||{},{'ARI TULANG':e[0].id,'QC':e[0].id});await db.doc('settings/company').update({kpiAlias:al});S.settings.kpiAlias=al;return ['pasangan form KPI: ARI TULANG & QC → '+e[0].nama]}},
