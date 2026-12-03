@@ -266,10 +266,20 @@ input.bad{border-color:var(--bad)}
 .paytbl td.act{white-space:nowrap}.paytbl tr.open td{background:var(--surface-2)}.paydet td{background:var(--surface-2);padding:10px 14px 14px;white-space:normal}.chkinfo{margin-top:8px}.chkinfo summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}.paygrid>div{display:flex;flex-direction:column;gap:2px;font-size:13px}.paygrid b{font-size:12px;color:var(--muted)}
 .payins{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.payin{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}.payin .cellin{width:120px}
-.eachips{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}.eachips label{display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--fg)}
-.eatbl th,.eatbl td{white-space:nowrap}.eatbl thead tr:first-child th{position:sticky;top:0;z-index:3}.eatbl thead tr:nth-child(2) th{position:sticky;top:31px;z-index:3}
-.eatbl .eanm{position:sticky;left:0;background:var(--surface);z-index:2;min-width:190px;box-shadow:1px 0 0 var(--line)}.eatbl thead .eanm{z-index:4;background:var(--surface-2)}
-.eatbl .eag{text-align:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid var(--line)}.eatbl .eag-kerja{color:var(--g-karyawan)}.eatbl .eag-gaji{color:var(--g-gaji)}.eatbl .eag-cuti{color:var(--g-harian)}
+.ealay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.ealay{grid-template-columns:1fr}}
+.ealist{display:flex;flex-direction:column;gap:8px;position:sticky;top:10px;max-height:calc(100vh - 40px)}.ealist .search{width:100%}
+.eanames{overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px}@media(max-width:900px){.ealist{position:static;max-height:none}.eanames{max-height:240px}}
+.eanames button{all:unset;cursor:pointer;padding:7px 8px;border-radius:6px;display:flex;flex-direction:column}.eanames button:hover{background:var(--surface-2)}.eanames button[aria-current="true"]{background:var(--accent-soft)}
+.eanames b{font-weight:600;font-size:13px}.eanames span{font-size:11px;color:var(--muted)}
+.eawrap{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ekartu{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px 26px;max-width:820px;display:flex;flex-direction:column;gap:16px}
+.ekh{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--fg);padding-bottom:10px}.ekh img{height:42px;width:auto;background:#fff;border-radius:4px}.ekh b{display:block;font-family:var(--f-display);font-size:17px}.ekh span{font-size:12px;letter-spacing:.12em;color:var(--muted)}.ekd{margin-left:auto;font-size:12px;color:var(--muted)}
+.eki{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.eki b{font-family:var(--f-display);font-size:20px;display:block}.eki span{color:var(--muted);font-size:13px}
+.ekg{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px}@media(max-width:700px){.ekg{grid-template-columns:1fr}}
+.ekb h3{margin:0 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px}
+.ekb dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}.ekb dt{color:var(--muted)}.ekb dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
+@media print{body.print-sel .ekartu{border:0;max-width:none;color:#111;background:#fff}}
+
 .navn{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;background:var(--accent);color:var(--accent-ink,#fff)}
 .ckl .li.blok .btn{opacity:.6}.ckl2{margin-top:10px}.ckl2 summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0}
 .ringkas{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.ringkas div{background:var(--surface-2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
@@ -1759,7 +1769,7 @@ function cklTick(id){const key=S.periodKey;const cur=((S.periods[key]||{}).cekli
 // ===== Petunjuk singkat per halaman =====
 const PAGE_HELP={
  dash:['Pekerjaan bulan ini dan ringkasan kondisi hari ini.',['Ikuti Tutup bulan dari atas ke bawah; tombol Kerjakan membawa Anda ke halaman yang tepat. Angka di menu Beranda = langkah yang belum selesai.','Daftar "Perlu perhatian" berisi hal yang mendekati tenggat: kontrak habis, SP berakhir, cuti habis, cadangan lama.','Tombol ‹ › di kanan atas mengganti periode gaji yang ditampilkan.']],
- empAll:['Semua data karyawan dalam satu tabel: pekerjaan, gaji, cuti, kontak dan identitas.',['Centang kelompok kolom yang ingin ditampilkan; pilihan diingat.','Klik nama untuk membuka formulir ubah data.','Unduh Excel berisi semua kolom (termasuk yang disembunyikan).','Cuti dihitung untuk tahun cuti berjalan, sama seperti halaman Cuti.']],
+ empAll:['Kartu data lengkap per karyawan: pekerjaan, gaji, cuti, kontak dan identitas.',['Pilih nama di daftar kiri; kartunya tampil di kanan.','Cetak / PDF mencetak kartu itu saja.','Ubah data membuka formulir karyawan.','Unduh Excel berisi semua karyawan dan semua kolom.','Cuti dihitung untuk tahun cuti berjalan, sama seperti halaman Cuti.']],
  emp:['Data induk semua karyawan: jabatan, status, gaji, rekening, dan identitas.',['Klik satu baris untuk melihat rincian di panel kanan, lalu Ubah data untuk menggantinya. Tombol jarang dipakai ada di menu Lainnya.','Formulir dibagi per bagian; titik merah berarti harus diperbaiki, titik kuning berarti peringatan.','Karyawan yang resign: pilih orangnya lalu Proses keluar / resign. Datanya pindah ke tab Keluar dan tetap tersimpan.','Tombol Buat surat menyiapkan kontrak, SP, skorsing, keterangan kerja, dan penawaran kerja.','Tanda merah "SP" di samping nama berarti karyawan itu sedang punya SP berlaku.']],
  att:['Kehadiran harian setiap karyawan dalam satu periode gaji.',['Per hari: klik kode di samping nama untuk hari yang dipilih; setiap perubahan bisa diurungkan.','Tabel sebulan: pilih kode di atas tabel, lalu klik atau seret di sel tanggal. Klik judul tanggal untuk mengisi satu kolom.','Baca panel Cek absensi: di situ muncul hari kosong dan kode yang janggal.','Setelah payroll dikunci, absensi periode itu tidak bisa diubah.']],
  sop:['SOP (standar kerja) tiap divisi: tulis, simpan draf, tandai berlaku, unduh Word atau cetak.',['Klik + Buat SOP, pilih divisi dan mulai dari kerangka atau contoh.','Isi langkah kerja satu kotak satu langkah; pratinjau cetak di kanan berubah saat mengetik.','Simpan &amp; tandai berlaku setelah disetujui. Mengubah SOP yang berlaku membuat versi baru.','SOP yang berlaku lebih dari 1 tahun ditandai Perlu ditinjau.']],
@@ -2457,7 +2467,6 @@ function vEmp(){
 }
 
 // ===== Karyawan → Data lengkap: semua data dalam satu tabel (hanya baca) =====
-const EA_GRUP=[['kerja','Pekerjaan'],['gaji','Gaji'],['cuti','Cuti'],['kontak','Kontak & identitas']];
 function eaKolom(){const y=cutiYearOf(new Date());const or=v=>v==null||v===''?'':v;const tg=v=>v?fmtD(v):'';
   return [
    ['kerja','Jabatan',e=>or(e.jabatan)],['kerja','Status',e=>or(e.status)],['kerja','Grup shift',e=>e.grupShift?'Grup '+e.grupShift:''],['kerja','Jam kerja',e=>e.grupShift?'Shift':e.jamMasuk?jamTxt(e.jamMasuk)+(e.jamPulang?'–'+jamTxt(e.jamPulang):''):'Jam kantor'],
@@ -2467,20 +2476,22 @@ function eaKolom(){const y=cutiYearOf(new Date());const or=v=>v==null||v===''?''
    ['cuti','Kuota '+y+'/'+String(y+1).slice(2),e=>e.aktif===false?'':kuotaFor(e,y),'n'],['cuti','Terpakai',e=>e.aktif===false?'':awalFor(e,y)+cutiUsed(e,y),'n'],['cuti','Sisa cuti',e=>e.aktif===false?'':cutiSisa(e,y),'n'],
    ['kontak','WhatsApp',e=>e.wa?'+'+e.wa:''],['kontak','Email',e=>or(e.email)],['kontak','NIK',e=>or(e.nik)],['kontak','NPWP',e=>or(e.npwp)],['kontak','Nama sesuai KTP',e=>or(e.namaKtp)],['kontak','Alamat',e=>or(e.alamat)],
    ['kontak','Foto KTP',e=>/^https?:\/\//.test(e.ktpUrl||'')?e.ktpUrl:'','url'],['kontak','Kekurangan data',e=>identMissing(e).join(', ')]]}
-function eaShow(){let v=null;try{v=JSON.parse(lsGet('hrd.eaGrup')||'null')}catch(e){}return v||{kerja:true,gaji:true,cuti:true,kontak:false}}
 function eaList(){const q=(S.q||'').toLowerCase();const kel=S.eaView==='keluar';return empList(true).filter(e=>(kel?e.aktif===false:e.aktif!==false)&&(!q||(e.nama+' '+e.id+' '+(e.jabatan||'')+' '+(e.nik||'')).toLowerCase().includes(q)))}
-function vEmpAll(){const sh=eaShow();const K=eaKolom().filter(k=>sh[k[0]]);const L=eaList();
-  const cell=(k,e)=>{const v=k[2](e);if(k[3]==='rp')return '<td class="num">'+(v?rp(v):'<span class="sub">–</span>')+'</td>';if(k[3]==='n')return '<td class="num">'+(v===''?'':(+v<0?'<span style="color:var(--bad)">'+v+'</span>':v))+'</td>';
-    if(k[3]==='url')return '<td>'+(v?'<a href="'+esc(v)+'" target="_blank" rel="noopener">Lihat</a>':'<span class="sub">–</span>')+'</td>';return '<td>'+(v===''?'<span class="sub">–</span>':esc(v))+'</td>'};
-  const grpHead=EA_GRUP.filter(g=>sh[g[0]]).map(g=>'<th colspan="'+K.filter(k=>k[0]===g[0]).length+'" class="eag eag-'+g[0]+'">'+g[1]+'</th>').join('');
-  const tot=L.reduce((a,e)=>a+(+e.gajiPokok||0),0);
-  return topbar('Data lengkap',false,'<button class="btn" data-act="eaXlsx">Unduh Excel (semua kolom)</button>')+
-  '<div class="row"><div class="segtab" role="group" aria-label="Status"><button data-act="eaView" data-id="aktif" aria-pressed="'+(S.eaView!=='keluar')+'">Aktif</button><button data-act="eaView" data-id="keluar" aria-pressed="'+(S.eaView==='keluar')+'">Keluar</button></div>'+
-   '<input id="q" class="search" type="search" placeholder="Cari nama, jabatan, ID, NIK…" value="'+esc(S.q)+'">'+
-   '<span class="eachips">'+EA_GRUP.map(([k,l])=>'<label><input type="checkbox" data-eagrup="'+k+'"'+(sh[k]?' checked':'')+'> '+l+'</label>').join('')+'</span><span class="sub">'+L.length+' orang</span></div>'+
-  '<div class="tablewrap eatbl" style="max-height:76vh"><table><thead><tr><th rowspan="2" class="eanm">Karyawan</th>'+grpHead+'</tr><tr>'+K.map(k=>'<th'+(k[3]==='rp'||k[3]==='n'?' class="num"':'')+'>'+esc(k[1])+'</th>').join('')+'</tr></thead><tbody>'+
-   (L.length?L.map(e=>'<tr><td class="eanm"><button class="rowbtn name" data-act="editEmp" data-id="'+esc(e.id)+'">'+esc(e.nama)+'</button><div class="sub">'+esc(e.id)+'</div></td>'+K.map(k=>cell(k,e)).join('')+'</tr>').join(''):'<tr><td colspan="'+(K.length+1)+'" class="empty">Tidak ada karyawan.</td></tr>')+
-   '</tbody>'+(sh.gaji?'<tfoot><tr><td class="eanm">Total gaji pokok</td>'+K.map(k=>k[1]==='Gaji pokok'?'<td class="num"><b>'+rp(tot)+'</b></td>':'<td></td>').join('')+'</tr></tfoot>':'')+'</table></div>'}
+function vEmpAll(){const L=eaList();let sel=S.eaSel&&L.find(e=>e.id===S.eaSel);if(!sel&&L.length)sel=L[0];
+  return topbar('Data lengkap',false,'<button class="btn" data-act="eaXlsx">Unduh Excel semua karyawan</button>')+
+  '<div class="ealay"><aside class="panel ealist"><div class="segtab" role="group" aria-label="Status"><button data-act="eaView" data-id="aktif" aria-pressed="'+(S.eaView!=='keluar')+'">Aktif</button><button data-act="eaView" data-id="keluar" aria-pressed="'+(S.eaView==='keluar')+'">Keluar</button></div>'+
+   '<input id="q" class="search" type="search" placeholder="Cari nama, jabatan, ID…" value="'+esc(S.q)+'"><div class="sub">'+L.length+' orang</div><div class="eanames">'+
+   (L.length?L.map(e=>'<button data-act="eaSel" data-id="'+esc(e.id)+'" aria-current="'+(sel&&e.id===sel.id)+'"><b>'+esc(e.nama)+'</b><span>'+esc(e.id)+' · '+esc(e.jabatan||'')+'</span></button>').join(''):'<div class="empty">Tidak ada karyawan.</div>')+'</div></aside>'+
+  (sel?eaKartu(sel):'<div class="panel empty">Pilih karyawan di daftar.</div>')+'</div>'}
+// kartu data satu karyawan, rapi seperti slip gaji; bisa dicetak
+function eaKartu(e){const st=S.settings||{};const K=eaKolom();const val=k=>{const v=k[2](e);if(k[3]==='rp')return v?'Rp '+rp(v):'–';if(k[3]==='url')return v?'<a href="'+esc(v)+'" target="_blank" rel="noopener">Lihat</a>':'–';return v===''||v==null?'–':esc(String(v))};
+  const sec=(g,l)=>{const ks=K.filter(k=>k[0]===g);return '<div class="ekb"><h3>'+l+'</h3><dl>'+ks.map(k=>'<dt>'+esc(k[1])+'</dt><dd>'+val(k)+'</dd>').join('')+'</dl></div>'};
+  return '<div class="eawrap"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="eaPrint">Cetak / PDF</button>'+(S.readonly?'':'<button class="btn primary" data-act="editEmp" data-id="'+esc(e.id)+'">Ubah data</button>')+'</div>'+
+  '<div class="ekartu print-area"><div class="ekh"><img src="'+esc(st.logo||SRT_LOGO)+'" alt=""><div><b>'+esc(String(st.nama||'CV. Sopandi Tekno Utama').toUpperCase())+'</b><span>DATA KARYAWAN</span></div><div class="ekd">Per '+esc(fmtD(todayISO()))+'</div></div>'+
+  '<div class="eki"><div><b>'+esc(e.nama)+'</b><span>'+esc(e.id)+' · '+esc(e.jabatan||'')+'</span></div><div>'+statusPill(e.status)+(e.aktif===false?' <span class="pill p-mute">Keluar'+(e.tglKeluar?' '+esc(fmtD(e.tglKeluar)):'')+'</span>':'')+spPill(e.id)+'</div></div>'+
+  '<div class="ekg">'+sec('kerja','Pekerjaan')+sec('gaji','Gaji')+sec('cuti','Cuti')+sec('kontak','Kontak & identitas')+'</div>'+
+  (e.aktif===false?'<div class="ekb"><h3>Keluar</h3><dl><dt>Hari terakhir</dt><dd>'+(e.tglKeluar?esc(fmtD(e.tglKeluar)):'–')+'</dd><dt>Alasan</dt><dd>'+esc(e.alasanKeluar||'–')+'</dd><dt>Catatan</dt><dd>'+esc(e.catatanKeluar||'–')+'</dd></dl></div>':'')+
+  '</div></div>'}
 async function eaXlsx(){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
   const K=eaKolom();const rows=eaList().map((e,i)=>{const o={'No':i+1,'ID':e.id,'Nama':e.nama};K.forEach(k=>{const v=k[2](e);o[k[1]]=v});return o});
   const ws=XLSX.utils.json_to_sheet(rows);const ci=Object.keys(rows[0]||{});['NIK','NPWP','Rekening','WhatsApp'].forEach(n=>{const c=ci.indexOf(n);if(c<0)return;const L=XLSX.utils.encode_col(c);rows.forEach((r,i)=>{const a=L+(i+2);if(ws[a]&&ws[a].v!==''){ws[a].t='s';ws[a].z='@'}})});
@@ -3448,7 +3459,9 @@ document.addEventListener('click',async ev=>{
   if(a==='remSave'){if(await remSave())render(true);return}
   if(a==='remSend')return remSend();
   if(a==='pageHelp')return pageHelp();
-  if(a==='eaView'){S.eaView=id;render(true);return}
+  if(a==='eaView'){S.eaView=id;S.eaSel=null;render(true);return}
+  if(a==='eaSel'){S.eaSel=id;render(true);return}
+  if(a==='eaPrint')return printArea();
   if(a==='eaXlsx')return eaXlsx();
   if(a==='payFull'){S.payFull=id==='1';lsSet('hrd.payFull',S.payFull?'1':'');render(true);return}
   if(a==='payOpen'){S.payOpen=Object.assign({},S.payOpen);S.payOpen[id]=!S.payOpen[id];render(true);return}
@@ -3502,7 +3515,6 @@ document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='w_tgl'||t.id==='w_lama'){const s=addMonthsISO($('#w_tgl').value,+$('#w_lama').value||0);if(s&&+$('#w_lama').value)$('#w_sampai').value=s;return}
   if(t.dataset&&t.dataset.kfemp!=null&&S.kpiF){S.kpiF.grup[+t.dataset.kfemp].id=t.value;kpiFormPrev();return}
-  if(t.dataset&&t.dataset.eagrup){const v=eaShow();v[t.dataset.eagrup]=t.checked;lsSet('hrd.eaGrup',JSON.stringify(v));render(true);return}
   if(t.id==='jamGrp'){S.jamGrp=t.value;render(true);return}
   if(t.id==='mesinFile'){if(t.files[0])mesinLoad(t.files[0]);return}
   if(t.dataset&&t.dataset.mesin!=null&&S.mesin){S.mesin.map[t.dataset.mesin]={id:t.value,sc:t.value?1:0,src:t.value?'manual':''};mesinSusun(S.mesin);openModal(mesinView());return}
