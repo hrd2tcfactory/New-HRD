@@ -280,6 +280,13 @@ input.bad{border-color:var(--bad)}
 .ekb dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}.ekb dt{color:var(--muted)}.ekb dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
 @media print{body.print-sel .ekartu{border:0;max-width:none;color:#111;background:#fff}}
 
+.mring{margin:0}.macts{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mact{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;color:var(--fg)}.mact:first-child{border-top:none}.mact.dis{opacity:.5;cursor:default}
+.mact input{width:17px;height:17px}.mact b{display:block;font-weight:600}.mact .sub{display:block;font-size:12px}
+.mwarn{background:var(--warn-soft);border-radius:10px;padding:10px 12px;margin-top:10px}.mwarn b{color:var(--warn)}.mwarn table{width:100%;margin-top:6px}.mwarn td{padding:4px 2px;font-size:13px}
+.mesinrinci>summary{cursor:pointer;color:var(--muted);padding:6px 0;font-size:13px}.mesinrinci[open]>summary{margin-bottom:8px}
+.mdone{text-align:center}.mdone .big{width:52px;height:52px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:26px;margin:0 auto 6px}
+.mres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.mres div{background:var(--surface-2);border-radius:8px;padding:10px}.mres b{display:block;font-size:20px;font-family:var(--f-display)}.mres span{font-size:12px;color:var(--muted)}
 .navn{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;background:var(--accent);color:var(--accent-ink,#fff)}
 .ckl .li.blok .btn{opacity:.6}.ckl2{margin-top:10px}.ckl2 summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0}
 .ringkas{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.ringkas div{background:var(--surface-2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
@@ -791,7 +798,7 @@ function jamSel(e,d,J,A,info){// keterangan satu kotak
   return {r,c,had,i,o,bad,ada,part}}
 function vAttJam(){const p=P();const J=p.jamScan||{},A=p.absensi||{},info=p.jamScanInfo||null;const dates=periodDates(S.periodKey).filter(d=>!info||(d>=info.dari&&d<=info.sampai));const hol=holidays();
   const top=topbar('Absensi',true,attToggle());
-  if(!info)return top+'<div class="panel"><div class="empty">Belum ada jam scan untuk periode '+esc(periodLabel(S.periodKey))+'. Klik <b>Cocokkan mesin absen</b>, pilih file dari flashdisk mesin (.txt) atau Excel, lalu <b>Simpan jam scan</b>.</div></div>';
+  if(!info)return top+'<div class="panel"><div class="empty">Belum ada jam scan untuk periode '+esc(periodLabel(S.periodKey))+'. Klik <b>Cocokkan mesin absen</b>, pilih file dari flashdisk mesin (.txt) atau Excel, lalu <b>Proses semua</b>.</div></div>';
   const g=S.jamGrp||'';const emps=periodEmps().filter(e=>(!g||(g==='-'?!e.grupShift:e.grupShift===g))&&(!S.q||(e.nama+' '+e.id).toLowerCase().includes(S.q.toLowerCase())));
   const off=d=>parse(d).getDay()===0||hol.has(d);const H3=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
   const head='<tr><th class="nm">Karyawan</th>'+dates.map(d=>'<th class="'+(off(d)?'o':'')+'">'+H3[parse(d).getDay()]+'<b>'+parse(d).getDate()+'</b>'+(info.akhir&&d===info.akhir.d?'<span>s/d '+jamTxt2(info.akhir.m)+'</span>':'')+'</th>').join('')+'<th class="ck">Perlu<br>dicek</th></tr>';
@@ -1982,14 +1989,14 @@ function mesinTelatAll(D){const M=S.mesin;const c=telatCfg();const per=S.periods
       const day=sc.filter(t=>t>=absMin(d,0)&&t<absMin(d,1440)).sort((a,b)=>a-b);cek.push({e,d,j,k:day.length?'lupa':'tanpa',s:day.map(t=>hhmm(((t%1440)+1440)%1440)).join(' · ')})})});
   return {late,cek}}
 function mesinTelat(D){return mesinTelatAll(D).late}
-function mesinTelatIsi(){const M=S.mesin;if(!M)return;const D=mesinDiff();if(isLocked(D.key)){toast('Periode ini sudah dikunci.');return}
+function mesinTelatIsi(diam){const M=S.mesin;if(!M)return;const D=mesinDiff();if(isLocked(D.key)){toast('Periode ini sudah dikunci.');return}
   const {late,cek}=mesinTelatAll(D);if(!late.length&&!cek.length){toast('Tidak ada telat baru dari mesin.');return}
   const after={telat:{},telatCek:{}},before={telat:{},telatCek:{}};
   late.forEach(r=>{(after.telat[r.e.id]=after.telat[r.e.id]||{})[r.d]=r.m;(before.telat[r.e.id]=before.telat[r.e.id]||{})[r.d]=0});
   cek.forEach(r=>{(after.telatCek[r.e.id]=after.telatCek[r.e.id]||{})[r.d]={k:r.k,j:r.j,s:r.s};(before.telatCek[r.e.id]=before.telatCek[r.e.id]||{})[r.d]=null});
   patchPer(D.key,after);histPer('Catat telat dari mesin absen','absen',D.key,before,after);
   logAct('absen','Mencatat telat dari mesin absen',{ket:late.length+' hari telat, '+cek.length+' perlu dicek · periode '+periodLabel(D.key)+' · file '+M.file});
-  closeModal();S.tab='telat';S.telatTab=cek.length&&!late.length?'cek':'rekap';S.periodKey=D.key;lsSet('hrd.tab','telat');renderNav();render(true);
+  if(diam)return late.length;closeModal();S.tab='telat';S.telatTab=cek.length&&!late.length?'cek':'rekap';S.periodKey=D.key;lsSet('hrd.tab','telat');renderNav();render(true);
   toastUndo(late.length+' hari telat dicatat'+(cek.length?', '+cek.length+' perlu dicek':'')+'.')}
 
 // ===== Dokumen: SOP per divisi, Peraturan Perusahaan, Struktur Organisasi =====
@@ -2257,16 +2264,16 @@ function mesinJam(list){const sess=[];let cur=null,closed=null;
 // jam masuk–pulang dari file Excel (tanpa kode masuk/pulang): scan pertama & terakhir per hari
 function mesinJamDariPres(pres){const jam={};for(const id in pres){jam[id]={};for(const d in pres[id]){const p=pres[id][d];jam[id][d]=[p.first,p.n>1?p.last:null]}}return jam}
 // Simpan jam scan ke periode (hanya untuk dilihat: tidak mengubah kode absensi, lembur atau gaji, jadi boleh juga untuk periode terkunci)
-function mesinJamSimpan(){const M=S.mesin;if(!M)return;const key=M.key;const {start,end}=periodRange(key);const s0=iso(start),s1=iso(end);const jam=M.log?M.jam:mesinJamDariPres(M.pres);
+function mesinJamSimpan(diam){const M=S.mesin;if(!M)return 0;const key=M.key;const {start,end}=periodRange(key);const s0=iso(start),s1=iso(end);const jam=M.log?M.jam:mesinJamDariPres(M.pres);
   const out={};let n=0;for(const mid in M.map){const id=M.map[mid].id;if(!id||!jam[mid])continue;for(const d in jam[mid]){if(d<s0||d>s1)continue;(out[id]=out[id]||{})[d]=jam[mid][d];n++}}
-  if(!n){toast('Tidak ada jam scan karyawan yang cocok untuk periode ini.');return}
+  if(!n){if(!diam)toast('Tidak ada jam scan karyawan yang cocok untuk periode ini.');return 0}
   const lo=M.from>s0?M.from:s0,hi=M.to<s1?M.to:s1;
   // impor ulang: tanggal lama di rentang file yang tidak ada lagi di hasil baru dikosongkan (null), supaya sisa hitungan lama tidak tertinggal
   const lama=((S.periods[key]||{}).jamScan)||{};for(const id in out)for(const d in (lama[id]||{}))if(d>=lo&&d<=hi&&!(d in out[id])&&lama[id][d]!=null)out[id][d]=null;
   const ak=M.akhir&&M.akhir.d<=s1?{d:M.akhir.d,m:M.akhir.m}:null;
   patchPer(key,{jamScan:out,jamScanInfo:{file:M.file,dari:lo,sampai:hi,akhir:ak,diimpor:new Date().toISOString()}});
   logAct('absen','Menyimpan jam scan mesin absen',{ket:Object.keys(out).length+' karyawan · '+n+' hari · '+periodLabel(key)+' · file '+M.file});
-  S.periodKey=key;S.attMode='jam';lsSet('hrd.att','jam');closeModal();render(true);toast('Jam scan '+periodLabel(key)+' disimpan.')}
+  if(diam)return Object.keys(out).length;S.periodKey=key;S.attMode='jam';lsSet('hrd.att','jam');closeModal();render(true);toast('Jam scan '+periodLabel(key)+' disimpan.')}
 function mesinParse(wb){
   const people={},pres={},scans={};let from='',to='';
   const add=(id,nama,date,min)=>{if(!date||min==null||id==null||id==='')return;id=String(id).trim();if(!people[id])people[id]={id,nama:String(nama||'').trim()};
@@ -2318,7 +2325,7 @@ function mesinView(){
   const grp=(arr,fn)=>{const g={};arr.forEach(r=>{(g[r.e.id]=g[r.e.id]||{e:r.e,l:[]}).l.push(r)});return Object.values(g).sort((a,b)=>byRank(a.e,b.e)).map(x=>li(esc(x.e.nama),x.l.map(fn).join(' · '),'<span class="pill p-mute">'+x.l.length+' hari</span>')).join('')};
   return '<div class="mesinwrap"><h3>Cocokkan dengan mesin absen</h3>'+
   '<p class="note" style="margin:0">File <b>'+esc(M.file)+'</b> ('+(M.log?'log USB':'sheet '+esc(M.sumber))+'): '+esc(fmtD(M.from))+' – '+esc(fmtD(M.to))+'. Dibandingkan dengan absensi periode <b>'+esc(periodLabel(D.key))+'</b>, tanggal '+esc(fmtD(D.lo))+' – '+esc(fmtD(D.hi))+'. '+(M.log?'Tombol masuk/pulang di mesin tidak dipakai (sering salah tekan). Karyawan grup shift: scan dicocokkan dengan jadwal shift grupnya, jadi masuk 23.xx dihitung untuk shift 00.00 hari berikutnya. Karyawan non-shift: scan pertama = masuk, terakhir = pulang.':'Scan sebelum pukul 04.00 dihitung untuk hari sebelumnya.')+'</p>'+
-  '<div class="panel" style="margin:0"><h2>Jam masuk &amp; pulang</h2><p class="note" style="margin:0 0 8px">Simpan jam scan ke periode '+esc(periodLabel(D.key))+' untuk dilihat di Absensi → Jam scan. Kode absensi, lembur dan gaji tidak berubah, jadi bisa juga untuk periode yang sudah dikunci.'+(((S.periods[D.key]||{}).jamScanInfo)?' Jam scan periode ini sudah pernah disimpan; tanggal yang sama akan ditimpa.':'')+'</p><div class="row"><button class="btn primary" data-act="mesinJam">Simpan jam scan</button></div></div>'+
+  mesinRingkas(D)+'<details class="mesinrinci"><summary>Lihat rincian (pasangan nama, perbedaan absensi, telat)</summary>'+
   '<div class="kpis"><div class="kpi"><span class="k">Di mesin, tidak ada di website</span><span class="v">'+D.unmapped.length+'</span></div><div class="kpi"><span class="k">Di website, tidak ada scan</span><span class="v">'+D.noScan.length+'</span></div><div class="kpi"><span class="k">Ada scan, absensi kosong / bukan hadir</span><span class="v">'+(kosong.length+beda.length)+'</span></div><div class="kpi"><span class="k">Tercatat hadir, tidak ada scan</span><span class="v">'+tanpa.length+'</span></div></div>'+
   '<details class="panel"'+(D.unmapped.length?' open':'')+'><summary style="cursor:pointer;font-weight:700">Pasangan nama mesin ↔ website: '+nOk+' dari '+nmMap+' cocok</summary><p class="note">Periksa pasangan yang otomatis, terutama nama pendek. Pilihan disimpan ke data karyawan dengan tombol Simpan pasangan, supaya bulan depan langsung cocok.</p>'+
    '<div class="tablewrap" style="max-height:44vh"><table><thead><tr><th>ID mesin</th><th>Nama di mesin</th><th>Karyawan di website</th><th></th></tr></thead><tbody>'+
@@ -2329,8 +2336,36 @@ function mesinView(){
   '<div class="panel"><h2>Ada scan, tetapi tercatat tidak hadir<small>'+beda.length+' hari</small></h2><div class="list">'+(beda.length?grp(beda,r=>esc(fmtD(r.d).replace(/ \d{4}$/,''))+' '+r.code+' ('+scTxt(r.sc)+')'):'<div class="empty">Tidak ada.</div>')+'</div></div>'+
   '<div class="panel"><h2>Tercatat hadir, tetapi tidak ada scan<small>'+tanpa.length+' hari</small></h2><div class="list">'+(tanpa.length?grp(tanpa,r=>esc(fmtD(r.d).replace(/ \d{4}$/,''))+' '+r.code):'<div class="empty">Tidak ada.</div>')+'</div></div>'+
   (()=>{const TA=mesinTelatAll(D);const tl=TA.late;const by={};tl.forEach(r=>{(by[r.e.id]=by[r.e.id]||{e:r.e,l:[]}).l.push(r)});return '<div class="panel"><h2>Telat menurut mesin<small>'+tl.length+' hari telat · '+TA.cek.length+' perlu dicek</small></h2><div class="list">'+(tl.length?Object.values(by).sort((a,b)=>byRank(a.e,b.e)).map(x=>li(esc(x.e.nama),x.l.map(r=>esc(fmtD(r.d).replace(/ \d{4}$/,''))+' '+r.m+' mnt'+(r.e.grupShift?' (masuk '+esc(jamTxt(r.j))+')':'')).join(' · '),'<span class="pill p-warn">'+x.l.reduce((a,r)=>a+Math.ceil(r.m/60),0)+' jam</span>')).join(''):'<div class="empty">Tidak ada telat baru.</div>')+'</div><p class="note" style="margin:8px 0 0">Hanya hari bertanda H (Senin–Sabtu). Karyawan shift dibandingkan dengan jam shift grupnya; yang tidak dipotong telat dilewati. Hari tanpa scan masuk masuk ke tab Perlu dicek, tidak dipotong otomatis. Telat dengan keterangan bisa dicentang di tab Rekap setelahnya.</p>'+((tl.length||TA.cek.length)&&!locked?'<div class="row" style="margin-top:8px"><button class="btn primary" data-act="mesinTelat">Catat '+tl.length+' hari telat'+(TA.cek.length?' & '+TA.cek.length+' perlu dicek':'')+'</button></div>':'')+'</div>'})()+
-  '<div class="row"><button class="btn primary" data-act="mesinIsi"'+(locked||!isi.length?' disabled':'')+'>Isi H untuk '+isi.length+' hari kerja yang ada scan</button><button class="btn" data-act="mesinSimpan">Simpan pasangan nama</button><button class="btn" data-act="mesinXlsx">Unduh hasil (Excel)</button><button class="btn" data-act="mesinFile">Pilih file lain</button><button class="btn" data-act="closeModal">Tutup</button></div>'+
+  '</details><div class="row"><button class="btn" data-act="mesinXlsx">Unduh hasil (Excel)</button><button class="btn" data-act="mesinFile">Pilih file lain</button><span class="spacer"></span><button class="btn" data-act="closeModal">Tutup</button></div>'+
   (locked?'<p class="note" style="margin:0">Payroll '+esc(periodLabel(D.key))+' sudah dikunci, jadi absensi tidak bisa diisi dari sini.</p>':'<p class="note" style="margin:0">Tombol Isi hanya mengisi sel yang masih kosong di hari kerja. Hari Minggu/libur dan kode yang sudah ada tidak diubah; periksa sendiri. Bisa diurungkan dengan ↶.</p>')+'</div>'}
+// ===== Impor mesin sekali jalan: ringkasan + "Proses semua" =====
+function mesinOpt(){const D=mesinDiff();const lk=isLocked(D.key);const o=Object.assign({pasang:true,isi:true,telat:true,jam:true},S.mesinOpt||{});if(lk){o.isi=false;o.telat=false}return o}
+// perkiraan telat setelah H diisi (tanpa menyimpan apa pun)
+function mesinTelatPrediksi(D){const per=S.periods[D.key]=S.periods[D.key]||{key:D.key,absensi:{}};const A=per.absensi=per.absensi||{};const isi=D.rows.filter(r=>r.t==='kosong'&&!r.off);const back=[];
+  isi.forEach(r=>{const o=A[r.e.id]=A[r.e.id]||{};back.push([o,r.d,o[r.d]]);o[r.d]='H'});try{return mesinTelatAll(D)}finally{back.forEach(([o,d,v])=>{if(v===undefined)delete o[d];else o[d]=v})}}
+function mesinRingkas(D){const M=S.mesin;const lk=isLocked(D.key);const o=mesinOpt();const isi=D.rows.filter(r=>r.t==='kosong'&&!r.off).length;const TA=lk?{late:[],cek:[]}:mesinTelatPrediksi(D);
+  const jam=Object.keys(M.map).filter(mid=>M.map[mid].id&&(M.jam?M.jam[mid]:M.pres[mid])).length;const baru=Object.keys(M.map).filter(mid=>{const x=M.map[mid];return x.id&&x.src!=='tersimpan'}).length;
+  const emps=empList(true);
+  const row=(k,judul,ket,pill,dis)=>'<label class="mact'+(dis?' dis':'')+'"><input type="checkbox" data-mopt="'+k+'"'+(o[k]?' checked':'')+(dis?' disabled':'')+'><div><b>'+judul+'</b><span class="sub">'+ket+'</span></div>'+pill+'</label>';
+  return '<div class="panel mring"><h2 style="margin:0">Ringkasan · '+esc(periodLabel(D.key))+'</h2><p class="sub" style="margin:2px 0 10px">'+Object.values(M.map).filter(x=>x.id).length+' dari '+Object.keys(M.people).length+' ID mesin cocok dengan karyawan'+(lk?' · <b>periode sudah dikunci</b>: hanya jam scan yang disimpan':'')+'</p>'+
+   '<div class="macts">'+row('isi','Isi H di hari kerja yang ada scan','Hanya sel yang masih kosong. Kode yang sudah ada (C, I, S, A, dll.) dan hari Minggu/libur tidak diubah.','<span class="pill '+(isi?'p-ok':'p-mute')+'">'+isi+' hari</span>',lk)+
+   row('telat','Catat telat','Dari jam scan masuk dibanding jadwal (shift / jam kerja sendiri). Hanya hari berkode H.','<span class="pill '+(TA.cek.length?'p-warn':TA.late.length?'p-ok':'p-mute')+'">'+TA.late.length+' hari'+(TA.cek.length?' · '+TA.cek.length+' perlu dicek':'')+'</span>',lk)+
+   row('jam','Simpan jam masuk &amp; pulang','Untuk Absensi → Jam scan. Tidak mengubah kode absen.','<span class="pill '+(jam?'p-ok':'p-mute')+'">'+jam+' karyawan</span>')+
+   row('pasang','Ingat pasangan ID mesin','Supaya file bulan depan langsung cocok','<span class="pill '+(baru?'p-ok':'p-mute')+'">'+baru+' baru</span>')+'</div>'+
+   (D.unmapped.length?'<div class="mwarn"><b>'+D.unmapped.length+' ID mesin belum dipasangkan</b><div class="sub">Scan orang ini tidak ikut diproses sampai dipasangkan.</div><table>'+D.unmapped.map(mid=>'<tr><td>ID '+esc(mid)+' · <b>'+esc(M.people[mid].nama)+'</b> · '+D.dates.filter(d=>(M.pres[mid]||{})[d]).length+' hari ada scan</td><td style="text-align:right"><select data-mesin="'+esc(mid)+'" aria-label="Karyawan untuk '+esc(M.people[mid].nama)+'"><option value="">— abaikan —</option>'+emps.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nama+(e.aktif===false?' · keluar':''))+'</option>').join('')+'</select></td></tr>').join('')+'</table></div>':'')+
+   '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="mesinProses"'+(['isi','telat','jam','pasang'].some(k=>o[k])?'':' disabled')+'>Proses semua</button></div><p class="sub" style="text-align:right;margin:4px 0 0">Bisa diurungkan dengan tombol ↶</p></div>'}
+async function mesinProses(){const M=S.mesin;if(!M)return;const o=mesinOpt();const key=mesinDiff().key;const lk=isLocked(key);const h={};
+  if(o.pasang)h.pasang=await mesinSimpan(true);
+  if(o.isi&&!lk){const n=mesinDiff().rows.filter(r=>r.t==='kosong'&&!r.off).length;if(n)mesinIsi(true);h.isi=n}
+  if(o.telat&&!lk){const TA=mesinTelatAll(mesinDiff());if(TA.late.length||TA.cek.length)mesinTelatIsi(true);h.telat=TA.late.length;h.cek=TA.cek.length}
+  if(o.jam)h.jam=mesinJamSimpan(true)||0;
+  const box=(n,l)=>'<div><b>'+(n||0)+'</b><span>'+l+'</span></div>';
+  S.periodKey=key;renderNav();render(true);
+  openModal('<div class="mdone"><div class="big">✓</div><h3>Selesai · '+esc(periodLabel(key))+'</h3><p class="sub">Data dari file '+esc(M.file)+' sudah diproses.</p></div>'+
+   '<div class="mres">'+(o.isi&&!lk?box(h.isi,'hari diisi H'):'')+(o.telat&&!lk?box(h.telat,'hari telat dicatat'):'')+(o.jam?box(h.jam,'karyawan, jam scan disimpan'):'')+(h.cek?box(h.cek,'telat perlu dicek'):'')+'</div>'+
+   (h.cek?'<p class="note" style="margin:0">Cek '+h.cek+' hari yang tidak ada scan masuknya di Absensi → Telat &amp; Shift → Perlu dicek.</p>':'')+
+   '<div class="row" style="justify-content:flex-end">'+(o.jam?'<button class="btn" data-act="goAtt" data-id="jam">Lihat jam scan</button>':'')+(h.cek||h.telat?'<button class="btn" data-act="goTab" data-id="telat">Lihat telat</button>':'')+'<button class="btn primary" data-act="closeModal">Selesai</button></div>');
+  logAct('absen','Memproses file mesin absen',{ket:periodLabel(key)+' · '+M.file+' · '+[o.isi&&!lk?h.isi+' H':'',o.telat&&!lk?h.telat+' telat':'',o.jam?h.jam+' jam scan':''].filter(Boolean).join(', ')})}
 function mesinOpen(){openModal('<div class="mesinwrap"><h3>Cocokkan dengan mesin absen</h3><p class="note" style="margin:0">Pilih file dari flashdisk mesin absen sidik jari (.txt), atau file Excel (sheet berisi kolom ID, Nama, Tanggal dan Jam, atau rekap harian dengan kolom Semua Scan). Website membandingkannya dengan absensi yang tersimpan dan menunjukkan siapa yang tidak terdata.</p><label>File mesin absen<input id="mesinFile" type="file" accept=".txt,.dat,.xlsx,.xls,.csv"></label><div class="row"><button class="btn" data-act="closeModal">Tutup</button></div></div>')}
 async function mesinLoad(file){
   if(!window.XLSX&&!/\.(txt|dat|log)$/i.test(file.name)){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
@@ -2338,17 +2373,17 @@ async function mesinLoad(file){
     const P0=txt?mesinTxt(buf):mesinParse(XLSX.read(buf,{type:'array'}));if(!Object.keys(P0.people).length)throw new Error('Tidak ada data scan di file ini.');
     S.mesin=mesinSusun(Object.assign(P0,{file:file.name,map:mesinMatch(P0.people)}));S.mesin.key=mesinKey(S.mesin);openModal(mesinView())}
   catch(e){console.error(e);toast('File tidak bisa dibaca: '+e.message)}}
-function mesinIsi(){const M=S.mesin;if(!M)return;const D=mesinDiff();if(isLocked(D.key)){toast('Periode ini sudah dikunci.');return}
+function mesinIsi(diam){const M=S.mesin;if(!M)return;const D=mesinDiff();if(isLocked(D.key)){toast('Periode ini sudah dikunci.');return}
   const rows=D.rows.filter(r=>r.t==='kosong'&&!r.off);if(!rows.length){toast('Tidak ada hari kerja kosong yang ada scan.');return}
   const after={},before={};rows.forEach(r=>{(after[r.e.id]=after[r.e.id]||{})[r.d]='H';(before[r.e.id]=before[r.e.id]||{})[r.d]=''});
   patchPer(D.key,{absensi:after});histPer('Isi '+rows.length+' hari dari mesin absen','absen',D.key,{absensi:before},{absensi:after});
   logAct('absen','Mengisi absensi dari mesin absen',{ket:rows.length+' hari kerja kosong diisi H · periode '+periodLabel(D.key)+' · file '+M.file});
-  openModal(mesinView());toastUndo(rows.length+' hari diisi H dari mesin absen.')}
-async function mesinSimpan(){const M=S.mesin;if(!M)return;let n=0;
+  if(diam)return rows.length;openModal(mesinView());toastUndo(rows.length+' hari diisi H dari mesin absen.')}
+async function mesinSimpan(diam){const M=S.mesin;if(!M)return 0;let n=0;
   for(const mid in M.map){const id=M.map[mid].id;if(!id)continue;const e=S.emps[id];if(!e||String(e.idMesin||'')===mid)continue;
     for(const x of Object.values(S.emps))if(x.id!==id&&String(x.idMesin||'')===mid){x.idMesin='';queuePatch('employees/'+x.id,{idMesin:''})}
     e.idMesin=mid;queuePatch('employees/'+id,{idMesin:mid});M.map[mid].src='tersimpan';n++}
-  if(n)logAct('data','Menyimpan pasangan ID mesin absen',{ket:n+' karyawan'});toast(n?n+' pasangan disimpan. Bulan depan langsung cocok.':'Tidak ada pasangan baru.');openModal(mesinView())}
+  if(n)logAct('data','Menyimpan pasangan ID mesin absen',{ket:n+' karyawan'});if(diam)return n;toast(n?n+' pasangan disimpan. Bulan depan langsung cocok.':'Tidak ada pasangan baru.');openModal(mesinView());return n}
 async function mesinXlsx(){const M=S.mesin;if(!M||!window.XLSX)return;const D=mesinDiff();const wb=XLSX.utils.book_new();
   const L={kosong:'Ada scan, absensi kosong',beda:'Ada scan, tercatat tidak hadir',tanpaScan:'Tercatat hadir, tidak ada scan'};
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.rows.map(r=>({ID:r.e.id,Nama:r.e.nama,Tanggal:r.d,'Kode website':r.code,'Scan mesin':r.sc?hhmm(r.sc.first)+(r.sc.n>1?'–'+hhmm(r.sc.last):''):'',Keterangan:L[r.t]+(r.off?' (Minggu/libur)':'')}))),'PERBEDAAN');
@@ -3453,6 +3488,7 @@ document.addEventListener('click',async ev=>{
     render(true);toastUndo(a==='ckIsi'?'Telat '+m+' menit dicatat.':items.length+' hari ditandai tidak telat.');return}
   if(a==='mesinSimpan')return mesinSimpan();
   if(a==='mesinJam')return mesinJamSimpan();
+  if(a==='mesinProses')return mesinProses();
   if(a==='jamXlsx')return jamXlsx();
   if(a==='mesinXlsx')return mesinXlsx();
   if(a==='logXlsx')return logXlsx();
@@ -3517,6 +3553,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset&&t.dataset.kfemp!=null&&S.kpiF){S.kpiF.grup[+t.dataset.kfemp].id=t.value;kpiFormPrev();return}
   if(t.id==='jamGrp'){S.jamGrp=t.value;render(true);return}
   if(t.id==='mesinFile'){if(t.files[0])mesinLoad(t.files[0]);return}
+  if(t.dataset&&t.dataset.mopt&&S.mesin){S.mesinOpt=Object.assign({},S.mesinOpt,{[t.dataset.mopt]:t.checked});openModal(mesinView());return}
   if(t.dataset&&t.dataset.mesin!=null&&S.mesin){S.mesin.map[t.dataset.mesin]={id:t.value,sc:t.value?1:0,src:t.value?'manual':''};mesinSusun(S.mesin);openModal(mesinView());return}
   if(t.id==='bkFile'){if(t.files[0])backupRestore(t.files[0]);t.value='';return}
   if(t.id==='impWarnFile'){if(t.files[0])importWarns(t.files[0]);t.value='';return}
