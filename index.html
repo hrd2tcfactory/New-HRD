@@ -311,6 +311,14 @@ button.cklbox:hover{border-color:var(--accent)}button.cklbox:focus-visible{outli
 @media print{.rail,.topbar .row,.period,.saving,#toastRoot,#modalRoot,.lockbar{display:none!important}.app{display:block}.printonly{display:block;margin-bottom:12px}.panel,.kpi{break-inside:avoid}.tablewrap{overflow:visible!important;max-height:none!important}body{background:#fff}}
 /* Telat & Shift */
 .rule{display:flex;gap:12px;justify-content:space-between;align-items:center;background:var(--accent-soft,var(--surface-2));border-radius:10px;padding:10px 14px;font-size:12.5px}
+
+.klay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}@media(max-width:860px){.klay{grid-template-columns:1fr}}
+.kdivs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.kside .kdivs{flex-direction:column}.kdivs button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600;font-size:13px}.kdivs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,rgba(31,79,163,.1))}.kdivs button:focus-visible{outline:2px solid var(--accent)}
+.kadd{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1.4fr) 80px 80px auto;gap:8px;align-items:end}.kadd label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}@media(max-width:760px){.kadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.kadd input,.kadd select{width:100%;min-width:0;box-sizing:border-box}
+.kgrid td{white-space:nowrap}.kgrid input{width:64px;text-align:right}.kgrid select{width:60px}.ksk{display:inline-block;min-width:20px;text-align:center;font-weight:700;font-size:11.5px;border-radius:6px;padding:1px 4px;margin-left:4px;background:var(--surface-2,rgba(0,0,0,.05))}.ksk:empty{display:none}.kauto{color:var(--ok,#1d7a46)}.ktimc{background:var(--accent-soft,rgba(31,79,163,.08))}
+.ktim{margin-bottom:12px}.note.warn{border-left:3px solid var(--warn,#9a5700)}
+.kang{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:2px}.kang label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer}.kang label:hover{background:var(--surface-2,rgba(0,0,0,.04))}
+.kprint table{width:100%;border-collapse:collapse;font-size:10pt}.kprint th,.kprint td{border:1px solid #999;padding:4px 6px;text-align:left}.kttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;font-size:10.5pt}.kttd div{width:30%}
 .kpi.kwarn{border-color:var(--warn,#9a5700);cursor:pointer}.kpi.kwarn .v{color:var(--warn,#9a5700)}
 .seg2{display:flex;gap:4px;flex-wrap:wrap}.seg2 button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
 .seg2 button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -1750,7 +1758,7 @@ function checklist(key){
   const jam=emps.reduce((n,e)=>n+otHours(e.id,key),0);
   const pc=locked?[]:payChecks(key).filter(c=>c.lvl!=='info'&&c.id);
   const sk=per.slipKirim||{};const nSlip=emps.filter(e=>sk[e.id]).length;
-  const kd=S.kpiN[key]||{};const nKpi=emps.filter(e=>{const v=(kd.nilai||{})[e.id];return v&&Object.keys(v).length}).length;
+  const kE=emps.filter(e=>kpiSid(e));const nKpi=kE.filter(e=>kpiScore(e,key).skor!=null).length;
   const lb=(S.settings||{}).lastBackup;const lockAt=locked?String(lockOf(key).at).slice(0,10):null;
   const it=[];const add=(id,tab,judul,done,sub,manual)=>it.push({id,tab,judul,done:!!done,sub,manual:!!manual,dicentang:!!man[id]});
   add('absen','att','Lengkapi absensi',hasData&&!kos&&(locked||t>=endISO),!hasData?'Belum ada absensi di periode ini':kos?kos+' karyawan masih punya hari kerja kosong':t<endISO&&!locked?'Lengkap sampai hari ini. Periode ditutup '+fmtD(endISO):'Semua hari kerja sudah terisi');
@@ -1759,7 +1767,7 @@ function checklist(key){
   add('kunci','pay','Kunci payroll setelah gaji dibayar',locked,locked?'Dikunci '+fmtD(lockAt):'Belum dikunci. Angka masih bisa berubah');
   add('slip','slip','Bagikan slip gaji',(emps.length&&nSlip>=emps.length)||man.slip,nSlip?nSlip+' dari '+emps.length+' slip terkirim lewat email'+(man.slip&&nSlip<emps.length?'; sisanya ditandai selesai':''):man.slip?'Ditandai selesai (dibagikan di luar email)':'Belum ada slip terkirim lewat email. Centang bila dibagikan lewat WhatsApp atau cetak',!(emps.length&&nSlip>=emps.length));
   add('laporan','rep','Unduh laporan bulanan',man.laporan,man.laporan?'Sudah diunduh atau dicetak':'Unduh Excel atau cetak PDF untuk pimpinan',true);
-  add('kpi','kpi','Isi KPI',(emps.length&&nKpi>=emps.length)||man.kpi,nKpi+' dari '+emps.length+' karyawan sudah dinilai'+(nKpi<emps.length?(man.kpi?'; ditandai selesai':'. Centang bila bulan ini tidak dinilai'):''),!(emps.length&&nKpi>=emps.length));
+  add('kpi','kpi','Isi KPI',(kE.length&&nKpi>=kE.length)||man.kpi,!kE.length?(man.kpi?'Ditandai selesai':'Belum ada karyawan di divisi KPI. Centang bila bulan ini tidak dinilai'):nKpi+' dari '+kE.length+' karyawan sudah lengkap'+(nKpi<kE.length?(man.kpi?'; ditandai selesai':'. Centang bila bulan ini tidak dinilai'):''),!(kE.length&&nKpi>=kE.length));
   add('cadangan','set','Unduh cadangan data',locked&&lb&&lb.slice(0,10)>=lockAt,lb?'Cadangan terakhir '+fmtD(lb.slice(0,10))+(locked&&lb.slice(0,10)<lockAt?', sebelum payroll dikunci':''):'Belum pernah dicadangkan');
   return it}
 function checklistPanel(key){
@@ -1791,7 +1799,7 @@ const PAGE_HELP={
  ctr:['Masa kontrak karyawan.',['Kontrak yang akan habis dalam 90 hari muncul di Beranda.','Tanggal kontrak diubah lewat data Karyawan, atau otomatis saat membuat surat kontrak.','Siswa PKL dicatat dengan + Tambah siswa PKL.']],
  note:['Catatan bebas untuk kantor atau per karyawan, dengan tanggal pengingat.',['Klik + Tambah catatan dan isi tanggal pengingat bila perlu diingatkan.','Catatan yang mendekati tanggal pengingat muncul di Beranda.','Tandai Selesai bila sudah beres.']],
  sp:['Daftar surat peringatan dan masa berlakunya.',['Klik + Catat SP, pilih karyawan, tingkat, tanggal terbit, dan lama berlaku.','Tanggal Berlaku sampai terisi otomatis dan bisa diubah.','SP yang tinggal 30 hari muncul di Beranda.','Suratnya sendiri dibuat dari Karyawan → Buat surat.']],
- kpi:['Penilaian kinerja bulanan per karyawan, berdasarkan indikator tiap divisi.',['Pilih bulan, lalu klik karyawan untuk mengisi nilainya.','Lengkapi otomatis mengisi nilai kehadiran dari Absensi.','Bisa impor dan ekspor Excel dari tombol di kanan atas.']],
+ kpi:['Penilaian kinerja bulanan dengan indikator per divisi (skor 1–5, 4 = tepat target).',['Susun indikator: buat divisi, tambah indikator dengan target dan bobot sampai total 100%, lalu atur anggota dan cetak untuk ditandatangani.','Isi nilai: pilih bulan dan divisi, ketik realisasi di tabel. Kehadiran dan telat terisi otomatis dari Absensi; nilai tim diisi sekali per grup shift.','Rekap tahunan dan ekspor Excel ada di tab Rekap tahunan.']],
  rep:['Ringkasan satu periode untuk pimpinan: gaji, kehadiran, per jabatan, dan catatan SDM.',['Pilih periode dengan tombol ‹ ›.','Unduh Excel, atau Cetak / simpan PDF.','Kirim laporan setelah payroll dikunci; sebelum itu angkanya masih draft.']],
  set:['Aturan yang dipakai seluruh aplikasi, dan cadangan data.',['Ubah hanya bila aturannya memang berubah: tarif lembur, tanggal tutup absen, libur nasional, potongan.','Klik Simpan pengaturan setelah mengubah.','Unduh cadangan setiap bulan setelah payroll dikunci.','Pengingat email: isi penerima dan pilih jenis pengingat. Email dikirim saat aplikasi dibuka pada hari kirim.']],
  log:['Catatan otomatis setiap perubahan penting: siapa, kapan, dan nilai sebelum → sesudah.',['Saring menurut jenis atau pengguna, atau cari nama karyawan.','Koreksi absensi dan lembur dicatat; pengisian pertama kali tidak, supaya daftar tidak penuh.','Catatan tidak bisa diubah atau dihapus dari aplikasi.','Unduh Excel untuk arsip.']],
@@ -2468,7 +2476,7 @@ function empRingkas(e){const t=todayISO();const it=[];const go=(tab,lbl)=>'<butt
   const pk=shiftKey(keyFor(new Date()),-1);const {start,end}=periodRange(pk);let a=iso(start),b=iso(end);if(e.tglBergabung&&e.tglBergabung>a)a=e.tglBergabung;if(e.tglKeluar&&e.tglKeluar<b)b=e.tglKeluar;
   if(a<=b){const wd=workDays(a,b);const A=((S.periods[pk]||{}).absensi||{})[e.id]||{};const h=Object.entries(A).filter(([d,v])=>d>=a&&d<=b&&['H','SH','LM','LTM'].includes(v)&&parse(d).getDay()!==0).length;
     if(wd)it.push(['Kehadiran '+MONTHS[+pk.slice(5)-1].slice(0,3),Math.min(100,Math.round(h/wd*100))+'%',go('att','Absensi')])}
-  const ks=Object.keys(S.kpiN).sort().reverse().find(k=>kpiScore(e,k).skor!=null);if(ks){const sc=kpiScore(e,ks).skor;it.push(['KPI '+MONTHS[+ks.slice(5)-1].slice(0,3),(Math.round(sc*10)/10).toString().replace('.',','),go('kpi','KPI')])}
+  const ks=Object.keys(S.kpiN).sort().reverse().find(k=>kpiScore(e,k).skor!=null);if(ks){const sc=kpiScore(e,ks).skor;it.push(['KPI '+MONTHS[+ks.slice(5)-1].slice(0,3),kpiFmt(sc,2)+' ('+kpiPred(sc)[1].split(' ')[0]+')',go('kpi','KPI')])}
   const kb=kasbonSisa(e.id);if(kb||Object.values(S.loans).some(l=>l.empId===e.id))it.push(['Kasbon',kb?'Rp '+rp(kb):'Lunas',go('loan','Kasbon')]);
   const sp=activeWarns(e.id);if(sp.length)it.push(['Surat peringatan',sp.map(w=>w.tingkat).join(', '),go('sp','SP')]);
   if(e.aktif!==false&&e.kontrakSelesai){const d=daysBetween(t,e.kontrakSelesai);it.push(['Kontrak',d<0?'Lewat':d+' hari lagi',go('ctr','Kontrak')])}
@@ -2854,405 +2862,258 @@ function vCtr(){
   ctr.map(e=>'<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></td><td>'+statusPill(e.status)+'</td><td class="sub">'+fmtD(e.kontrakMulai)+'</td><td class="sub">'+fmtD(e.kontrakSelesai)+'</td><td>'+pill(e._d)+'</td><td><button class="btn ghost" data-act="editEmp" data-id="'+esc(e.id)+'">Ubah</button></td></tr>').join('')+'</tbody></table></div></div>';
 }
 // ===== KPI =====
-// Penilaian bulanan per karyawan. Templat indikator per "Divisi KPI" (kpiDivisi), nilai 1–10 per indikator (kpiNilai/YYYY-MM).
-// Skor = rata-rata nilai berbobot (nilai × bobot ÷ total bobot), jadi total bobot 100 atau 120 sama-sama menghasilkan skala 1–10.
-const KPI_PRED=[[9,'Sangat Baik','p-ok'],[7,'Baik','p-ok'],[6,'Cukup','p-warn'],[0,'Kurang','p-bad']];
+// KPI 2027. Indikator per divisi: kpiDivisi/{sid} = {nama, indikator:[{k,nama,arah,isi,target,bobot,satuan,cara,sumber,batas}]}.
+//  arah: naik (makin besar makin baik) | turun (makin kecil makin baik) | skala (penilaian atasan 1–5)
+//  isi : orang (diketik per karyawan) | tim (sekali per grup shift) | hadir | telat (otomatis dari Absensi)
+// Karyawan masuk divisi lewat employees.kpiDivisi (= nama divisi).
+// Nilai bulanan kpiNilai/{YYYY-MM}: nilai.{empId}.{k} = realisasi, tim.{sid}.{grup}.{k} = realisasi tim,
+//  tpl.{sid} = salinan indikator saat bulan itu pertama diisi, jadi indikator yang diubah belakangan tidak mengubah bulan yang sudah dinilai.
+// Skor 1–5 per indikator dihitung dari target (4 = tepat target) atau batas manual; nilai akhir = rata-rata skor berbobot.
+const KPI_PRED=[[4.5,'A · Sangat Baik','p-ok'],[3.5,'B · Baik','p-ok'],[2.5,'C · Cukup','p-warn'],[0,'D · Kurang','p-bad']];
+const KPI_ARAH={naik:'Makin besar makin baik',turun:'Makin kecil makin baik',skala:'Skala 1–5 (penilaian atasan)'};
+const KPI_ISI={orang:'Per orang',tim:'Nilai tim (per grup shift)',hadir:'Otomatis · kehadiran',telat:'Otomatis · telat'};
 const kpiSlug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function kpiPred(s){return s==null?null:KPI_PRED.find(p=>s>=p[0])}
 function kpiPill(s){const p=kpiPred(s);return p?'<span class="pill '+p[2]+'">'+p[1]+'</span>':'<span class="pill p-mute">—</span>'}
-// bulan awal: bulan berjalan; bila masih kosong (KPI biasanya dinilai setelah bulan selesai), bulan terakhir yang sudah ada nilainya
-function kpiKey(){if(S.kpiMonth)return S.kpiMonth;const now=todayISO().slice(0,7);const isi=k=>{const d=S.kpiN[k]||{};return [d.nilai,d.hist].some(o=>o&&Object.keys(o).length)};
+const kpiFmt=(v,d)=>{if(v==null)return '—';const f=Math.pow(10,d==null?1:d);return String(Math.round(v*f)/f).replace('.',',')};
+const kpiNum=v=>{if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;const s=String(v).trim().replace('%','').replace(',','.');if(!/^-?\d*\.?\d+$/.test(s))return null;return parseFloat(s)};
+// bulan awal: bulan berjalan; bila masih kosong, bulan terakhir yang sudah ada nilainya
+function kpiKey(){if(S.kpiMonth)return S.kpiMonth;const now=todayISO().slice(0,7);const isi=k=>{const d=S.kpiN[k]||{};return [d.nilai,d.tim].some(o=>o&&Object.keys(o).length)};
   if(isi(now)||!S.ready.kpiN)return now;const ks=Object.keys(S.kpiN).filter(k=>k<now&&isi(k)).sort();return S.kpiMonth=ks.length?ks[ks.length-1]:now}
 function kpiMonthLabel(k){const [y,m]=k.split('-').map(Number);return MONTHS[m-1]+' '+y}
 function kpiShift(k,n){const [y,m]=k.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
-function kpiTpl(e){return e.kpiDivisi?S.kpiD[kpiSlug(e.kpiDivisi)]:null}
-function kpiScore(e,key){
-  const t=kpiTpl(e),doc=S.kpiN[key]||{},v=(doc.nilai||{})[e.id]||{},total=t?t.indikator.length:0;
-  if(t){let sw=0,sv=0,n=0;t.indikator.forEach((x,i)=>{const val=v[i];if(val!=null&&val!==''&&!isNaN(+val)){sw+=+x.bobot;sv+=+x.bobot*(+val);n++}});
-    if(n&&sw)return {skor:sv/sw,done:n,total,def:Object.values(((doc.def||{})[e.id])||{}).filter(Boolean).length}}
-  const h=(doc.hist||{})[e.id];
-  if(h!=null&&h!==''&&!isNaN(+h))return {skor:+h,done:total,total,imp:true};
-  return {skor:null,done:0,total};
-}
-function kpiStatusPill(r,e){
-  if(!e.kpiDivisi||!kpiTpl(e))return '<span class="pill p-warn">Divisi belum diatur</span>';
-  if(r.imp)return '<span class="pill p-ok">Selesai (impor)</span>';
-  if(!r.done)return '<span class="pill p-mute">Belum dinilai</span>';
-  if(r.def)return '<span class="pill p-warn">Perlu dikoreksi ('+r.def+')</span>';
-  return r.done>=r.total?'<span class="pill p-ok">Selesai</span>':'<span class="pill p-warn">'+r.done+'/'+r.total+' indikator</span>';
-}
-function vKpi(){
-  const key=kpiKey(),q=S.q.toLowerCase();
-  const nav='<div class="period"><button class="btn ghost icon" data-act="kpiPrev" aria-label="Bulan sebelumnya">‹</button><div class="lbl"><b>'+kpiMonthLabel(key)+'</b><small>'+periodSub(key)+'</small></div><button class="btn ghost icon" data-act="kpiNext" aria-label="Bulan berikutnya">›</button></div>';
-  const btns='<button class="btn" data-act="kpiAuto">Lengkapi otomatis</button><button class="btn" data-act="kpiExport">Ekspor Excel</button><button class="btn" data-act="kpiFormImp">Impor form KPI</button><button class="btn primary" data-act="kpiImport">Impor dari Excel</button>';
-  const bar=topbar('KPI',false,btns+nav);
-  if(!Object.keys(S.kpiD).length)return bar+'<div class="panel" style="max-width:640px"><h2>Belum ada templat KPI</h2><p class="note">KPI 2026 sudah diarsipkan (salinannya tetap tersimpan). KPI 2027 disusun ulang.</p><p class="note">Impor sheet KPI (file Excel dengan sheet <b>Rekap Okt</b>, <b>Rekap Jun-Des</b> dan <b>Detail Indikator</b>) untuk membuat templat indikator tiap divisi dan menetapkan divisi serta penilai tiap karyawan. Setelah itu nilai diisi per karyawan di sini.</p><div class="row"><button class="btn primary" data-act="kpiImport">Impor dari Excel</button></div></div>';
-  const all=empList();
-  const divs=[...new Set(all.map(e=>e.kpiDivisi).filter(Boolean))].sort();
-  const rows=all.filter(e=>(!S.kDiv?!!kpiTpl(e):(S.kDiv==='-'?!kpiTpl(e):e.kpiDivisi===S.kDiv))&&(!q||(e.nama+' '+e.jabatan+' '+e.id+' '+(e.kpiDivisi||'')).toLowerCase().includes(q)));
-  const sc=rows.map(e=>[e,kpiScore(e,key)]);
-  const got=sc.filter(x=>x[1].skor!=null);
-  const avg=got.length?got.reduce((a,x)=>a+x[1].skor,0)/got.length:null;
-  const cnt={};got.forEach(x=>{const p=kpiPred(x[1].skor)[1];cnt[p]=(cnt[p]||0)+1});
-  const noDiv=all.filter(e=>!kpiTpl(e)).length;
-  const kp='<div class="kpis"><div class="kpi"><span class="k">Sudah dinilai</span><span class="v">'+got.length+'<small style="font-size:14px;color:var(--muted)"> / '+rows.length+'</small></span><span class="s">'+kpiMonthLabel(key)+'</span></div>'+
-   '<div class="kpi"><span class="k">Rata-rata skor</span><span class="v">'+(avg==null?'—':avg.toFixed(1))+'</span><span class="s">'+(avg==null?'Belum ada nilai':kpiPred(avg)[1])+'</span></div>'+
-   '<div class="kpi"><span class="k">Sebaran predikat</span><span class="v" style="font-size:16px">'+(KPI_PRED.map(p=>cnt[p[1]]?p[1]+' '+cnt[p[1]]:'').filter(Boolean).join(' · ')||'—')+'</span></div>'+
-   '<div class="kpi"><span class="k">Tidak dinilai</span><span class="v">'+noDiv+'</span><span class="s">Karyawan tanpa divisi KPI</span></div></div>';
-  const filt='<div class="row"><input id="q" class="search" type="search" placeholder="Cari nama, jabatan, ID…" value="'+esc(S.q)+'"><select id="kpiDiv"><option value="">Semua yang dinilai</option>'+divs.map(d=>'<option'+(S.kDiv===d?' selected':'')+'>'+esc(d)+'</option>').join('')+'<option value="-"'+(S.kDiv==='-'?' selected':'')+'>Tidak dinilai (tanpa divisi KPI)</option></select><span class="sub">'+rows.length+' orang</span></div>';
-  const tbl='<div class="tablewrap"><table><thead><tr><th class="num">No</th><th>ID</th><th>Nama & jabatan</th><th>Divisi KPI</th><th>Penilai</th><th>Status</th><th class="num">Skor</th><th>Predikat</th><th></th></tr></thead><tbody>'+
-   (sc.length?sc.map(([e,r],i)=>'<tr><td class="num sub">'+(i+1)+'</td><td class="sub">'+esc(e.id)+'</td><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.jabatan)+'</div></td><td>'+esc(e.kpiDivisi||'—')+'</td><td class="sub">'+esc(e.kpiPenilai||'—')+'</td><td>'+kpiStatusPill(r,e)+'</td><td class="num"><b>'+(r.skor==null?'—':r.skor.toFixed(1))+'</b></td><td>'+kpiPill(r.skor)+'</td><td><button class="btn" data-act="kpiNilai" data-id="'+esc(e.id)+'">'+(r.done?'Ubah nilai':'Isi nilai')+'</button></td></tr>').join(''):'<tr><td colspan="9" class="empty">Tidak ada karyawan yang cocok.</td></tr>')+
-   '</tbody></table></div>';
-  // rekap setahun
-  const y=+key.slice(0,4),mk=Array.from({length:12},(_,i)=>y+'-'+pad(i+1));
-  const rec='<h2 style="margin-top:22px">Rekap '+y+'</h2><div class="tablewrap"><table><thead><tr><th>Nama</th><th>Divisi KPI</th>'+MS.map(m=>'<th class="num">'+m+'</th>').join('')+'<th class="num">Rata-rata</th><th>Predikat</th></tr></thead><tbody>'+
-   rows.map(e=>{const v=mk.map(k=>kpiScore(e,k).skor);const f=v.filter(x=>x!=null);const a=f.length?f.reduce((s,x)=>s+x,0)/f.length:null;
-    return '<tr><td><div class="name">'+esc(e.nama)+'</div></td><td class="sub">'+esc(e.kpiDivisi||'—')+'</td>'+v.map(x=>'<td class="num">'+(x==null?'<span class="sub">·</span>':x.toFixed(1))+'</td>').join('')+'<td class="num"><b>'+(a==null?'—':a.toFixed(1))+'</b></td><td>'+kpiPill(a)+'</td></tr>'}).join('')+'</tbody></table></div>'+
-   '<p class="note">Skor = rata-rata nilai 1–10 berbobot. Predikat: Sangat Baik ≥ 9, Baik ≥ 7, Cukup ≥ 6, Kurang di bawahnya.</p>';
-  return bar+kp+filt+tbl+rec;
-}
-function kpiForm(id){
-  const e=S.emps[id];if(!e)return;const key=kpiKey(),doc=S.kpiN[key]||{},v=(doc.nilai||{})[id]||{},df=(doc.def||{})[id]||{},t=kpiTpl(e);
-  const divs=Object.values(S.kpiD).map(d=>d.nama).sort();
-  let h='<h3>KPI '+esc(e.nama)+' · '+kpiMonthLabel(key)+'</h3><div class="form">'+
-   '<label>Divisi KPI<select data-kpidiv="'+esc(id)+'"><option value="">— Pilih —</option>'+divs.map(d=>'<option'+(d===e.kpiDivisi?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select></label>'+
-   '<label>Penilai<input id="kp_penilai" type="text" maxlength="60" value="'+esc(e.kpiPenilai||'')+'"></label></div>';
-  if(!t){h+='<p class="note">Pilih divisi KPI dulu untuk menampilkan indikator.</p><div class="row"><button class="btn" data-act="closeModal">Tutup</button></div>';openModal(h);return}
-  let cat='';
-  h+='<div class="tablewrap" style="max-height:52vh"><table><thead><tr><th>Indikator</th><th>Target</th><th class="num">Bobot</th><th class="num">Nilai (1–10)</th></tr></thead><tbody>'+
-   t.indikator.map((x,i)=>{let r='';if(x.kategori!==cat){cat=x.kategori;r='<tr><td colspan="4" class="sub"><b>'+esc(cat)+'</b></td></tr>'}
-    return r+'<tr><td>'+esc(x.nama)+'</td><td class="sub">'+esc(x.arah)+' '+esc(x.target)+' '+esc(x.satuan)+'</td><td class="num">'+esc(x.bobot)+'</td><td class="num"><input type="number" min="1" max="10" step="0.1" style="width:72px" data-kn="'+i+'"'+(df[i]?' title="Terisi otomatis, mohon dikoreksi" style="width:72px;outline:2px solid var(--warn)"':'')+' value="'+(v[i]==null?'':esc(v[i]))+'" aria-label="Nilai '+esc(x.nama)+'"></td></tr>'}).join('')+'</tbody></table></div>'+
-   '<label class="full">Catatan penilai<textarea id="kp_cat" rows="3">'+esc(((doc.catatan||{})[id])||'')+'</textarea></label>'+
-   '<div class="row"><b>Skor: <span id="kpLive">—</span></b> <span id="kpLivePred"></span><span class="spacer"></span><button class="btn primary" data-act="kpiSave" data-id="'+esc(id)+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button></div>';
-  openModal(h);kpiLive(id);
-}
-function kpiLive(id){
-  id=id||S.kpiEmp;S.kpiEmp=id;const e=S.emps[id],t=e&&kpiTpl(e);if(!t)return;
-  let sw=0,sv=0;document.querySelectorAll('#modalRoot [data-kn]').forEach(i=>{const n=parseFloat(i.value);if(!isNaN(n)){sw+=+t.indikator[i.dataset.kn].bobot;sv+=+t.indikator[i.dataset.kn].bobot*n}});
-  const s=sw?sv/sw:null,a=$('#kpLive'),b=$('#kpLivePred');if(a)a.textContent=s==null?'—':s.toFixed(1);if(b)b.innerHTML=kpiPill(s);
-}
-function kpiSave(id){
-  const e=S.emps[id],key=kpiKey(),t=e&&kpiTpl(e);if(!t)return;
-  const nilai={};let bad=false;
-  document.querySelectorAll('#modalRoot [data-kn]').forEach(i=>{const raw=i.value.trim();if(raw===''){nilai[i.dataset.kn]=null;return}const n=parseFloat(raw);if(isNaN(n)||n<1||n>10){bad=true;i.style.outline='2px solid var(--bad)';return}nilai[i.dataset.kn]=Math.round(n*10)/10});
-  if(bad){toast('Nilai harus antara 1 dan 10.');return}
-  const penilai=$('#kp_penilai').value.trim();
-  if(penilai!==(e.kpiPenilai||'')){e.kpiPenilai=penilai;queuePatch('employees/'+id,{kpiPenilai:penilai})}
-  const patch={nilai:{[id]:nilai},catatan:{[id]:$('#kp_cat').value.trim()},def:{[id]:null}};
-  if(!S.kpiN[key])S.kpiN[key]={key,nilai:{},catatan:{},hist:{},def:{}};
-  deepMerge(S.kpiN[key],patch);queuePatch('kpiNilai/'+key,patch,{key,nilai:{},catatan:{},hist:{},def:{}});
-  closeModal();toast('Nilai KPI '+e.nama+' disimpan.');render(true);
-}
-const KPI_BLN={jan:1,feb:2,mar:3,apr:4,mei:5,jun:6,jul:7,agu:8,sep:9,okt:10,nov:11,des:12};
-function kpiImportForm(){
-  openModal('<h3>Impor sheet KPI</h3><p class="note">Pilih file Excel KPI. Yang dibaca: <b>Detail Indikator</b> (templat indikator tiap divisi — menimpa templat lama), <b>Rekap Okt</b> (divisi KPI &amp; penilai tiap karyawan, dicocokkan lewat ID) dan <b>Rekap Jun-Des</b> (skor bulanan yang sudah ada). Nilai per indikator yang sudah terisi di kolom <i>Nilai (1–10)</i> ikut diimpor ke bulan di bawah.</p>'+
-   '<div class="form"><label>Bulan untuk sheet Rekap &amp; Detail<input id="kpi_bln" type="month" value="'+kpiKey()+'"></label><label>File Excel<input id="kpi_file" type="file" accept=".xlsx,.xls"></label></div>'+
-   '<div class="row"><button class="btn primary" data-act="kpiImportGo">Impor</button><button class="btn" data-act="closeModal">Batal</button></div>');
-}
-async function kpiImportGo(){
-  if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
-  const f=$('#kpi_file').files[0],bln=$('#kpi_bln').value;if(!f){toast('Pilih file Excel dulu.');return}if(!bln){toast('Pilih bulan dulu.');return}
-  try{
-    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-    const rowsOf=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null}):null;
-    const det=rowsOf('Detail Indikator'),rek=rowsOf('Rekap Okt'),hist=rowsOf('Rekap Jun-Des');
-    if(!det||!rek){toast('Sheet "Detail Indikator" dan "Rekap Okt" tidak ditemukan.');return}
-    const tpl={},nil={};
-    det.forEach(r=>{const id=String(r['ID']||'').trim(),dv=String(r['Divisi KPI']||'').trim();if(!id||!dv)return;
-      const t=tpl[dv]||(tpl[dv]={nama:dv,indikator:[],_id:id});
-      if(t._id===id)t.indikator.push({kategori:String(r['Kategori']||''),nama:String(r['Indikator']||''),satuan:String(r['Satuan']||''),arah:String(r['Arah']||'≥'),target:+r['Target']||0,bobot:+r['Bobot %']||0});
-      const n=r['Nilai (1–10)'];const m=nil[id]||(nil[id]={k:0});
-      if(n!=null&&n!==''&&!isNaN(+n))m[m.k]=+n;m.k++});
-    // nilai per indikator hanya valid jika urutan indikator karyawan sama dengan templat divisinya (urutan baris sama)
-    const divOf={},pen={},histBln={};
-    rek.forEach(r=>{const id=String(r['ID']||'').trim();if(!id)return;divOf[id]=String(r['Divisi KPI']||'').trim();pen[id]=String(r['Penilai']||'').trim();
-      if(r['Skor']!=null&&r['Skor']!==''&&!isNaN(+r['Skor']))(histBln[bln]||(histBln[bln]={}))[id]=+r['Skor']});
-    (hist||[]).forEach(r=>{const id=String(r['ID']||'').trim();if(!id)return;Object.keys(r).forEach(c=>{const m=/^([A-Za-z]{3})\w*\s+(\d{4})$/.exec(c.trim());if(!m||!KPI_BLN[m[1].toLowerCase()])return;
-      const k=m[2]+'-'+pad(KPI_BLN[m[1].toLowerCase()]);if(r[c]!=null&&r[c]!==''&&!isNaN(+r[c]))(histBln[k]||(histBln[k]={}))[id]=+r[c]})});
-    let nT=0;for(const dv in tpl){const t={nama:dv,indikator:tpl[dv].indikator};if(await saveDoc('kpiDivisi/'+kpiSlug(dv),t)){S.kpiD[kpiSlug(dv)]=t;nT++}}
-    let nE=0,miss=[];
-    for(const id in divOf){const e=S.emps[id];if(!e){miss.push(id);continue}
-      if(e.kpiDivisi!==divOf[id]||e.kpiPenilai!==pen[id]){e.kpiDivisi=divOf[id];e.kpiPenilai=pen[id];queuePatch('employees/'+id,{kpiDivisi:divOf[id],kpiPenilai:pen[id]})}nE++}
-    // nilai per indikator (jika sheet sudah diisi)
-    const nv={};let nN=0;
-    for(const id in nil){const e=S.emps[id],t=e&&tpl[divOf[id]];if(!t)continue;const o={};for(let i=0;i<t.indikator.length;i++)if(nil[id][i]!=null){o[i]=nil[id][i]}
-      if(Object.keys(o).length){nv[id]=o;nN++}}
-    const bulan={};
-    for(const k in histBln){const ids=Object.fromEntries(Object.entries(histBln[k]).filter(([id])=>S.emps[id]));if(Object.keys(ids).length)(bulan[k]=bulan[k]||{}).hist=ids}
-    if(nN){(bulan[bln]=bulan[bln]||{}).nilai=nv}
-    for(const k in bulan){const p=bulan[k];if(!S.kpiN[k])S.kpiN[k]={key:k,nilai:{},catatan:{},hist:{}};deepMerge(S.kpiN[k],p);queuePatch('kpiNilai/'+k,p,{key:k,nilai:{},catatan:{},hist:{}})}
-    S.kpiMonth=bln;closeModal();render(true);
-    toast('Impor selesai: '+nT+' templat divisi, '+nE+' karyawan'+(miss.length?' ('+miss.length+' ID tidak ada di sistem: '+miss.slice(0,4).join(', ')+')':'')+', '+Object.keys(bulan).length+' bulan skor.');
-  }catch(err){console.error(err);toast('Impor gagal: '+(err.message||'file tidak terbaca'))}
-}
-async function kpiExport(){
-  if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
-  if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
-  const key=kpiKey(),y=+key.slice(0,4),mk=Array.from({length:12},(_,i)=>y+'-'+pad(i+1));
-  const list=empList().filter(e=>e.kpiDivisi);const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['No','ID','Nama','Jabatan','Divisi KPI','Penilai','Indikator terisi','Skor','Predikat','Catatan']].concat(list.map((e,i)=>{const r=kpiScore(e,key);const p=kpiPred(r.skor);return [i+1,e.id,e.nama,e.jabatan,e.kpiDivisi,e.kpiPenilai||'',r.done+'/'+r.total,r.skor==null?'':Math.round(r.skor*10)/10,p?p[1]:'',((S.kpiN[key]||{}).catatan||{})[e.id]||'']}))),'Rekap '+kpiMonthLabel(key).slice(0,28));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ID','Nama','Divisi KPI'].concat(MS.map(m=>m+' '+y)).concat(['Rata-rata','Predikat'])].concat(list.map(e=>{const v=mk.map(k=>kpiScore(e,k).skor);const f=v.filter(x=>x!=null);const a=f.length?f.reduce((s,x)=>s+x,0)/f.length:null;const p=kpiPred(a);return [e.id,e.nama,e.kpiDivisi].concat(v.map(x=>x==null?'':Math.round(x*10)/10)).concat([a==null?'':Math.round(a*10)/10,p?p[1]:''])}))),'Rekap '+y);
-  const det=[['ID','Nama','Divisi KPI','Kategori','Indikator','Satuan','Arah','Target','Bobot %','Nilai (1–10)']];
-  list.forEach(e=>{const t=kpiTpl(e);if(!t)return;const v=(((S.kpiN[key]||{}).nilai||{})[e.id])||{};t.indikator.forEach((x,i)=>det.push([e.id,e.nama,e.kpiDivisi,x.kategori,x.nama,x.satuan,x.arah,x.target,x.bobot,v[i]==null?'':v[i]]))});
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Detail Indikator');
-  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
-  try{await S.dl.save({filename:'KPI '+kpiMonthLabel(key)+'.xlsx',data:new Blob([buf])});toast('File Excel diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}
-}
-
-// Lengkapi otomatis: indikator kehadiran dihitung dari Absensi, indikator lain diisi nilai awal (7) dan ditandai "perlu dikoreksi".
-// Hanya sel kosong yang diisi. Bulan yang sudah punya skor impor (Rekap Jun-Des) dan bulan sebelum tanggal bergabung dilewati.
-const KPI_DEF=7;
+function kpiSid(e){if(!e||!e.kpiDivisi)return '';const n=String(e.kpiDivisi).trim().toLowerCase();const f=Object.keys(S.kpiD).find(s=>String(S.kpiD[s].nama||'').trim().toLowerCase()===n);return f||''}
+function kpiTpl(e){const s=kpiSid(e);return s?S.kpiD[s]:null}
+function kpiAnggota(sid){const d=S.kpiD[sid];if(!d)return [];const n=String(d.nama||'').trim().toLowerCase();return empList().filter(e=>String(e.kpiDivisi||'').trim().toLowerCase()===n)}
+function kpiInd(sid,key){const t=(((S.kpiN[key]||{}).tpl)||{})[sid];if(t&&t.length)return t;const d=S.kpiD[sid];return d?(d.indikator||[]):[]}
+const kpiBobot=L=>L.reduce((a,x)=>a+(+x.bobot||0),0);
+const kpiGrup=e=>e&&e.grupShift?e.grupShift:'semua';
+const kpiGrupLbl=g=>g==='semua'?'Semua':'Grup '+g;
+function kpiNewK(L){let k;do{k='i'+Math.random().toString(36).slice(2,7)}while(L.some(x=>x.k===k));return k}
+// skor 1–5 dari realisasi. Tanpa batas manual: makin besar → ≥110% target 5, ≥target 4, ≥90% 3, ≥80% 2;
+// makin kecil → ≤½ target 5, ≤target 4, ≤1,5× 3, ≤2× 2; hitungan kali dengan target 0/1 (telat) → 0 kali 5, 1 kali 4, 2 kali 3, 3 kali 2.
+function kpiSkor(x,real){const r=kpiNum(real);if(r==null)return null;
+  if(x.arah==='skala')return Math.max(1,Math.min(5,Math.round(r)));
+  const b=x.batas||{};const L=[b.s5,b.s4,b.s3,b.s2].map(kpiNum);
+  if(L.every(v=>v!=null)){for(let i=0;i<4;i++)if(x.arah==='turun'?r<=L[i]:r>=L[i])return 5-i;return 1}
+  const t=kpiNum(x.target);if(t==null)return null;
+  if(x.arah==='turun'){if(t<=1&&(x.isi==='telat'||/kali/i.test(x.satuan||'')||t===0))return Math.max(1,Math.min(5,5-Math.round(r)));
+    return r<=t/2?5:r<=t?4:r<=t*1.5?3:r<=t*2?2:1}
+  if(t<=0)return r>=t?4:1;
+  return r>=kpiS5(x,t)?5:r>=t?4:r>=t*.9?3:r>=t*.8?2:1}
+// indikator persen (mis. kehadiran): batas skor 5 tidak lebih dari 100%
+const kpiS5=(x,t)=>(x.isi==='hadir'||x.satuan==='%')&&t<100?Math.min(t*1.1,100):t*1.1;
+function kpiBatasTxt(x){if(x.arah==='skala')return ['5','4','3','2','1'];const b=x.batas||{};const L=[b.s5,b.s4,b.s3,b.s2].map(kpiNum);const s=x.arah==='turun'?'≤ ':'≥ ';const u=x.satuan==='%'?'%':x.satuan?' '+x.satuan:'';
+  if(L.every(v=>v!=null))return L.map(v=>s+kpiFmt(v,2)+u).concat([x.arah==='turun'?'di atasnya':'di bawahnya']);
+  const t=kpiNum(x.target);if(t==null)return ['—','—','—','—','—'];
+  if(x.arah==='turun'&&t<=1&&(x.isi==='telat'||/kali/i.test(x.satuan||'')||t===0))return ['0 kali','1 kali','2 kali','3 kali','≥ 4 kali'];
+  const m=x.arah==='turun'?[.5,1,1.5,2]:[kpiS5(x,t)/t,1,.9,.8];return m.map(f=>s+kpiFmt(t*f,2)+u).concat([x.arah==='turun'?'di atasnya':'di bawahnya'])}
+function kpiTgtTxt(x){if(x.arah==='skala')return 'Skor '+kpiFmt(kpiNum(x.target),1);const t=kpiNum(x.target);if(t==null)return '—';const u=x.satuan==='%'?'%':x.satuan?' '+x.satuan:'';return (x.arah==='turun'?'≤ ':'≥ ')+kpiFmt(t,2)+u}
 function kpiAttend(id,key){
-  const z=c=>c&&(c.H||0)+(c.SH||0)+(c.I||0)+(c.S||0)+(c.A||0)>0;
-  let c=null;const a=((S.periods[key]||{}).absensi||{})[id];
-  if(a){const {start,end}=periodRange(key),f=iso(start),t=iso(end);c={H:0,SH:0,I:0,S:0,C:0,A:0};for(const d in a){if(d<f||d>t)continue;if(c[a[d]]!=null)c[a[d]]++}}
-  if(!z(c))c=((S.kpiN[key]||{}).absen||{})[id];
-  if(!z(c))return null;
+  const a=((S.periods[key]||{}).absensi||{})[id];if(!a)return null;
+  const {start,end}=periodRange(key),f=iso(start),t=iso(end);const c={H:0,SH:0,I:0,S:0,A:0};for(const d in a){if(d<f||d>t)continue;if(c[a[d]]!=null)c[a[d]]++}
   // cuti (C) dianggap izin resmi: tidak masuk pembagi kehadiran
-  const den=(c.H||0)+(c.SH||0)+(c.I||0)+(c.S||0)+(c.A||0);
-  return {den,hadir:((c.H||0)+(c.SH||0)*.5)/den*100,alpha:(c.A||0)/den*100};
+  const den=c.H+c.SH+c.I+c.S+c.A;if(!den)return null;
+  return {den,hadir:(c.H+c.SH*.5)/den*100};
 }
-function kpiNilaiFrom(x,actual){
-  const tg=+x.target;let n;
-  if(x.arah==='≤'){n=actual<=tg?10:(tg>0?10*tg/actual:1)}else{n=tg>0?10*actual/tg:10}
-  return Math.max(1,Math.min(10,Math.round(n*10)/10));
+function kpiReal(e,x,key,sid){const d=S.kpiN[key]||{};
+  if(x.isi==='hadir'){const a=kpiAttend(e.id,key);return a?Math.round(a.hadir*10)/10:null}
+  if(x.isi==='telat'){if(!kpiAttend(e.id,key))return null;return telatHitung(e.id,key).hari}
+  if(x.isi==='tim')return kpiNum(((((d.tim||{})[sid]||{})[kpiGrup(e)])||{})[x.k]);
+  return kpiNum((((d.nilai||{})[e.id])||{})[x.k])}
+function kpiScore(e,key){const sid=kpiSid(e);const L=sid?kpiInd(sid,key):[];
+  if(!L.length)return {skor:null,done:0,total:0,rinci:[]};
+  let sw=0,sv=0,done=0;const rinci=L.map(x=>{const real=kpiReal(e,x,key,sid),s=kpiSkor(x,real);if(s!=null){done++;sw+=+x.bobot||0;sv+=(+x.bobot||0)*s}return {x,real,s}});
+  return {skor:done===L.length&&sw?sv/sw:null,done,total:L.length,rinci}}
+function kpiDivStatus(d){const L=(d&&d.indikator)||[];const b=kpiBobot(L);if(!L.length)return ['Kosong','p-mute'];if(b===100&&L.every(x=>kpiNum(x.target)!=null))return ['Siap','p-ok'];return [kpiFmt(b,1)+'%','p-warn']}
+function kpiDivs(){return Object.keys(S.kpiD).sort((a,b)=>String(S.kpiD[a].nama).localeCompare(String(S.kpiD[b].nama)))}
+
+function vKpi(){
+  const key=kpiKey(),divs=kpiDivs();
+  if(!S.kDiv||!S.kpiD[S.kDiv])S.kDiv=divs[0]||'';
+  const v=S.kpiView||(divs.some(s=>kpiDivStatus(S.kpiD[s])[0]==='Siap')?'nilai':'susun');
+  const nav=v==='susun'?'':'<div class="period"><button class="btn ghost icon" data-act="kpiPrev" aria-label="Bulan sebelumnya">‹</button><div class="lbl"><b>'+kpiMonthLabel(key)+'</b><small>'+periodSub(key)+'</small></div><button class="btn ghost icon" data-act="kpiNext" aria-label="Bulan berikutnya">›</button></div>';
+  const btns=v==='nilai'&&S.kDiv?'<button class="btn" data-act="kpiXlsForm">Unduh form Excel</button><label class="btn" style="cursor:pointer">Impor Excel<input id="kpiXlsImp" type="file" accept=".xlsx,.xls" hidden></label>':v==='rekap'?'<button class="btn" data-act="kpiExport">Ekspor Excel</button>':'';
+  const bar=topbar('KPI',false,btns+nav);
+  const tabs='<div class="row" style="margin-bottom:12px"><div class="segtab" role="group" aria-label="Bagian KPI">'+[['nilai','Isi nilai'],['susun','Susun indikator'],['rekap','Rekap tahunan']].map(([k,l])=>'<button data-act="kpiView" data-id="'+k+'" aria-pressed="'+(v===k)+'">'+l+'</button>').join('')+'</div></div>';
+  return bar+tabs+(v==='susun'?kpiSusunView():v==='rekap'?kpiRekapView(key):kpiNilaiView(key));
 }
-// indikator "dari laporan harian" -> kolom hasil hitung di kpiNilai/{bulan}.lap.{id}
-const KPI_LAP={'kelengkapan laporan harian':'kelengkapan','tugas selesai (status done)':'tugas','pencapaian target harian':'target','pekerjaan tercatat per hari kerja':'perHari','orderan pending':'pending','orderan diproses per hari':'diproses','konten terbit (upload/posting)':'konten','interaksi medsos harian (story, reply dm/komentar)':'interaksi'};
-function kpiAutoValue(e,x,key){
-  const nm=x.nama.toLowerCase(),at=kpiAttend(e.id,key);
-  if(at){
-    if(nm==='kehadiran'||nm==='attendance rate')return {v:kpiNilaiFrom(x,at.hadir),auto:true};
-    if(nm.startsWith('absenteeism'))return {v:kpiNilaiFrom(x,at.alpha),auto:true};
-  }
-  const lp=(((S.kpiN[key]||{}).lap||{})[e.id]);
-  if(lp){const f=KPI_LAP[nm];const v=f&&lp[f];if(v!=null)return {v:kpiNilaiFrom(x,v),auto:true}}
-  return {v:KPI_DEF,auto:false};
+function kpiDivChips(){return '<div class="kdivs">'+kpiDivs().map(s=>{const st=kpiDivStatus(S.kpiD[s]);return '<button data-act="kpiDivPick" data-id="'+esc(s)+'" aria-pressed="'+(S.kDiv===s)+'">'+esc(S.kpiD[s].nama)+' <span class="pill '+st[1]+'">'+esc(st[0])+'</span></button>'}).join('')+'</div>'}
+
+function kpiSusunView(){
+  const divs=kpiDivs(),sid=S.kDiv,d=S.kpiD[sid];
+  const left='<div class="panel kside"><div class="row" style="justify-content:space-between"><b>Divisi</b><button class="btn" data-act="kpiDivAdd">+ Divisi</button></div>'+
+   (divs.length?kpiDivChips():'<p class="note">Belum ada divisi. Klik + Divisi untuk mulai, mis. CNC, Bubut Manual, QC.</p>')+
+   '<p class="note">Persen = total bobot. Divisi <b>Siap</b> bila tepat 100% dan semua indikator punya target.</p></div>';
+  if(!d)return '<div class="klay">'+left+'<div class="panel"><h2>Penyusun KPI</h2><p class="note">Langkah: (1) buat divisi, (2) tambah 3–7 indikator dengan target dan bobot sampai total 100%, (3) atur anggota, (4) cetak untuk ditandatangani atasan. Setelah itu nilai diisi tiap bulan di tab Isi nilai.</p></div></div>';
+  const L=d.indikator||[],b=kpiBobot(L),ang=kpiAnggota(sid);
+  const rows=L.map((x,i)=>'<tr><td><b>'+esc(x.nama)+'</b>'+(x.cara?'<div class="sub">'+esc(x.cara)+'</div>':'')+'</td><td>'+esc(kpiTgtTxt(x))+'</td><td><span class="pill '+(x.isi==='hadir'||x.isi==='telat'?'p-ok':x.isi==='tim'?'p-warn':'p-mute')+'">'+esc(KPI_ISI[x.isi]||'Per orang')+'</span>'+(x.arah==='skala'?'':'<div class="sub">'+esc(KPI_ARAH[x.arah]||'')+'</div>')+'</td><td class="num">'+kpiFmt(+x.bobot||0,1)+'%</td>'+
+   '<td class="num" style="white-space:nowrap">'+(i?'<button class="btn ghost icon" data-act="kpiIndUp" data-id="'+i+'" aria-label="Naikkan">↑</button>':'')+'<button class="btn" data-act="kpiIndEdit" data-id="'+i+'">Ubah</button></td></tr>').join('');
+  const add='<h3 class="h3">Tambah indikator</h3><div class="kadd">'+
+   '<label>Nama<input id="ka_nama" type="text" maxlength="80" placeholder="mis. Tingkat reject"></label>'+
+   '<label>Arah<select id="ka_arah">'+Object.entries(KPI_ARAH).map(([k,l])=>'<option value="'+k+'">'+esc(l)+'</option>').join('')+'</select></label>'+
+   '<label>Diisi<select id="ka_isi">'+Object.entries(KPI_ISI).map(([k,l])=>'<option value="'+k+'">'+esc(l)+'</option>').join('')+'</select></label>'+
+   '<label>Target<input id="ka_target" type="text" inputmode="decimal" placeholder="mis. 95"></label>'+
+   '<label>Bobot %<input id="ka_bobot" type="text" inputmode="decimal" placeholder="'+(b<100?kpiFmt(100-b,1):'10')+'"></label>'+
+   '<button class="btn primary" data-act="kpiIndAdd">Tambah</button></div>'+
+   '<p class="sub" style="margin:6px 0 0">Satuan, cara hitung, sumber data, dan batas skor manual bisa diisi lewat tombol Ubah (opsional).</p>';
+  const right='<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">'+esc(d.nama)+'</h2><span class="sub">'+ang.length+' karyawan · '+L.length+' indikator</span></div>'+
+   '<div class="row"><button class="btn" data-act="kpiAng">Anggota ('+ang.length+')</button><button class="btn" data-act="kpiDivCopy">Salin dari divisi lain</button><button class="btn" data-act="kpiCetak">Cetak</button><button class="btn" data-act="kpiDivRen">Ganti nama</button><button class="btn danger" data-act="kpiDivDel">Hapus</button></div></div>'+
+   '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Indikator</th><th>Target</th><th>Diisi</th><th class="num">Bobot</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">Belum ada indikator.</td></tr>')+
+   '<tr><td colspan="3" style="text-align:right"><b>Total bobot</b></td><td class="num"><b>'+kpiFmt(b,1)+'%</b></td><td>'+(b===100?'<span class="pill p-ok">Pas</span>':'<span class="pill p-warn">'+(b<100?'kurang '+kpiFmt(100-b,1):'lebih '+kpiFmt(b-100,1))+'%</span>')+'</td></tr></tbody></table></div>'+add+
+   '<details class="note" style="margin-top:12px"><summary style="cursor:pointer">Cara skor 1–5 dihitung</summary><p style="margin:6px 0 0">Skor 4 = tepat target. <b>Makin besar makin baik</b>: ≥ 110% target 5, ≥ target 4, ≥ 90% 3, ≥ 80% 2, di bawahnya 1. <b>Makin kecil makin baik</b>: ≤ ½ target 5, ≤ target 4, ≤ 1,5× 3, ≤ 2× 2, di atasnya 1. <b>Telat / hitungan kali dengan target 0–1</b>: 0 kali 5, 1 kali 4, 2 kali 3, 3 kali 2, ≥ 4 kali 1. Nilai akhir = rata-rata skor berbobot. Predikat: A ≥ 4,5 · B ≥ 3,5 · C ≥ 2,5 · D di bawahnya. KPI dipakai untuk evaluasi dan pembinaan, tidak terkait bonus atau gaji.</p></details>'+
+   kpiPrintHtml(sid)+'</div>';
+  return '<div class="klay">'+left+right+'</div>';
 }
-function kpiAutoPlan(from,to){
-  const plan=[];let k=from;
-  while(k<=to){
-    const last=iso(periodRange(k).end);
-    empList().forEach(e=>{const t=kpiTpl(e);if(!t)return;
-      if(e.tglBergabung&&e.tglBergabung>last)return;
-      const doc=S.kpiN[k]||{},cur=((doc.nilai||{})[e.id])||{};
-      if((doc.hist||{})[e.id]!=null&&!Object.keys(cur).length)return;
-      const nilai={},def={};let nAuto=0;
-      const dfl=((doc.def||{})[e.id])||{};
-      t.indikator.forEach((x,i)=>{if(cur[i]!=null&&cur[i]!==''&&!dfl[i])return;const r=kpiAutoValue(e,x,k);if(dfl[i]&&!r.auto)return;nilai[i]=r.v;if(r.auto){nAuto++;if(dfl[i])def[i]=null}else def[i]=true});
-      if(Object.keys(nilai).length)plan.push({k,e,nilai,def,nAuto});
-    });
-    k=kpiShift(k,1);
-  }
-  return plan;
+function kpiPrintHtml(sid){const d=S.kpiD[sid];if(!d)return '';const st=S.settings||{};const L=d.indikator||[];
+  return '<div class="print-area kprint" style="display:none"><h2 style="margin:0">'+esc(String(st.nama||'CV. Sopandi Tekno Utama'))+'</h2><h3 style="margin:2px 0 12px">Indikator KPI · '+esc(d.nama)+'</h3>'+
+   '<table><thead><tr><th>No</th><th>Indikator</th><th>Cara hitung / sumber</th><th>Target</th><th>Bobot</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th></tr></thead><tbody>'+
+   L.map((x,i)=>{const B=kpiBatasTxt(x);return '<tr><td>'+(i+1)+'</td><td>'+esc(x.nama)+'</td><td>'+esc([x.cara,x.sumber||(x.isi==='hadir'||x.isi==='telat'?'Absensi':x.isi==='tim'?'Nilai tim per grup shift':'')].filter(Boolean).join(' · '))+'</td><td>'+esc(kpiTgtTxt(x))+'</td><td>'+kpiFmt(+x.bobot||0,1)+'%</td>'+B.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>'}).join('')+
+   '<tr><td colspan="4" style="text-align:right"><b>Total</b></td><td><b>'+kpiFmt(kpiBobot(L),1)+'%</b></td><td colspan="5"></td></tr></tbody></table>'+
+   '<p style="font-size:10pt">Nilai akhir = rata-rata skor berbobot (1–5). Predikat: A ≥ 4,5 Sangat Baik · B ≥ 3,5 Baik · C ≥ 2,5 Cukup · D Kurang. KPI untuk evaluasi dan pembinaan, tidak terkait bonus atau gaji.</p>'+
+   '<div class="kttd"><div>Disusun oleh<br><br><br><br>( HRD )</div><div>Disetujui oleh<br><br><br><br>( Atasan divisi )</div><div>Mengetahui<br><br><br><br>( Direktur )</div></div></div>'}
+
+function kpiNilaiView(key){
+  const divs=kpiDivs();if(!divs.length)return '<div class="panel" style="max-width:640px"><h2>Belum ada indikator KPI</h2><p class="note">KPI 2026 sudah diarsipkan (salinannya tetap tersimpan). Susun indikator KPI tiap divisi dulu.</p><div class="row"><button class="btn primary" data-act="kpiView" data-id="susun">Susun indikator</button></div></div>';
+  const sid=S.kDiv,d=S.kpiD[sid];const L=kpiInd(sid,key),ang=kpiAnggota(sid);const doc=S.kpiN[key]||{};
+  let h=kpiDivChips();
+  const snap=((doc.tpl||{})[sid]);const beda=snap&&JSON.stringify(snap)!==JSON.stringify(d.indikator||[]);
+  if(beda)h+='<div class="note warn">Bulan ini memakai susunan indikator saat mulai dinilai. Indikator '+esc(d.nama)+' sudah diubah sejak itu. <button class="btn" data-act="kpiTplBaru">Pakai susunan terbaru untuk '+esc(kpiMonthLabel(key))+'</button></div>';
+  const b=kpiBobot(L);
+  if(!L.length)return h+'<div class="panel"><p class="note">Divisi '+esc(d.nama)+' belum punya indikator.</p><button class="btn primary" data-act="kpiView" data-id="susun">Susun indikator</button></div>';
+  if(b!==100)h+='<div class="note warn">Total bobot '+esc(d.nama)+' '+kpiFmt(b,1)+'%, belum 100%. Nilai tetap dihitung (dibagi total bobot), tapi sebaiknya dilengkapi di Susun indikator.</div>';
+  if(!ang.length)return h+'<div class="panel"><p class="note">Belum ada karyawan di divisi '+esc(d.nama)+'.</p><button class="btn primary" data-act="kpiAng">Atur anggota</button></div>';
+  const TIM=L.filter(x=>x.isi==='tim');const grups=[...new Set(ang.map(kpiGrup))].sort();
+  if(TIM.length)h+='<div class="panel ktim"><b>Nilai tim</b> <span class="sub">diisi sekali, berlaku untuk semua anggota grup</span>'+TIM.map(x=>'<div class="row" style="margin-top:6px"><span style="min-width:200px">'+esc(x.nama)+' <span class="sub">('+esc(kpiTgtTxt(x))+')</span></span>'+grups.map(g=>'<label class="sub">'+esc(kpiGrupLbl(g))+' <input type="text" inputmode="decimal" style="width:70px" data-kt="'+esc(x.k)+'" data-g="'+esc(g)+'" value="'+esc(kpiFmt(kpiNum(((((doc.tim||{})[sid]||{})[g])||{})[x.k]),2).replace('—',''))+'"></label>').join('')+'</div>').join('')+'</div>';
+  const sc=ang.map(e=>[e,kpiScore(e,key)]);
+  h+='<div class="tablewrap kgrid"><table><thead><tr><th>Karyawan</th>'+L.map(x=>'<th><div>'+esc(x.nama)+'</div><div class="sub" style="font-weight:400;text-transform:none;letter-spacing:0">'+esc(kpiTgtTxt(x))+' · '+kpiFmt(+x.bobot||0,1)+'%</div></th>').join('')+'<th class="num">Nilai</th><th>Predikat</th></tr></thead><tbody>'+
+   sc.map(([e,r])=>'<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.jabatan||'')+(e.grupShift?' · Grup '+esc(e.grupShift):'')+'</div></td>'+r.rinci.map(o=>{const x=o.x;const sk='<span class="ksk" id="ks-'+esc(e.id)+'-'+esc(x.k)+'">'+(o.s==null?'':o.s)+'</span>';
+     if(x.isi==='hadir'||x.isi==='telat')return '<td class="kauto">'+(o.real==null?'<span class="sub">belum ada absensi</span>':(x.isi==='hadir'?kpiFmt(o.real,1)+'%':o.real+'×'))+sk+'</td>';
+     if(x.isi==='tim')return '<td class="ktimc"><span id="kr-'+esc(e.id)+'-'+esc(x.k)+'">'+(o.real==null?'<span class="sub">isi nilai tim</span>':kpiFmt(o.real,2))+'</span>'+sk+'</td>';
+     const cur=((((doc.nilai||{})[e.id])||{})[x.k]);
+     if(x.arah==='skala')return '<td><select data-kv="'+esc(x.k)+'" data-e="'+esc(e.id)+'" aria-label="'+esc(x.nama+' '+e.nama)+'"><option value="">—</option>'+[1,2,3,4,5].map(n=>'<option'+(kpiNum(cur)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'+sk+'</td>';
+     return '<td><input type="text" inputmode="decimal" data-kv="'+esc(x.k)+'" data-e="'+esc(e.id)+'" value="'+esc(cur==null?'':String(cur).replace('.',','))+'" aria-label="'+esc(x.nama+' '+e.nama)+'">'+sk+'</td>'}).join('')+
+    '<td class="num"><b id="kn-'+esc(e.id)+'">'+(r.skor==null?'<span class="sub">'+(r.total-r.done)+' kosong</span>':kpiFmt(r.skor,2))+'</b></td><td id="kp-'+esc(e.id)+'">'+(r.skor==null?'':kpiPill(r.skor))+'</td></tr>').join('')+'</tbody></table></div>';
+  h+='<p class="note"><span id="ksum">'+kpiSum(sid,key)+'</span>. Tersimpan otomatis. Kolom hijau dari Absensi, kolom biru dari nilai tim. Angka kecil di tiap sel = skor 1–5.</p>';
+  return h;
 }
-function kpiAutoForm(){
-  const to=kpiKey();
-  openModal('<h3>Lengkapi KPI otomatis</h3><p class="note">Mengisi <b>sel indikator yang masih kosong</b>; nilai yang sudah ada tidak diubah. <b>Kehadiran</b>, <b>Attendance Rate</b> dan <b>Absenteeism</b> dihitung dari menu Absensi atau dari file HR_SISTEM di bawah; cuti tidak dihitung sebagai tidak hadir (target tercapai = 10, di bawah target dikurangi sebanding). Indikator lain diisi nilai awal <b>'+KPI_DEF+'</b> dan ditandai oranye serta status <i>Perlu dikoreksi</i> sampai Anda simpan ulang nilainya. Karyawan yang belum bergabung di bulan itu dan bulan yang sudah punya skor impor dilewati.</p>'+
-   '<div class="form"><label>Dari bulan<input id="ka_from" type="month" value="2026-06"></label><label>Sampai bulan<input id="ka_to" type="month" value="'+to+'"></label><label class="full">Absensi bulan lain (opsional): file HR_SISTEM_*.xlsx<input id="ka_files" type="file" accept=".xlsx" multiple><span class="hint">Bulan dibaca dari nama file (JUNI, JULI, …) dan disamakan dengan nama periode payroll. Data hanya dipakai untuk KPI, tidak mengubah menu Absensi.</span></label><label class="full">Laporan harian divisi (opsional): file Laporan Harian Divisi.xlsx<input id="ka_lap" type="file" accept=".xlsx"><span class="hint">Sheet Content Creator, Admin dan RnD dihitung menjadi indikator \"dari laporan harian\" (kelengkapan, tugas selesai, target harian, konten, orderan pending, dst.).</span></label></div>'+
-   '<div class="row"><button class="btn primary" data-act="kpiAutoGo">Isi sekarang</button><button class="btn" data-act="closeModal">Batal</button></div>');
-}
-const KPI_NM={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
-async function kpiReadAbsen(f){
-  const m=Object.keys(KPI_NM).find(n=>f.name.toLowerCase().includes(n)),y=(/20\d\d/.exec(f.name)||['2026'])[0];
-  if(!m)throw new Error('Bulan tidak terbaca dari nama file '+f.name);
-  const key=y+'-'+pad(KPI_NM[m]);
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['ABSENSI'];if(!ws)throw new Error('Sheet ABSENSI tidak ada di '+f.name);
-  const rg=XLSX.utils.decode_range(ws['!ref']);rg.s.c=0;rg.s.r=0;ws['!ref']=XLSX.utils.encode_range(rg);
-  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null}),out={};
-  rows.forEach(r=>{const id=String(r[1]||'').trim();if(!/^[A-Z]\d+$/.test(id))return;const c={H:0,SH:0,I:0,S:0,C:0,A:0};
-    r.slice(4,35).forEach(x=>{if(typeof x==='string'&&c[x]!=null)c[x]++});if(c.H+c.SH+c.I+c.S+c.C+c.A)out[id]=c});
-  return {key,out};
+function kpiRekapView(key){
+  const y=+key.slice(0,4),mk=Array.from({length:12},(_,i)=>y+'-'+pad(i+1));
+  const rows=empList().filter(e=>kpiSid(e)).sort((a,b)=>String(a.kpiDivisi).localeCompare(String(b.kpiDivisi))||byRank(a,b));
+  if(!rows.length)return '<div class="panel"><p class="note">Belum ada karyawan yang masuk divisi KPI.</p></div>';
+  return '<h2>Rekap '+y+'</h2><div class="tablewrap"><table><thead><tr><th>Nama</th><th>Divisi</th>'+MS.map(m=>'<th class="num">'+m+'</th>').join('')+'<th class="num">Rata-rata</th><th>Predikat</th></tr></thead><tbody>'+
+   rows.map(e=>{const v=mk.map(k=>kpiScore(e,k).skor);const f=v.filter(x=>x!=null);const a=f.length?f.reduce((s,x)=>s+x,0)/f.length:null;
+    return '<tr><td><div class="name">'+esc(e.nama)+'</div></td><td class="sub">'+esc(e.kpiDivisi)+'</td>'+v.map(x=>'<td class="num">'+(x==null?'<span class="sub">·</span>':kpiFmt(x,1))+'</td>').join('')+'<td class="num"><b>'+kpiFmt(a,2)+'</b></td><td>'+(a==null?'':kpiPill(a))+'</td></tr>'}).join('')+'</tbody></table></div>'+
+   '<p class="note">Nilai akhir 1–5 (rata-rata skor berbobot). Bulan yang belum lengkap tidak dihitung. Predikat: A ≥ 4,5 · B ≥ 3,5 · C ≥ 2,5 · D di bawahnya.</p>';
 }
 
-// ---- Laporan harian divisi (Content Creator / Admin / RnD) ----
-function kpiNorm(n){return String(n||'').replace(/a\.k\.a.*$/i,'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(t=>t.length>1)}
-function kpiMatchEmp(name,cands){const t=kpiNorm(name);let best=null,bs=0;
-  cands.forEach(e=>{const u=kpiNorm(e.nama);const sc=t.filter(x=>u.includes(x)).length;if(sc>bs){bs=sc;best=e}});
-  return bs>=Math.min(2,t.length)&&bs>0?best:null}
-const kpiNum=v=>{if(typeof v==='number')return v;const m=/^\s*(\d+(?:[.,]\d+)?)/.exec(String(v==null?'':v));return m?parseFloat(m[1].replace(',','.')):null};
-function kpiParseLap(ws){
-  const rg=XLSX.utils.decode_range(ws['!ref']);rg.s.c=0;rg.s.r=0;ws['!ref']=XLSX.utils.encode_range(rg);
-  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true}),starts=[];
-  rows.forEach((r,ri)=>r.forEach((v,ci)=>{if(typeof v==='string'&&/^\s*nama\s*:/i.test(v))starts.push({ri,ci,name:v.replace(/^\s*nama\s*:/i,'').trim()})}));
-  const out=[];
-  starts.forEach(s=>{
-    const hr=[s.ri+1,s.ri+2].find(i=>rows[i]&&typeof rows[i][s.ci]==='string'&&/^\s*tanggal/i.test(rows[i][s.ci]));if(hr==null)return;
-    const nextRight=starts.filter(x=>x.ri===s.ri&&x.ci>s.ci).map(x=>x.ci);const c1=nextRight.length?Math.min(...nextRight):Math.max(...rows.map(r=>r.length));
-    const nextDown=starts.filter(x=>x.ci===s.ci&&x.ri>s.ri).map(x=>x.ri);const r1=nextDown.length?Math.min(...nextDown):rows.length;
-    const H={};for(let c=s.ci;c<c1;c++){const h=String(rows[hr][c]||'').toLowerCase().replace(/\s+/g,' ');if(!h)continue;
-      if(/aktivitas|judul|pekerjaan/.test(h)&&H.akt==null)H.akt=c;else if(/target/.test(h))H.tgt=c;else if(/realisasi/.test(h))H.real=c;else if(/^status/.test(h))H.st=c;else if(/selesai diproses/.test(h))H.done=c;else if(/orderan/.test(h)&&/pending/.test(h))H.pend=c;else if(/platform/.test(h))H.plat=c}
-    let label='';for(let c=s.ci;c<c1;c++){const v=rows[s.ri][c];if(typeof v==='string'&&/bulan/i.test(v))label=v}
-    const recs=[];let cur=null;
-    for(let ri=hr+1;ri<r1;ri++){const r=rows[ri]||[];const d=r[s.ci];if(d instanceof Date)cur=iso(d);else if(typeof d==='string'&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d.trim())){const [m,dd,y]=d.trim().split('/').map(Number);cur=y+'-'+pad(m)+'-'+pad(dd)}
-      const akt=H.akt!=null?r[H.akt]:null;if(!cur||typeof akt!=='string'||!akt.trim()||akt.trim()==='-')continue;
-      recs.push({d:cur,akt,tgt:H.tgt!=null?kpiNum(r[H.tgt]):null,real:H.real!=null?kpiNum(r[H.real]):null,st:H.st!=null&&r[H.st]!=null?String(r[H.st]).trim().toLowerCase():'',done:H.done!=null?kpiNum(r[H.done]):null,pend:H.pend!=null?kpiNum(r[H.pend]):null,plat:H.plat!=null&&typeof r[H.plat]==='string'?r[H.plat].trim():''})}
-    if(recs.length)out.push({name:s.name,label,recs});
-  });
-  return out;
-}
-function kpiLapMetrics(recs,wd){
-  const days=new Set(recs.map(r=>r.d)).size,n=recs.length,R=x=>Math.round(x*10)/10;
-  const m={hari:days,kelengkapan:wd?R(Math.min(100,days/wd*100)):null,perHari:days?R(n/days):null};
-  const st=recs.filter(r=>r.st);if(st.length)m.tugas=R(st.filter(r=>r.st.startsWith('done')).length/st.length*100);
-  const tp=recs.filter(r=>r.tgt!=null&&r.real!=null),tg=tp.reduce((a,r)=>a+r.tgt,0);if(tp.length&&tg>0)m.target=R(tp.reduce((a,r)=>a+r.real,0)/tg*100);
-  const pd=recs.filter(r=>r.done!=null);if(pd.length){const P=pd.reduce((a,r)=>a+(r.pend||0),0),D=pd.reduce((a,r)=>a+(r.done||0),0);if(P+D>0)m.pending=R(P/(P+D)*100);if(days)m.orderHari=D/days}
-  if(recs.some(r=>r.plat)){m.konten=recs.filter(r=>r.plat&&r.plat!=='-'&&/upload|posting|publish/i.test(r.akt)).length;
-    const dd=new Set(recs.filter(r=>/story|reply|comment|komentar|\bdm\b/i.test(r.akt)).map(r=>r.d)).size;m.interaksi=wd?R(Math.min(100,dd/wd*100)):null}
-  return m;
-}
-async function kpiReadLaporan(f){
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
-  const secs=[];wb.SheetNames.forEach(n=>kpiParseLap(wb.Sheets[n]).forEach(x=>secs.push(x)));
-  if(!secs.length)throw new Error('Format laporan harian tidak dikenali');
-  const all=secs.flatMap(s=>s.recs.map(r=>r.d)).sort(),dmin=all[0],dmax=all[all.length-1],hol=holidays();
-  const cands=empList().filter(e=>['Designer','Admin','Content Creator'].includes(e.kpiDivisi));
-  const res={},miss=new Set();
-  secs.forEach(s=>{const e=kpiMatchEmp(s.name,cands);if(!e){miss.add(s.name);return}
-    const by={};s.recs.forEach(r=>{const k=r.d.slice(0,7);(by[k]||(by[k]=[])).push(r)});
-    for(const k in by){const [y,m]=k.split('-').map(Number);const a=iso(new Date(y,m-1,1))<dmin?dmin:iso(new Date(y,m-1,1));let b=iso(new Date(y,m,0));if(b>dmax)b=dmax;
-      let wd=0;for(let d=parse(a);d<=parse(b);d.setDate(d.getDate()+1)){if(d.getDay()!==0&&!hol.has(iso(d)))wd++}
-      (res[k]||(res[k]={}))[e.id]=kpiLapMetrics(by[k],wd)}});
-  // target pribadi orderan/hari = rata-rata orderan/hari orang itu selama seluruh data laporan
-  const tot={};for(const k in res)for(const id in res[k]){const m=res[k][id];if(m.orderHari!=null){const t=tot[id]||(tot[id]={d:0,o:0});t.d+=m.hari;t.o+=m.orderHari*m.hari}}
-  for(const k in res)for(const id in res[k]){const m=res[k][id];if(m.orderHari!=null&&tot[id]&&tot[id].o>0)m.diproses=Math.round(m.orderHari/(tot[id].o/tot[id].d)*1000)/10;delete m.orderHari}
-  return {res,miss:[...miss]};
-}
-async function kpiAutoGo(){
-  const from=$('#ka_from').value,to=$('#ka_to').value;if(!from||!to||from>to){toast('Rentang bulan tidak valid.');return}
-  const files=[...($('#ka_files').files||[])];let nAb=0;
-  if(files.length){
-    if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
-    try{for(const f of files){const {key,out}=await kpiReadAbsen(f);const ids=Object.fromEntries(Object.entries(out).filter(([id])=>S.emps[id]));
-      if(!S.kpiN[key])S.kpiN[key]={key,nilai:{},catatan:{},hist:{},def:{}};S.kpiN[key].absen=Object.assign(S.kpiN[key].absen||{},ids);
-      queuePatch('kpiNilai/'+key,{absen:ids},{key,nilai:{},catatan:{},hist:{},def:{}});nAb+=Object.keys(ids).length}}
-    catch(err){console.error(err);toast('Impor absensi gagal: '+err.message);return}
-  }
-  const lf=$('#ka_lap').files[0];let nLap=0,lapMiss=[];
-  if(lf){
-    if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
-    try{const {res,miss}=await kpiReadLaporan(lf);lapMiss=miss;
-      for(const k in res){if(!S.kpiN[k])S.kpiN[k]={key:k,nilai:{},catatan:{},hist:{},def:{}};S.kpiN[k].lap=Object.assign(S.kpiN[k].lap||{},res[k]);queuePatch('kpiNilai/'+k,{lap:res[k]},{key:k,nilai:{},catatan:{},hist:{},def:{}});nLap+=Object.keys(res[k]).length}}
-    catch(err){console.error(err);toast('Impor laporan harian gagal: '+err.message);return}
-  }
-  const plan=kpiAutoPlan(from,to);
-  if(!plan.length){closeModal();render(true);toast(nAb?'Absensi '+nAb+' baris tersimpan, tapi tidak ada sel kosong untuk dilengkapi.':'Tidak ada sel kosong untuk dilengkapi.');return}
-  const by={};plan.forEach(p=>{const m=by[p.k]||(by[p.k]={nilai:{},def:{}});m.nilai[p.e.id]=p.nilai;if(Object.keys(p.def).length)m.def[p.e.id]=p.def});
-  for(const k in by){if(!S.kpiN[k])S.kpiN[k]={key:k,nilai:{},catatan:{},hist:{},def:{}};deepMerge(S.kpiN[k],by[k]);queuePatch('kpiNilai/'+k,by[k],{key:k,nilai:{},catatan:{},hist:{},def:{}})}
-  const nAuto=plan.reduce((a,p)=>a+p.nAuto,0);
-  closeModal();render(true);toast('Terisi: '+plan.length+' penilaian ('+Object.keys(by).length+' bulan), '+nAuto+' indikator dihitung dari absensi/laporan harian, sisanya nilai awal '+KPI_DEF+'.'+(lapMiss.length?' Nama laporan tidak cocok: '+lapMiss.join(', ')+'.':''));
-}
-// ===== Impor "FORM REKAP PENILAIAN KPI" per karyawan (skala 1–5, satu sheet per orang, beberapa bulan bertumpuk) =====
-// Hanya mengisi bulan yang belum punya nilai. Skor 1–5 dikali 2 ke skala 1–10 sistem.
-const KPI_BLN2={jan:1,feb:2,mar:3,apr:4,mei:5,jun:6,jul:7,agu:8,ags:8,sep:9,okt:10,nov:11,des:12};
-function kpiFormBaca(wb,fname){const out=[];
-  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});let cur=null,prev=null,col=null;
-    rows.forEach(r=>{r=r||[];const c=r.filter(x=>x!=null&&String(x).trim()!=='');if(!c.length)return;const line=c.map(String).join(' | ');
-      if(/Nama Karyawan/i.test(line)){let nm='',per='',jab='';c.forEach((x,i)=>{const t=String(x).trim();
-          if(/^Nama Karyawan/i.test(t)){nm=(t.split(':')[1]||'').trim();if(!nm&&c[i+1]!=null&&!/^NIK/i.test(String(c[i+1])))nm=String(c[i+1]).trim()}
-          if(/^Periode/i.test(t))per=(t.split(':')[1]||'').trim();if(/^Jabatan/i.test(t))jab=(t.split(':')[1]||'').trim()});
-        const m=/([a-z]{3})/i.exec(per);cur={file:fname,sheet:sn,nama:nm,jab,bln:m?KPI_BLN2[m[1].toLowerCase()]||null:null,ind:[],akhir:null};out.push(cur);return}
-      if(!cur)return;
-      // kolom dibaca dari judul tabel, supaya sel kosong (skor belum diisi) tidak menggeser kolom
-      if(/Indikator KPI/i.test(line)){const f=re=>r.findIndex(x=>x!=null&&re.test(String(x)));col={no:f(/^\s*No\s*$/i),nama:f(/Indikator/i),bobot:f(/Bobot/i),target:f(/Target/i),skor:f(/Skor/i)};return}
-      if(c.length===1&&typeof c[0]==='string'&&!/nilai akhir|kriteria|dibuat oleh/i.test(c[0])){cur.kat=c[0].replace(/[▌]/g,'').trim();return}
-      if(col&&col.skor>=0&&typeof r[col.no]==='number'&&typeof r[col.nama]==='string'){const sk=r[col.skor];
-        if(typeof sk==='number'&&sk>0)cur.ind.push({no:r[col.no],nama:r[col.nama].trim(),skor:sk,bobot:parseFloat(String(r[col.bobot]).replace(',','.'))||0,target:String(r[col.target]==null?'':r[col.target]).trim(),kat:cur.kat||''})}
-      if(/Nilai Akhir/i.test(line)){const v=c.filter(x=>typeof x==='number');if(v.length)cur.akhir=v[v.length-1]}});
-    // blok tanpa tulisan bulan: lanjutan dari blok sebelumnya (blok pertama = Juni)
-    out.filter(o=>o.sheet===sn&&o.file===fname).forEach(o=>{if(!o.bln&&o.ind.length)o.bln=prev?prev+1:6;if(o.bln)prev=o.bln})});
-  // nilai akhir dihitung ulang = rata-rata berbobot (Σ bobot×skor ÷ Σ bobot). Sel "Nilai Akhir" di form lama tidak dibagi total
-  // bobot (120%), jadi 20% terlalu tinggi; nilainya disimpan di akhirForm hanya untuk mengenali impor lama.
-  out.forEach(o=>{const sb=o.ind.reduce((a,x)=>a+(+x.bobot||0),0);o.akhirForm=o.akhir;if(sb&&o.ind.length)o.akhir=Math.round(o.ind.reduce((a,x)=>a+(+x.bobot||0)*x.skor,0)/sb*100)/100});
-  return out.filter(o=>o.bln&&o.ind.length&&o.akhir)}
-// skor kecocokan nama: kata sama 1; awalan / akhiran (≥3 huruf, mis. BOWO→WIBOWO) 0,9; beda satu huruf (≥4 huruf, mis. RIHAN→RYHAN) 0,85
-function kpiFormSkor(q,nama){const A=nameToks(q),B=nameToks(nama);if(!A.length||!B.length)return 0;const used=new Set();let n=0;
-  A.forEach(t=>{let bi=-1,bv=0;B.forEach((x,k)=>{if(used.has(k))return;const v=x===t?1:(t.length>=3&&x.length>=3&&(x.startsWith(t)||t.startsWith(x)||(t.length>=4&&x.endsWith(t))))?0.9:(t.length>=4&&x.length>=4&&arsipLev1(x,t))?0.85:0;if(v>bv){bv=v;bi=k}});if(bi>=0){used.add(bi);n+=bv}});return n/A.length}
-// pasangan otomatis hanya bila yakin: nama sheet + nama di form (atau nama sheet = jabatan, mis. "Kabag produksi") minimal 0,85
-// dan unggul jelas. Jabatan yang tertulis di form / jabatan umum di file hanya jadi penentu bila seri.
-function kpiFormCocok(o,emps,jabFile){const al=((S.settings||{}).kpiAlias||{})[String(o.sheet||'').trim().toUpperCase()];if(al&&S.emps[al])return al;const jf=normJab(o.jab||''),js=normJab(o.sheet),ju=jabFile?normJab(jabFile):'';
-  const sc=emps.map(e=>{const ej=normJab(e.jabatan||'');const dasar=kpiFormSkor(o.sheet,e.nama)+0.8*kpiFormSkor(o.nama,e.nama)+(js&&ej===js?1:0);
-    return [dasar,dasar+(jf&&ej===jf?0.3:0)+(ju&&ej===ju?0.2:0),e]}).sort((a,b)=>b[1]-a[1]);
-  return sc.length&&sc[0][0]>=0.85&&(sc.length===1||sc[0][1]-sc[1][1]>=0.05)?sc[2]&&false||sc[0][2].id:''}
-function kpiFormDivisi(e){const nb=S.kpiFDiv&&S.kpiFDiv[e.id];if(nb)return nb;if(e.kpiDivisi&&kpiTpl(e))return e.kpiDivisi;const j=normJab(e.jabatan||'');const ada=n=>Object.values(S.kpiD).some(t=>t.nama===n)?n:'';
-  if(/SUPERVIS/.test(j))return ada('Supervisor CNC');if(/KABAG/.test(j))return ada('Kabag Produksi');if(/PPIC/.test(j))return ada('PPIC');if(/OPERATOR CNC/.test(j))return ada('Operator CNC');return e.kpiDivisi||''}
-function kpiFormOpen(){openModal('<h3>Impor form KPI per karyawan</h3><p class="note">Untuk file "FORM REKAP PENILAIAN KPI" (satu sheet per karyawan, beberapa bulan ke bawah, skor 1–5). Nilai dikali 2 ke skala 1–10. <b>Hanya bulan yang belum ada nilainya yang diisi</b>; nilai yang sudah ada tidak diubah. Sebelum disimpan, daftarnya ditampilkan dulu.</p>'+
-  '<div class="form"><label>Tahun<input id="kf_th" type="number" value="'+new Date().getFullYear()+'"></label><label class="full">File Excel (boleh beberapa)<input id="kf_file" type="file" accept=".xlsx,.xls" multiple></label></div>'+
-  '<div class="row"><button class="btn primary" data-act="kpiFormBaca">Baca file</button><button class="btn" data-act="closeModal">Batal</button></div>')}
-async function kpiFormBacaGo(){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
-  const fs=[...($('#kf_file').files||[])],th=+$('#kf_th').value||new Date().getFullYear();if(!fs.length){toast('Pilih file Excel dulu.');return}
-  try{let all=[];for(const f of fs)all=all.concat(kpiFormBaca(XLSX.read(await f.arrayBuffer(),{type:'array'}),f.name));
-    if(!all.length){toast('Tidak ada blok KPI berisi nilai di file ini.');return}
-    const emps=empList(true);const g={};all.forEach(o=>{const k=o.file+'|'+o.sheet;(g[k]=g[k]||{file:o.file,sheet:o.sheet,nama:o.nama,jab:o.jab,blok:[]}).blok.push(o)});
-    const grup=Object.values(g).map(x=>Object.assign(x,{id:kpiFormCocok(x,emps)||''}));
-    // yang masih seri: pakai jabatan yang paling banyak di file yang sama (mis. file shift = Operator CNC)
-    grup.filter(x=>!x.id).forEach(x=>{const c={};grup.filter(y=>y.id&&y.file===x.file).forEach(y=>{const j=(S.emps[y.id]||{}).jabatan||'';c[j]=(c[j]||0)+1});
-      const ju=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(ju)x.id=kpiFormCocok(x,emps,ju)||''});
-    S.kpiF={th,grup};kpiFormPrev()}
-  catch(e){console.error(e);toast('File tidak bisa dibaca: '+e.message)}}
-// templat dari form: dipakai bila templat divisi berbeda dan belum ada nilai per indikator yang tersimpan dengan templat lama
-function kpiFormTpl(o){return o.ind.map(x=>{const m=/^\s*(≥|≤|>=|<=|=|>|<)?\s*([\d.,]+)?\s*(.*)$/.exec(x.target)||[];const ar=(m[1]||'≥').replace('>=','≥').replace('<=','≤');
-  return {kategori:x.kat||'',nama:x.nama.replace(/\.$/,''),satuan:(m[3]||'').trim(),arah:ar==='>'?'≥':ar==='<'?'≤':ar,target:m[2]?+String(m[2]).replace(',','.'):0,bobot:x.bobot}})}
-function kpiTplSama(t,o){return t&&t.indikator.length===o.ind.length&&t.indikator.every((x,i)=>kpiNorm(x.nama).join(' ')===kpiNorm(o.ind[i].nama).join(' '))}
-function kpiTplDipakai(dv){const slug=kpiSlug(dv);const ids=Object.values(S.emps).filter(e=>kpiSlug(e.kpiDivisi||'')===slug).map(e=>e.id);
-  return Object.values(S.kpiN).some(d=>ids.some(id=>{const v=(d.nilai||{})[id];return v&&Object.values(v).some(x=>x!=null&&x!=='')}))}
-// templat divisi diganti dari form hanya bila: tidak ada form di impor ini yang cocok dengan templat lama, semua form untuk divisi itu
-// berindikator sama, dan belum ada nilai per indikator yang tersimpan dengan templat lama
-// divisi per karyawan untuk impor ini: bila templat divisinya tidak cocok dengan form bulan terakhir, form itu menyebut jabatan
-// yang belum punya divisi (mis. QC), dan karyawan belum punya nilai per indikator → dibuat divisi baru dari form itu
-function kpiFormDivBaru(){const last={};kpiFormRencana().forEach(r=>{if(!last[r.id]||r.k>last[r.id].k)last[r.id]=r});const out={};
-  for(const id in last){const r=last[id],e=S.emps[id];const jb=String(r.o.jab||'').trim();if(!e||!jb)continue;const dv=kpiFormDivisi(e);if(kpiTplSama(dv&&S.kpiD[kpiSlug(dv)],r.o))continue;
-    if(Object.values(S.kpiD).some(t=>kpiSlug(t.nama)===kpiSlug(jb)||normJab(t.nama)===normJab(jb)))continue;
-    const punya=Object.values(S.kpiN).some(d=>{const v=(d.nilai||{})[id];return v&&Object.values(v).some(x=>x!=null&&x!=='')});if(punya||r.o.ind.length<3)continue;
-    const nm=jb.length<=4?jb.toUpperCase():tCase(jb);out[id]={nama:nm,indikator:kpiFormTpl(r.o)}}
-  return out}
-function kpiFormGanti(){const by={};kpiFormRencana().filter(r=>!r.ada).forEach(r=>{const e=S.emps[r.id];if(!e)return;const dv=kpiFormDivisi(e);if(dv)(by[dv]=by[dv]||[]).push(r.o)});
-  const out={};for(const dv in by){const L=by[dv],t=S.kpiD[kpiSlug(dv)];if(L.some(o=>kpiTplSama(t,o))||kpiTplDipakai(dv))continue;
-    const o0=L[0];if(o0.ind.length<3||!o0.ind.reduce((a,x)=>a+(+x.bobot||0),0))continue;if(!L.every(o=>kpiTplSama({indikator:o0.ind},o)))continue;out[dv]=kpiFormTpl(o0)}
-  return out}
-function kpiFormAda(id,k){const d=S.kpiN[k]||{};const v=(d.nilai||{})[id];return ((d.hist||{})[id]!=null&&(d.hist||{})[id]!=='')||(v&&Object.values(v).some(x=>x!=null&&x!==''))}
-function kpiFormRencana(){const F=S.kpiF;const out=[];F.grup.forEach((x,gi)=>{if(!x.id)return;const seen={};x.blok.forEach(o=>{const k=F.th+'-'+pad(o.bln);if(seen[k])return;seen[k]=1;
-    // nilai akhir yang dulu diimpor alat ini dari sel Nilai Akhir lama (×2, 20% terlalu tinggi) dikoreksi; hanya untuk form yang
-    // indikatornya tidak cocok dengan templat (hanya itu yang dulu disimpan sebagai nilai akhir), jadi rekap lama tidak tersentuh
-    const d=S.kpiN[k]||{},h=(d.hist||{})[x.id],v=(d.nilai||{})[x.id];const ee=S.emps[x.id],dv=ee&&kpiFormDivisi(ee);const lama=h!=null&&h!==''&&!(v&&Object.keys(v).length)&&!kpiTplSama(dv&&S.kpiD[kpiSlug(dv)],o)&&o.akhirForm&&Math.abs(+h-Math.round(o.akhirForm*2*100)/100)<0.005&&Math.abs(o.akhirForm-o.akhir)>0.005;
-    out.push({gi,id:x.id,k,o,ada:lama?false:kpiFormAda(x.id,k),koreksi:lama})})});return out}
-function kpiFormPrev(){const F=S.kpiF;S.kpiFDiv=null;const DB=kpiFormDivBaru();S.kpiFTpl=DB;S.kpiFDiv=Object.fromEntries(Object.entries(DB).map(([id,t])=>[id,t.nama]));const emps=empList(true);const R=kpiFormRencana();const nBaru=R.filter(r=>!r.ada).length,nKor=R.filter(r=>r.koreksi).length;
-  openModal('<h3>Pratinjau impor form KPI · '+F.th+'</h3><p class="note">Periksa pasangan sheet ↔ karyawan. Sheet yang belum dipasangkan tidak diimpor. Bulan yang sudah punya nilai dilewati.</p>'+
-   '<div class="tablewrap" style="max-height:55vh"><table><thead><tr><th>File · sheet</th><th>Nama di form</th><th>Karyawan</th><th>Bulan (skor 1–5)</th></tr></thead><tbody>'+
-   F.grup.map((x,gi)=>{const rs=R.filter(r=>r.gi===gi);return '<tr><td class="sub">'+esc(x.file.replace(/\.xlsx?$/i,''))+' · <b>'+esc(x.sheet)+'</b></td><td>'+esc(x.nama||'—')+(x.jab?'<div class="sub">'+esc(x.jab)+'</div>':'')+'</td>'+
-     '<td><select data-kfemp="'+gi+'" aria-label="Karyawan untuk sheet '+esc(x.sheet)+'"><option value="">— jangan impor —</option>'+emps.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===x.id?' selected':'')+'>'+esc(e.nama+' · '+(e.jabatan||''))+'</option>').join('')+'</select>'+(x.id?'':'<div class="sub" style="color:var(--warn)">Pilih karyawannya</div>')+'</td>'+
-     '<td>'+(x.id?rs.map(r=>'<span class="pill '+(r.ada?'p-mute':r.koreksi?'p-warn':'p-ok')+'" title="'+(r.ada?'Sudah ada, dilewati':r.koreksi?'Nilai akhir lama (20% terlalu tinggi) dikoreksi':'Akan diisi')+'">'+esc(MONTHS[r.o.bln-1].slice(0,3))+' '+r.o.akhir+(r.ada?' · ada':r.koreksi?' · koreksi':'')+'</span>').join(' '):x.blok.map(o=>esc(MONTHS[o.bln-1].slice(0,3))+' '+o.akhir).join(', '))+'</td></tr>'}).join('')+
-   '</tbody></table></div>'+(Object.keys(DB).length?'<p class="note" style="margin:0">Divisi KPI baru dari form: '+Object.entries(DB).map(([id,t])=>'<b>'+esc(t.nama)+'</b> ('+t.indikator.length+' indikator) untuk '+esc((S.emps[id]||{}).nama||id)).join(', ')+'. Bulan dengan form lain untuk orang itu masuk sebagai nilai akhir.</p>':'')+(()=>{const G=kpiFormGanti();const n=Object.keys(G);return n.length?'<p class="note" style="margin:0">Templat indikator <b>'+esc(n.join(', '))+'</b> diganti sesuai form ('+n.map(k=>G[k].length+' indikator').join(', ')+'), karena belum ada nilai per indikator yang memakai templat lama.</p>':''})()+'<p class="note" style="margin:0"><span class="pill p-ok">hijau</span> akan diisi · <span class="pill p-warn">kuning</span> nilai akhir lama dikoreksi · <span class="pill p-mute">abu</span> sudah ada, tidak diubah. Nilai akhir dihitung dari skor per indikator dibagi total bobot. Karyawan yang belum punya Divisi KPI diberi divisi sesuai jabatannya (Supervisor CNC, Kabag Produksi, PPIC) supaya muncul di daftar KPI.</p>'+
-   '<div class="row"><button class="btn primary" data-act="kpiFormGo"'+(nBaru?'':' disabled')+'>Isi '+(nBaru-nKor)+' nilai yang belum ada'+(nKor?' &amp; koreksi '+nKor:'')+'</button><button class="btn" data-act="closeModal">Batal</button></div>')}
-function kpiFormGo(){const F=S.kpiF;if(!F)return;const R=kpiFormRencana().filter(r=>!r.ada);if(!R.length){toast('Tidak ada nilai baru.');return}
-  const by={};const divBaru={};let nI=0,nH=0;
-  const DB=S.kpiFTpl||{};for(const id in DB){const t=DB[id];if(!S.kpiD[kpiSlug(t.nama)]){S.kpiD[kpiSlug(t.nama)]={nama:t.nama,indikator:t.indikator};saveDoc('kpiDivisi/'+kpiSlug(t.nama),{nama:t.nama,indikator:t.indikator})}}
-  // pasangan sheet yang dipilih/terpakai diingat untuk impor berikutnya
-  const al=Object.assign({},(S.settings||{}).kpiAlias||{});F.grup.forEach(x=>{if(x.id)al[String(x.sheet).trim().toUpperCase()]=x.id});if(JSON.stringify(al)!==JSON.stringify((S.settings||{}).kpiAlias||{})){S.settings=Object.assign({},S.settings,{kpiAlias:al});queuePatch('settings/company',{kpiAlias:al})}
-  const G=kpiFormGanti();for(const dv in G){const t={nama:dv,indikator:G[dv]};S.kpiD[kpiSlug(dv)]=t;saveDoc('kpiDivisi/'+kpiSlug(dv),t)}
-  R.forEach(r=>{const e=S.emps[r.id];if(!e)return;const dv=kpiFormDivisi(e);if(dv&&dv!==e.kpiDivisi)divBaru[r.id]=dv;
-    const t=dv?S.kpiD[kpiSlug(dv)]:null;const p=by[r.k]||(by[r.k]={});
-    const sama=kpiTplSama(t,r.o);
-    if(sama){const o={};r.o.ind.forEach((x,i)=>{o[i]=Math.round(x.skor*2*100)/100});(p.nilai=p.nilai||{})[r.id]=o;nI++}
-    else{(p.hist=p.hist||{})[r.id]=Math.round(r.o.akhir*2*100)/100;nH++}});
-  for(const id in divBaru){const e=S.emps[id];e.kpiDivisi=divBaru[id];queuePatch('employees/'+id,{kpiDivisi:divBaru[id]})}
-  for(const k in by){if(!S.kpiN[k])S.kpiN[k]={key:k,nilai:{},catatan:{},hist:{},def:{}};deepMerge(S.kpiN[k],clone(by[k]));queuePatch('kpiNilai/'+k,by[k],{key:k,nilai:{},catatan:{},hist:{},def:{}})}
-  logAct('data','Mengimpor form KPI',{ket:R.length+' nilai bulanan ('+nI+' per indikator, '+nH+' nilai akhir) · '+Object.keys(by).sort().map(kpiMonthLabel).join(', ')+(Object.keys(divBaru).length?' · divisi KPI diisi untuk '+Object.keys(divBaru).length+' karyawan':'')+(Object.keys(G).length?' · templat diganti: '+Object.keys(G).join(', '):'')});
-  S.kpiF=null;S.kpiFDiv=null;S.kpiFTpl=null;closeModal();render(true);toast(R.length+' nilai KPI diisi.')}
+// ---- simpan nilai ----
+function kpiSnap(key,sid,patch){const d=S.kpiN[key]||{};if(!((d.tpl||{})[sid]||[]).length&&S.kpiD[sid])(patch.tpl=patch.tpl||{})[sid]=clone(S.kpiD[sid].indikator||[]);return patch}
+function kpiPatch(key,patch){const base={key,nilai:{},tim:{},tpl:{}};if(!S.kpiN[key])S.kpiN[key]=clone(base);deepMerge(S.kpiN[key],clone(patch));queuePatch('kpiNilai/'+key,patch,base)}
+function kpiSum(sid,key){const ang=kpiAnggota(sid);const got=ang.map(e=>kpiScore(e,key).skor).filter(x=>x!=null);const avg=got.length?got.reduce((a,x)=>a+x,0)/got.length:null;
+  return got.length+' dari '+ang.length+' karyawan lengkap'+(avg==null?'':' · rata-rata '+kpiFmt(avg,2)+' ('+kpiPred(avg)[1]+')')}
+function kpiRowRefresh(e,key){const r=kpiScore(e,key);r.rinci.forEach(o=>{const n=document.getElementById('ks-'+e.id+'-'+o.x.k);if(n)n.textContent=o.s==null?'':o.s;const v=o.x.isi==='tim'&&document.getElementById('kr-'+e.id+'-'+o.x.k);if(v)v.innerHTML=o.real==null?'<span class="sub">isi nilai tim</span>':kpiFmt(o.real,2)});
+  const a=document.getElementById('kn-'+e.id),b=document.getElementById('kp-'+e.id);if(a)a.innerHTML=r.skor==null?'<span class="sub">'+(r.total-r.done)+' kosong</span>':kpiFmt(r.skor,2);if(b)b.innerHTML=r.skor==null?'':kpiPill(r.skor);const sm=document.getElementById('ksum'),sid=kpiSid(e);if(sm&&sid)sm.textContent=kpiSum(sid,key)}
+function kpiSetVal(t){const id=t.dataset.e,k=t.dataset.kv,e=S.emps[id],key=kpiKey(),sid=kpiSid(e);if(!e||!sid)return;
+  const raw=t.value.trim();const n=raw===''?null:kpiNum(raw);if(raw!==''&&n==null){toast('Isi angka saja, mis. 1,5');t.value='';t.focus();return}
+  const pv=((((S.kpiN[key]||{}).nilai||{})[id])||{})[k];if((pv==null?null:+pv)===n)return;
+  kpiPatch(key,kpiSnap(key,sid,{nilai:{[id]:{[k]:n}}}));kpiRowRefresh(e,key)}
+function kpiSetTim(t){const k=t.dataset.kt,g=t.dataset.g,key=kpiKey(),sid=S.kDiv;if(!S.kpiD[sid])return;
+  const raw=t.value.trim();const n=raw===''?null:kpiNum(raw);if(raw!==''&&n==null){toast('Isi angka saja, mis. 97');t.value='';return}
+  kpiPatch(key,kpiSnap(key,sid,{tim:{[sid]:{[g]:{[k]:n}}}}));kpiAnggota(sid).forEach(e=>kpiRowRefresh(e,key))}
+
+// ---- susun indikator ----
+async function kpiDivSave(sid,next,label){const prev=S.kpiD[sid]?clone(S.kpiD[sid]):null;if(!await saveDoc('kpiDivisi/'+sid,next))return false;S.kpiD[sid]=clone(next);histDoc(label,'data','kpiDivisi/'+sid,prev,next,'kpiD',sid);render(true);return true}
+function kpiIndRead(p){const g=id=>{const n=$('#'+p+id);return n?n.value.trim():''};
+  const x={nama:g('nama'),arah:g('arah')||'naik',isi:g('isi')||'orang',target:kpiNum(g('target')),bobot:kpiNum(g('bobot'))};
+  if(!x.nama){toast('Isi nama indikator.');return null}if(x.target==null){toast('Isi target berupa angka'+(x.arah==='skala'?' (mis. 4)':'')+'.');return null}if(x.bobot==null||x.bobot<=0){toast('Isi bobot (persen).');return null}
+  if(x.arah==='skala'&&(x.target<1||x.target>5)){toast('Target skala harus 1–5.');return null}
+  if(x.isi==='hadir')x.satuan='%';if(x.isi==='telat')x.satuan='kali';return x}
+function kpiIndAdd(){const sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const x=kpiIndRead('ka_');if(!x)return;const L=clone(d.indikator||[]);x.k=kpiNewK(L);if(x.arah==='turun'&&x.isi==='hadir')x.arah='naik';
+  Object.assign(x,{satuan:x.satuan||'',cara:'',sumber:''});L.push(x);kpiDivSave(sid,Object.assign({},d,{indikator:L}),'Tambah indikator KPI '+x.nama).then(ok=>{if(ok)toast('Indikator ditambahkan. Total bobot '+kpiFmt(kpiBobot(L),1)+'%.')})}
+function kpiIndEdit(i){const d=S.kpiD[S.kDiv];const x=d&&(d.indikator||[])[i];if(!x)return;const b=x.batas||{};const o=(m,v)=>Object.entries(m).map(([k,l])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('');const f=v=>v==null?'':String(v).replace('.',',');
+  openModal('<h3>Ubah indikator · '+esc(d.nama)+'</h3><div class="form">'+
+   '<label class="full">Nama indikator<input id="ke_nama" type="text" maxlength="80" value="'+esc(x.nama)+'"></label>'+
+   '<label>Arah<select id="ke_arah">'+o(KPI_ARAH,x.arah)+'</select></label><label>Diisi<select id="ke_isi">'+o(KPI_ISI,x.isi)+'</select></label>'+
+   '<label>Target<input id="ke_target" type="text" inputmode="decimal" value="'+esc(f(x.target))+'"></label><label>Bobot (%)<input id="ke_bobot" type="text" inputmode="decimal" value="'+esc(f(x.bobot))+'"></label>'+
+   '<label>Satuan (opsional)<input id="ke_satuan" type="text" maxlength="20" placeholder="%, pcs, kali" value="'+esc(x.satuan||'')+'"></label><label>Sumber data (opsional)<input id="ke_sumber" type="text" maxlength="80" placeholder="mis. Catatan QC" value="'+esc(x.sumber||'')+'"></label>'+
+   '<label class="full">Cara hitung (opsional)<input id="ke_cara" type="text" maxlength="160" placeholder="mis. Part NG ÷ total part × 100" value="'+esc(x.cara||'')+'"></label></div>'+
+   '<details'+([b.s5,b.s4,b.s3,b.s2].some(v=>v!=null&&v!=='')?' open':'')+'><summary class="sub" style="cursor:pointer">Batas skor manual (opsional, kosongkan untuk otomatis dari target)</summary><div class="form" style="grid-template-columns:repeat(4,1fr)">'+
+   [5,4,3,2].map(n=>'<label>Skor '+n+'<input id="ke_s'+n+'" type="text" inputmode="decimal" value="'+esc(f(b['s'+n]))+'"></label>').join('')+'</div><p class="sub">Makin besar makin baik: isi batas bawah (≥). Makin kecil makin baik: isi batas atas (≤). Di luar batas skor 2 = skor 1.</p></details>'+
+   '<p class="note">Bulan yang sudah dinilai tetap memakai susunan lama.</p>'+
+   '<div class="row"><button class="btn danger" data-act="kpiIndDel" data-id="'+i+'">Hapus indikator</button><span class="spacer"></span><button class="btn" data-act="closeModal">Batal</button><button class="btn primary" data-act="kpiIndSave" data-id="'+i+'">Simpan</button></div>')}
+function kpiIndSave(i){const sid=S.kDiv,d=S.kpiD[sid];if(!d||!d.indikator[i])return;const x=kpiIndRead('ke_');if(!x)return;
+  const g=id=>{const n=$('#ke_'+id);return n?n.value.trim():''};const bt={};let nb=0;[5,4,3,2].forEach(n=>{const v=kpiNum(g('s'+n));if(v!=null){bt['s'+n]=v;nb++}});
+  if(nb&&nb<4){toast('Isi keempat batas skor, atau kosongkan semua.');return}
+  const L=clone(d.indikator);L[i]=Object.assign({},L[i],x,{satuan:g('satuan')||x.satuan||'',sumber:g('sumber'),cara:g('cara'),batas:nb?bt:null});
+  kpiDivSave(sid,Object.assign({},d,{indikator:L}),'Ubah indikator KPI '+x.nama).then(ok=>{if(ok){closeModal();toast('Indikator disimpan.')}})}
+function kpiIndDel(i){const sid=S.kDiv,d=S.kpiD[sid];if(!d||!d.indikator[i])return;if(!confirm('Hapus indikator "'+d.indikator[i].nama+'"?'))return;
+  const L=clone(d.indikator);const x=L.splice(i,1)[0];kpiDivSave(sid,Object.assign({},d,{indikator:L}),'Hapus indikator KPI '+x.nama).then(ok=>{if(ok){closeModal();toastUndo('Indikator dihapus.')}})}
+function kpiIndUp(i){const sid=S.kDiv,d=S.kpiD[sid];if(!d||i<1)return;const L=clone(d.indikator);[L[i-1],L[i]]=[L[i],L[i-1]];kpiDivSave(sid,Object.assign({},d,{indikator:L}),'Urutan indikator KPI')}
+function kpiDivAdd(){const n=(prompt('Nama divisi KPI (mis. CNC, Bubut Manual, QC):')||'').trim();if(!n)return;
+  if(Object.values(S.kpiD).some(d=>String(d.nama).trim().toLowerCase()===n.toLowerCase())){toast('Divisi itu sudah ada.');return}
+  let sid=kpiSlug(n)||'divisi';while(S.kpiD[sid])sid+='-2';S.kDiv=sid;S.kpiView='susun';
+  kpiDivSave(sid,{nama:n,indikator:[]},'Tambah divisi KPI '+n).then(ok=>{if(ok)logAct('data','Membuat divisi KPI '+n,{})})}
+function kpiDivRen(){const sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const n=(prompt('Nama baru untuk divisi '+d.nama+':',d.nama)||'').trim();if(!n||n===d.nama)return;
+  if(Object.keys(S.kpiD).some(s=>s!==sid&&String(S.kpiD[s].nama).trim().toLowerCase()===n.toLowerCase())){toast('Nama itu sudah dipakai divisi lain.');return}
+  const ang=kpiAnggota(sid);ang.forEach(e=>{e.kpiDivisi=n;queuePatch('employees/'+e.id,{kpiDivisi:n})});kpiDivSave(sid,Object.assign({},d,{nama:n}),'Ganti nama divisi KPI')}
+function kpiDivDel(){const sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const ang=kpiAnggota(sid);const dipakai=Object.values(S.kpiN).some(x=>(x.tpl||{})[sid]);
+  if(!confirm('Hapus divisi KPI "'+d.nama+'"?'+(ang.length?' '+ang.length+' karyawan akan dikeluarkan dari divisi ini.':'')+(dipakai?' Nilai bulan yang sudah diisi tetap tersimpan, tetapi tidak tampil lagi.':'')))return;
+  delDoc('kpiDivisi/'+sid).then(ok=>{if(!ok)return;ang.forEach(e=>{e.kpiDivisi='';queuePatch('employees/'+e.id,{kpiDivisi:''})});delete S.kpiD[sid];S.kDiv='';logAct('hapus','Menghapus divisi KPI '+d.nama,{ket:(d.indikator||[]).length+' indikator, '+ang.length+' anggota'});render(true);toast('Divisi dihapus.')})}
+function kpiDivCopy(){const sid=S.kDiv;const o=kpiDivs().filter(s=>s!==sid&&(S.kpiD[s].indikator||[]).length);if(!o.length){toast('Belum ada divisi lain yang punya indikator.');return}
+  openModal('<h3>Salin indikator ke '+esc(S.kpiD[sid].nama)+'</h3><label>Dari divisi<select id="kc_src">'+o.map(s=>'<option value="'+esc(s)+'">'+esc(S.kpiD[s].nama)+' ('+S.kpiD[s].indikator.length+' indikator)</option>').join('')+'</select></label><p class="note">Indikator disalin ke bawah daftar yang sudah ada. Setelah itu bisa diubah sendiri-sendiri.</p><div class="row"><span class="spacer"></span><button class="btn" data-act="closeModal">Batal</button><button class="btn primary" data-act="kpiDivCopyGo">Salin</button></div>')}
+function kpiDivCopyGo(){const sid=S.kDiv,d=S.kpiD[sid],src=S.kpiD[$('#kc_src').value];if(!d||!src)return;const L=clone(d.indikator||[]);clone(src.indikator||[]).forEach(x=>{x.k=kpiNewK(L);L.push(x)});
+  kpiDivSave(sid,Object.assign({},d,{indikator:L}),'Salin indikator KPI dari '+src.nama).then(ok=>{if(ok){closeModal();toast(src.indikator.length+' indikator disalin.')}})}
+function kpiAng(){const sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const nm=String(d.nama).trim().toLowerCase();
+  openModal('<h3>Anggota divisi '+esc(d.nama)+'</h3><p class="sub">Centang karyawan yang dinilai dengan indikator divisi ini. Karyawan yang sudah di divisi lain akan pindah.</p><input id="kaq" class="search" type="search" placeholder="Cari nama atau jabatan…" style="margin:6px 0">'+
+   '<div class="kang">'+empList().map(e=>{const cur=String(e.kpiDivisi||'').trim().toLowerCase();return '<label data-kq="'+esc((e.nama+' '+(e.jabatan||'')).toLowerCase())+'"><input type="checkbox" data-kang="'+esc(e.id)+'"'+(cur===nm?' checked':'')+'> <span><b>'+esc(e.nama)+'</b> <span class="sub">'+esc(e.jabatan||'')+(e.kpiDivisi&&cur!==nm?' · di '+esc(e.kpiDivisi):'')+'</span></span></label>'}).join('')+'</div>'+
+   '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-act="closeModal">Batal</button><button class="btn primary" data-act="kpiAngSave">Simpan</button></div>')}
+function kpiAngSave(){const sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const nm=String(d.nama).trim().toLowerCase();let n=0;
+  document.querySelectorAll('#modalRoot [data-kang]').forEach(c=>{const e=S.emps[c.dataset.kang];if(!e)return;const ada=String(e.kpiDivisi||'').trim().toLowerCase()===nm;
+    if(c.checked&&!ada){e.kpiDivisi=d.nama;queuePatch('employees/'+e.id,{kpiDivisi:d.nama});n++}else if(!c.checked&&ada){e.kpiDivisi='';queuePatch('employees/'+e.id,{kpiDivisi:''});n++}});
+  closeModal();render(true);if(n){logAct('data','Mengatur anggota divisi KPI '+d.nama,{ket:n+' perubahan'});toast('Anggota '+d.nama+': '+kpiAnggota(sid).length+' karyawan.')}}
+function kpiTplBaru(){const key=kpiKey(),sid=S.kDiv,d=S.kpiD[sid];if(!d||!confirm('Pakai susunan indikator terbaru untuk '+kpiMonthLabel(key)+'? Nilai yang sudah diketik untuk indikator yang sama tetap terpakai.'))return;
+  const prev=clone((((S.kpiN[key]||{}).tpl)||{})[sid]||[]);const next=clone(d.indikator||[]);S.kpiN[key].tpl[sid]=next;queuePatch('kpiNilai/'+key,{tpl:{[sid]:next}});
+  histPush('Susunan KPI '+d.nama+' '+kpiMonthLabel(key),'data',()=>{S.kpiN[key].tpl[sid]=prev;queuePatch('kpiNilai/'+key,{tpl:{[sid]:prev}});return true},()=>{S.kpiN[key].tpl[sid]=next;queuePatch('kpiNilai/'+key,{tpl:{[sid]:next}});return true});render(true)}
+
+// ---- Excel ----
+async function kpiXlsForm(){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
+  const key=kpiKey(),sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const L=kpiInd(sid,key).filter(x=>x.isi==='orang');if(!L.length){toast('Divisi ini tidak punya indikator yang diisi per orang.');return}
+  const doc=S.kpiN[key]||{};const aoa=[['KPI '+d.nama+' · '+kpiMonthLabel(key)],['Isi kolom indikator saja. Jangan ubah kolom ID dan baris judul.'],['ID','Nama','Jabatan'].concat(L.map(x=>x.nama))];
+  aoa.push(['','',''].concat(L.map(x=>'Target '+kpiTgtTxt(x))));
+  kpiAnggota(sid).forEach(e=>aoa.push([e.id,e.nama,e.jabatan||''].concat(L.map(x=>{const v=((((doc.nilai||{})[e.id])||{})[x.k]);return v==null?'':v}))));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:26},{wch:18}].concat(L.map(()=>({wch:18})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nilai');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{await S.dl.save({filename:'Form KPI '+d.nama+' '+kpiMonthLabel(key)+'.xlsx',data:new Blob([buf])});toast('Form Excel diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}}
+async function kpiXlsImp(f){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
+  const key=kpiKey(),sid=S.kDiv,d=S.kpiD[sid];if(!d)return;const L=kpiInd(sid,key).filter(x=>x.isi==='orang');
+  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const hi=rows.findIndex(r=>String(r[0]).trim().toUpperCase()==='ID');if(hi<0){toast('Kolom ID tidak ditemukan. Pakai form dari tombol Unduh form Excel.');return}
+    const norm=s=>String(s).trim().toLowerCase();const col={};rows[hi].forEach((h,c)=>{const x=L.find(x=>norm(x.nama)===norm(h));if(x)col[c]=x.k});
+    if(!Object.keys(col).length){toast('Tidak ada kolom yang cocok dengan indikator '+d.nama+'.');return}
+    const ids=new Set(kpiAnggota(sid).map(e=>e.id));const nilai={};let n=0,bad=0,luar=0;
+    rows.slice(hi+1).forEach(r=>{const id=String(r[0]).trim();if(!id)return;if(!ids.has(id)){luar++;return}for(const c in col){const raw=r[c];if(raw===''||raw==null)continue;const v=kpiNum(raw);if(v==null){bad++;continue}(nilai[id]=nilai[id]||{})[col[c]]=v;n++}});
+    if(!n){toast('Tidak ada nilai yang terbaca.');return}
+    kpiPatch(key,kpiSnap(key,sid,{nilai}));logAct('data','Mengimpor nilai KPI '+d.nama,{ket:kpiMonthLabel(key)+' · '+n+' nilai'});render(true);
+    toast(n+' nilai diimpor'+(bad?', '+bad+' sel bukan angka dilewati':'')+(luar?', '+luar+' baris bukan anggota divisi':'')+'.')}
+  catch(e){console.error(e);toast('File tidak bisa dibaca.')}}
+async function kpiExport(){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
+  const key=kpiKey(),y=+key.slice(0,4),mk=Array.from({length:12},(_,i)=>y+'-'+pad(i+1));
+  const list=empList().filter(e=>kpiSid(e)).sort((a,b)=>String(a.kpiDivisi).localeCompare(String(b.kpiDivisi))||byRank(a,b));const wb=XLSX.utils.book_new();
+  const r2=v=>v==null?'':Math.round(v*100)/100;
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ID','Nama','Divisi'].concat(MS.map(m=>m+' '+y)).concat(['Rata-rata','Predikat'])].concat(list.map(e=>{const v=mk.map(k=>kpiScore(e,k).skor);const f=v.filter(x=>x!=null);const a=f.length?f.reduce((s,x)=>s+x,0)/f.length:null;return [e.id,e.nama,e.kpiDivisi].concat(v.map(r2)).concat([r2(a),a==null?'':kpiPred(a)[1]])}))),'Rekap '+y);
+  const det=[['ID','Nama','Divisi','Indikator','Target','Bobot %','Realisasi','Skor 1–5']];
+  list.forEach(e=>{const r=kpiScore(e,key);r.rinci.forEach(o=>det.push([e.id,e.nama,e.kpiDivisi,o.x.nama,kpiTgtTxt(o.x),+o.x.bobot||0,o.real==null?'':o.real,o.s==null?'':o.s]));det.push([e.id,e.nama,e.kpiDivisi,'NILAI AKHIR','','','',r2(r.skor)])});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Rincian '+MS[+key.slice(5)-1]);
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{await S.dl.save({filename:'KPI '+y+'.xlsx',data:new Blob([buf])});toast('File Excel diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}}
 function kpiClick(a,id){
   if(a==='kpiPrev'||a==='kpiNext'){S.kpiMonth=kpiShift(kpiKey(),a==='kpiPrev'?-1:1);render(true);return}
-  if(a==='kpiNilai')return kpiForm(id);
-  if(a==='kpiSave')return kpiSave(id);
-  if(a==='kpiImport')return kpiImportForm();
-  if(a==='kpiFormImp')return kpiFormOpen();
-  if(a==='kpiFormBaca')return kpiFormBacaGo();
-  if(a==='kpiFormGo')return kpiFormGo();
-  if(a==='kpiImportGo')return kpiImportGo();
-  if(a==='kpiExport')return kpiExport();
-  if(a==='kpiAuto')return kpiAutoForm();
-  if(a==='kpiAutoGo')return kpiAutoGo();
+  if(a==='kpiView'){S.kpiView=id;render(true);return}
+  if(a==='kpiDivPick'){S.kDiv=id;render(true);return}
+  const f={kpiDivAdd,kpiDivRen,kpiDivDel,kpiDivCopy,kpiDivCopyGo,kpiAng,kpiAngSave,kpiIndAdd,kpiTplBaru,kpiXlsForm,kpiExport,kpiCetak:()=>printArea(true)}[a];if(f)return f();
+  const g={kpiIndEdit,kpiIndSave,kpiIndDel,kpiIndUp}[a];if(g)return g(+id);
 }
-
 // ===== Pengaturan =====
 // ===== Daftar tanda tangan =====
 // Satu gambar per orang (koleksi ttd). Dicari berdasarkan nama, jadi slip, surat, SOP dan Peraturan Perusahaan
@@ -3533,7 +3394,7 @@ document.addEventListener('input',ev=>{
   if(t.dataset&&t.dataset.sottd!=null&&S.sopDraft){const r=S.sopDraft.ttd[+t.dataset.sottd];r[t.dataset.f]=t.value;if(t.dataset.f==='n'&&!r.j){const e=empList(true).find(x=>tCase(x.nama)===t.value);if(e){r.j=tCase(e.jabatan);const jj=document.querySelector('[data-sottd="'+t.dataset.sottd+'"][data-f=j]');if(jj)jj.value=r.j}}sopRefresh();return}
   if(t.dataset&&S.ppDraft&&(t.dataset.ppj!=null||t.dataset.pps!=null||t.dataset.ppt!=null)){const d=S.ppDraft;const p=d.poin[Math.min(S.ppCur||0,d.poin.length-1)];if(t.dataset.ppj!=null)p.j=t.value;else if(t.dataset.pps!=null)p.i[+t.dataset.pps][1]=t.value;else p.i[+t.dataset.ppt][0]=t.value;return}
   if(t.dataset&&t.dataset.srt!=null&&S.srt){clearTimeout(S.srtT);S.srtT=setTimeout(()=>{srtRead();srtPreview()},700);return}
-  if(t.dataset.kn!=null){kpiLive();return}
+  if(t.id==='kaq'){const q=t.value.toLowerCase();document.querySelectorAll('#modalRoot [data-kq]').forEach(l=>{l.style.display=l.dataset.kq.includes(q)?'':'none'});return}
   if(t.id==='x_tgl'){const id=($('[data-act=exitSave]')||{}).dataset;const e=id&&S.emps[id.id];if(e)$('#xsum').innerHTML=exitSummary(e,t.value);return}
   if(t.id==='lq'){S.lq=t.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{const pos=t.selectionStart;render(true);const n=$('#lq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},200);return}
   if(t.dataset&&t.dataset.rp){const dg=digits(t.value);t.value=dg?rp(+dg):''}
@@ -3550,7 +3411,9 @@ document.addEventListener('change',ev=>{
   if(ev.target.dataset&&ev.target.dataset.identmap!=null&&S.impId){const o=S.impId.ent[+ev.target.dataset.identmap];o.emp=ev.target.value;o.nameOk=o.emp?nameScore(o.nama,S.emps[o.emp].nama)>=.5||true:false;identPreview();return}
   const t=ev.target;
   if(t.id==='w_tgl'||t.id==='w_lama'){const s=addMonthsISO($('#w_tgl').value,+$('#w_lama').value||0);if(s&&+$('#w_lama').value)$('#w_sampai').value=s;return}
-  if(t.dataset&&t.dataset.kfemp!=null&&S.kpiF){S.kpiF.grup[+t.dataset.kfemp].id=t.value;kpiFormPrev();return}
+  if(t.dataset&&t.dataset.kv){kpiSetVal(t);return}
+  if(t.dataset&&t.dataset.kt){kpiSetTim(t);return}
+  if(t.id==='kpiXlsImp'){if(t.files[0])kpiXlsImp(t.files[0]);t.value='';return}
   if(t.id==='jamGrp'){S.jamGrp=t.value;render(true);return}
   if(t.id==='mesinFile'){if(t.files[0])mesinLoad(t.files[0]);return}
   if(t.dataset&&t.dataset.mopt&&S.mesin){S.mesinOpt=Object.assign({},S.mesinOpt,{[t.dataset.mopt]:t.checked});openModal(mesinView());return}
@@ -3563,8 +3426,6 @@ document.addEventListener('change',ev=>{
   if(t.id&&t.id.indexOf('f_')===0&&$('#empSaveBtn')){empCheck();return}
   if(t.id&&t.id.indexOf('rem_')===0){const pv=$('#remPrev');if(pv)pv.innerHTML=remPreview(remRead());return}
   if(t.id==='statusF'){S.status=t.value;render(true);return}
-  if(t.id==='kpiDiv'){S.kDiv=t.value;render(true);return}
-  if(t.dataset.kpidiv){const id=t.dataset.kpidiv,e=S.emps[id];if(!e)return;e.kpiDivisi=t.value;queuePatch('employees/'+id,{kpiDivisi:t.value});kpiForm(id);return}
   if(t.id==='noteCat'){S.nCat=t.value;render(true);return}
   if(t.id==='noteSt'){S.nSt=t.value;render(true);return}
   if(t.dataset.noteDone){const id=t.dataset.noteDone,n=S.notes[id];if(!n)return;const n2=Object.assign({},n,{selesai:t.checked});S.notes[id]=n2;render(true);saveDoc('notes/'+id,n2);return}

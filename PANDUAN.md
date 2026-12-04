@@ -124,3 +124,12 @@ Aturan telat, jam shift, jadwal grup minggu ini, masa berlaku SP, dan nama Direk
 SOP, Peraturan Perusahaan, dan Struktur Organisasi ada di kelompok menu **Dokumen**.
 
 Tanda tangan digital disimpan sekali per orang di **Pengaturan → Daftar tanda tangan** (unggah foto/scan atau gambar langsung di layar). Surat, SOP, dan Peraturan Perusahaan otomatis memakai tanda tangan orang yang namanya tertulis sebagai penanda tangan; slip gaji sementara tidak memakai tanda tangan digital. Kartu berlabel "Gambar belum ada" menunjukkan nama yang sudah dipakai di dokumen tetapi belum punya tanda tangan.
+
+**KPI 2027** (Karyawan → KPI). KPI 2026 sudah diarsipkan; salinannya tetap tersimpan di database (`arsip/kpi-2026`).
+
+1. **Susun indikator**: klik **+ Divisi**, lalu tambah 3–7 indikator. Tiap indikator cukup diisi nama, arah (makin besar / makin kecil makin baik / skala 1–5), cara diisi, target, dan bobot. Total bobot harus 100% supaya divisi berstatus **Siap**. Satuan, cara hitung, sumber data, dan batas skor manual bisa ditambahkan lewat tombol **Ubah** (opsional).
+2. **Anggota**: pilih karyawan yang dinilai dengan indikator divisi itu.
+3. **Cetak**: daftar indikator beserta batas skor 1–5 untuk ditandatangani HRD, atasan divisi, dan direktur.
+4. **Isi nilai** tiap bulan: pilih bulan dan divisi, lalu ketik realisasi di tabel (tersimpan otomatis). Kehadiran dan telat terisi sendiri dari Absensi; nilai tim (mis. target produksi) diisi sekali per grup shift. Bisa juga lewat **Unduh form Excel** → isi → **Impor Excel**.
+
+Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbobot. Predikat A ≥ 4,5 · B ≥ 3,5 · C ≥ 2,5 · D di bawahnya. Indikator boleh ditambah atau diubah kapan saja; bulan yang sudah dinilai tetap memakai susunan lamanya. KPI dipakai untuk evaluasi dan pembinaan, tidak terkait bonus atau gaji.
