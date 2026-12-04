@@ -2886,7 +2886,7 @@ function vKpi(){
   const nav='<div class="period"><button class="btn ghost icon" data-act="kpiPrev" aria-label="Bulan sebelumnya">‹</button><div class="lbl"><b>'+kpiMonthLabel(key)+'</b><small>'+periodSub(key)+'</small></div><button class="btn ghost icon" data-act="kpiNext" aria-label="Bulan berikutnya">›</button></div>';
   const btns='<button class="btn" data-act="kpiAuto">Lengkapi otomatis</button><button class="btn" data-act="kpiExport">Ekspor Excel</button><button class="btn" data-act="kpiFormImp">Impor form KPI</button><button class="btn primary" data-act="kpiImport">Impor dari Excel</button>';
   const bar=topbar('KPI',false,btns+nav);
-  if(!Object.keys(S.kpiD).length)return bar+'<div class="panel" style="max-width:640px"><h2>Belum ada templat KPI</h2><p class="note">Impor sheet KPI (file Excel dengan sheet <b>Rekap Okt</b>, <b>Rekap Jun-Des</b> dan <b>Detail Indikator</b>) untuk membuat templat indikator tiap divisi dan menetapkan divisi serta penilai tiap karyawan. Setelah itu nilai diisi per karyawan di sini.</p><div class="row"><button class="btn primary" data-act="kpiImport">Impor dari Excel</button></div></div>';
+  if(!Object.keys(S.kpiD).length)return bar+'<div class="panel" style="max-width:640px"><h2>Belum ada templat KPI</h2><p class="note">KPI 2026 sudah diarsipkan (salinannya tetap tersimpan). KPI 2027 disusun ulang.</p><p class="note">Impor sheet KPI (file Excel dengan sheet <b>Rekap Okt</b>, <b>Rekap Jun-Des</b> dan <b>Detail Indikator</b>) untuk membuat templat indikator tiap divisi dan menetapkan divisi serta penilai tiap karyawan. Setelah itu nilai diisi per karyawan di sini.</p><div class="row"><button class="btn primary" data-act="kpiImport">Impor dari Excel</button></div></div>';
   const all=empList();
   const divs=[...new Set(all.map(e=>e.kpiDivisi).filter(Boolean))].sort();
   const rows=all.filter(e=>(!S.kDiv?!!kpiTpl(e):(S.kDiv==='-'?!kpiTpl(e):e.kpiDivisi===S.kDiv))&&(!q||(e.nama+' '+e.jabatan+' '+e.id+' '+(e.kpiDivisi||'')).toLowerCase().includes(q)));
@@ -3608,7 +3608,19 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-03-hapus-pkl',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-04-arsip-kpi-2026',run:async db=>{
+  // KPI 2026 (indikator tanpa target jelas) diarsipkan atas permintaan HRD; KPI disusun ulang mulai 2027.
+  // Salinan lengkap di arsip/kpi-2026 (dibaca/dikembalikan bila perlu). Arsip ditulis dulu; bila gagal tidak ada yang dihapus.
+  let n=0;while(!(S.ready.kpiN&&S.ready.kpiD&&S.ready.emps)&&n++<400)await new Promise(r=>setTimeout(r,50));if(!(S.ready.kpiN&&S.ready.kpiD&&S.ready.emps))throw new Error('data KPI belum termuat');
+  const nk=Object.keys(S.kpiN),nd=Object.keys(S.kpiD);const kar={};Object.values(S.emps).forEach(e=>{if(e.kpiDivisi||e.kpiPenilai)kar[e.id]={kpiDivisi:e.kpiDivisi||'',kpiPenilai:e.kpiPenilai||''}});
+  if(!nk.length&&!nd.length&&!Object.keys(kar).length)return [];
+  await db.doc('arsip/kpi-2026').set({dibuat:new Date().toISOString(),ket:'KPI 2026 (Juni–November) sebelum penyusunan ulang KPI 2027',kpiDivisi:clone(S.kpiD),kpiNilai:clone(S.kpiN),karyawan:kar});
+  for(const k of nk){await db.doc('kpiNilai/'+k).delete();delete S.kpiN[k]}
+  for(const k of nd){await db.doc('kpiDivisi/'+k).delete();delete S.kpiD[k]}
+  for(const id in kar){await db.doc('employees/'+id).update({kpiDivisi:'',kpiPenilai:''});if(S.emps[id]){S.emps[id].kpiDivisi='';S.emps[id].kpiPenilai=''}}
+  logAct('hapus','Mengarsipkan KPI 2026',{ket:nk.length+' bulan nilai, '+nd.length+' divisi, divisi KPI '+Object.keys(kar).length+' karyawan · salinan di arsip/kpi-2026'});
+  return ['KPI 2026 diarsipkan: '+nk.length+' bulan, '+nd.length+' divisi']}},
+{id:'2026-12-03-hapus-pkl',run:async db=>{
   // Data siswa PKL dihapus atas permintaan HRD (bukan wewenang HRD mengurusnya). Salinan hanya ada di file cadangan lama.
   let n=0;while(!S.ready.interns&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.interns)throw new Error('data PKL belum termuat');
   const ids=Object.keys(S.interns||{});for(const id of ids){await db.doc('interns/'+id).delete();delete S.interns[id]}
