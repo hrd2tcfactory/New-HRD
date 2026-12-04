@@ -447,7 +447,7 @@ const ICONS={
 const TABS=[
   ['dash','Beranda','dash',''],
   ['att','Absensi','att','Harian'],['ot','Lembur','ot','Harian'],['telat','Telat & Shift','telat','Harian'],
-  ['pay','Payroll','pay','Gaji'],['slip','Slip Gaji','slip','Gaji'],['loan','Kasbon','loan','Gaji'],['rep','Laporan','rep','Gaji'],
+  ['loan','Kasbon','loan','Gaji'],['pay','Payroll','pay','Gaji'],['slip','Slip Gaji','slip','Gaji'],['rep','Laporan','rep','Gaji'],
   ['emp','Karyawan','emp','Karyawan'],['empAll','Data lengkap','emp','Karyawan'],['leave','Cuti','leave','Karyawan'],['ctr','Kontrak','ctr','Karyawan'],['sp','Surat Peringatan','sp','Karyawan'],['kpi','KPI','kpi','Karyawan'],['note','Catatan','note','Karyawan'],
   ['sop','SOP','sop','Dokumen'],['pp','Peraturan Perusahaan','pp','Dokumen'],['org','Struktur Organisasi','org','Dokumen'],
   ['set','Pengaturan','set','Lainnya'],['log','Riwayat','log','Lainnya'],['help','Panduan','help','Lainnya']];
@@ -654,7 +654,7 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 
 // ---------- nav ----------
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
-const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat']],['gaji','Gaji','pay','Gaji',['pay','slip','loan','rep']],
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','empAll','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
 const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
