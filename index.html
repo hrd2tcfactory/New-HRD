@@ -319,6 +319,16 @@ button.cklbox:hover{border-color:var(--accent)}button.cklbox:focus-visible{outli
 .ktim{margin-bottom:12px}.note.warn{border-left:3px solid var(--warn,#9a5700)}
 .kang{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:2px}.kang label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer}.kang label:hover{background:var(--surface-2,rgba(0,0,0,.04))}
 .kprint table{width:100%;border-collapse:collapse;font-size:10pt}.kprint th,.kprint td{border:1px solid #999;padding:4px 6px;text-align:left}.kttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;font-size:10.5pt}.kttd div{width:30%}
+
+.tren,.ttip{--t1:#257de0;--t2:#f47230;--t3:#00b894;--t4:#f2a600;--topen:#9dc8f7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tren,:root:not([data-theme="light"]) .ttip{--t1:#338ced;--t2:#e76624;--t3:#00a888;--t4:#d28e05;--topen:#1757ac}}
+:root[data-theme="dark"] .tren,:root[data-theme="dark"] .ttip{--t1:#338ced;--t2:#e76624;--t3:#00a888;--t4:#d28e05;--topen:#1757ac}
+.tren .kpis{margin-bottom:12px}.trgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.trgrid{grid-template-columns:1fr}}
+.trcard{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;break-inside:avoid}.trcard h3{margin:0;font-size:14.5px}.trcard .sub{margin:0 0 6px}.trcard svg{display:block;width:100%;height:auto;overflow:visible}
+.tgl{stroke:var(--line);stroke-width:1;opacity:.7}.tax{fill:var(--muted);font-size:11px}.tval{fill:var(--fg,currentColor);font-weight:600}.thit{fill:transparent}.tbar{transition:opacity .1s}
+.tlg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:0 0 4px}.tlg i,.tsw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ttip{position:fixed;z-index:60;pointer-events:none;background:var(--fg,#141d2b);color:var(--surface,#fff);font-size:12px;line-height:1.45;padding:7px 9px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .1s}.ttip .tsw{width:8px;height:8px;margin-right:5px}
+@media print{.noprint{display:none!important}}
 .kpi.kwarn{border-color:var(--warn,#9a5700);cursor:pointer}.kpi.kwarn .v{color:var(--warn,#9a5700)}
 .seg2{display:flex;gap:4px;flex-wrap:wrap}.seg2 button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
 .seg2 button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -2690,6 +2700,69 @@ function repData(key){
   let sisaKas=0,nKas=0;for(const id in S.loans){const l=S.loans[id];const s=(+l.jumlah||0)-loanPaidBefore(l,'');if(s>0){sisaKas+=s;nKas++}}
   const jabList=Object.entries(jab).sort((a,b)=>jabRank(a[0])-jabRank(b[0])||a[0].localeCompare(b[0]));
   return {emps,T,C,jabList,st,prev,masuk,keluar,sp,kontrak,sisaKas,nKas,f,t2}}
+// ---------- Tren bulanan (Laporan) ----------
+// Satu titik per periode yang punya absensi atau sudah dikunci, sampai periode yang dipilih. Angka sama dengan laporan bulanan:
+// take home pay, lembur (Minggu + tanggal merah + per jam), kehadiran = (H + ½SH) ÷ (H+SH+I+S+A), hari tidak masuk per kode.
+function trenData(key){
+  return Object.keys(S.periods).filter(k=>k<=key).sort().map(k=>{const per=S.periods[k]||{};
+    if(!isLocked(k)&&!Object.values(per.absensi||{}).some(r=>Object.values(r).some(v=>v)))return null;
+    const emps=payEmps(k);const d={k,n:emps.length,thp:0,lem:0,jam:0,kunci:isLocked(k)};const C={H:0,SH:0,I:0,S:0,C:0,A:0};
+    emps.forEach(e=>{const r=calc(e,k);d.thp+=+r.thp||0;d.lem+=(+r.lm||0)+(+r.ltm||0)+(+r.lj||0);d.jam+=+r.jam||0;for(const c in C)C[c]+=(r.c&&r.c[c])||0});
+    const den=C.H+C.SH+C.I+C.S+C.A;return Object.assign(d,{hadir:den?(C.H+C.SH*.5)/den*100:null,I:C.I,S:C.S,C:C.C,A:C.A})}).filter(Boolean)}
+const TREN_JEN=[['I','Izin','--t1'],['S','Sakit','--t2'],['C','Cuti','--t3'],['A','Alpha','--t4']];
+const trenBln=k=>MONTHS[+k.slice(5)-1]+' '+k.slice(0,4);
+const trenLbl=k=>MS[+k.slice(5)-1]+(k.slice(5)==='01'?' '+k.slice(2,4):'');
+const trenJt=n=>(Math.round(n/1e5)/10).toLocaleString('id-ID');
+function trenNice(m){if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m)));return [1,2,2.5,5,10].find(x=>x*p>=m)*p}
+const TW=520,TH=230,TP={l:44,r:10,t:14,b:26};
+function trenGrid(ticks,fmt,y){return ticks.map(t=>'<line class="tgl" x1="'+TP.l+'" x2="'+(TW-TP.r)+'" y1="'+y(t)+'" y2="'+y(t)+'"/><text class="tax" x="'+(TP.l-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+fmt(t)+'</text>').join('')}
+function trenBarPath(x,w,y0,y1,round){const h=y0-y1;if(h<=0)return '';const r=round?Math.min(4,h,w/2):0;return 'M'+x+','+y0+'V'+(y1+r)+(r?'Q'+x+','+y1+' '+(x+r)+','+y1+'H'+(x+w-r)+'Q'+(x+w)+','+y1+' '+(x+w)+','+(y1+r):'H'+(x+w))+'V'+y0+'Z'}
+function trenSvg(label,body){return '<svg viewBox="0 0 '+TW+' '+TH+'" role="img" aria-label="'+esc(label)+'">'+body+'</svg>'}
+function trenBars(D,val,tip,label){const mx=trenNice(Math.max(0,...D.map(val))*1.05),y=v=>TP.t+(TH-TP.t-TP.b)*(1-v/mx);const step=(TW-TP.l-TP.r)/D.length,bw=Math.min(34,step*.62);
+  let s=trenGrid([0,mx/4,mx/2,mx*3/4,mx],trenJt,y);
+  D.forEach((d,i)=>{const x=TP.l+step*i+(step-bw)/2;s+='<path class="tbar" data-b="'+i+'" d="'+trenBarPath(x,bw,y(0),y(val(d)),true)+'" fill="var('+(d.kunci?'--t1':'--topen')+')"/><text class="tax" x="'+(x+bw/2)+'" y="'+(TH-8)+'" text-anchor="middle">'+trenLbl(d.k)+'</text>'});
+  const L=D.filter(d=>d.kunci).pop();if(L){const i=D.indexOf(L);s+='<text class="tax tval" x="'+(TP.l+step*i+step/2)+'" y="'+(y(val(L))-6)+'" text-anchor="middle">'+trenJt(val(L))+'</text>'}
+  D.forEach((d,i)=>{s+='<rect class="thit" data-b="'+i+'" data-tip="'+esc(tip(d))+'" x="'+(TP.l+step*i)+'" y="'+TP.t+'" width="'+step+'" height="'+(TH-TP.t-TP.b)+'"/>'});
+  return trenSvg(label,s)}
+function trenLine(D){const V=D.filter(d=>d.hadir!=null);if(!V.length)return '<p class="sub">Belum ada data kehadiran.</p>';const mn=Math.min(...V.map(d=>d.hadir));const lo=Math.min(85,Math.floor((mn-2)/5)*5),hi=100;
+  const y=v=>TP.t+(TH-TP.t-TP.b)*(1-(v-lo)/(hi-lo)),step=(TW-TP.l-TP.r)/D.length,X=i=>TP.l+step*i+step/2;const tk=[];for(let t=lo;t<=hi;t+=5)tk.push(t);
+  let s=trenGrid(tk,v=>v+'%',y);let path='';D.forEach((d,i)=>{if(d.hadir==null)return;path+=(path?'L':'M')+X(i)+','+y(d.hadir)});
+  s+='<path d="'+path+'" fill="none" stroke="var(--t1)" stroke-width="2" stroke-linejoin="round"/>';
+  D.forEach((d,i)=>{s+='<text class="tax" x="'+X(i)+'" y="'+(TH-8)+'" text-anchor="middle">'+trenLbl(d.k)+'</text>';if(d.hadir!=null)s+='<circle class="tbar" data-b="'+i+'" cx="'+X(i)+'" cy="'+y(d.hadir)+'" r="4" fill="var(--t1)" stroke="var(--surface)" stroke-width="2"/>'});
+  const m=V.reduce((a,d)=>d.hadir<a.hadir?d:a);const im=D.indexOf(m);s+='<text class="tax tval" x="'+X(im)+'" y="'+(y(m.hadir)+18)+'" text-anchor="middle">'+kpiFmt(m.hadir,1)+'%</text>';
+  D.forEach((d,i)=>{s+='<rect class="thit" data-b="'+i+'" data-tip="'+esc('<b>'+trenBln(d.k)+'</b><br>Kehadiran '+(d.hadir==null?'—':kpiFmt(d.hadir,1)+'%')+'<br>'+d.n+' karyawan'+(d.kunci?'':' · belum dikunci'))+'" x="'+(TP.l+step*i)+'" y="'+TP.t+'" width="'+step+'" height="'+(TH-TP.t-TP.b)+'"/>'});
+  return trenSvg('Tingkat kehadiran',s)}
+function trenStack(D){const tot=d=>TREN_JEN.reduce((a,j)=>a+d[j[0]],0);const mx=trenNice(Math.max(0,...D.map(tot))*1.05),y=v=>TP.t+(TH-TP.t-TP.b)*(1-v/mx);const step=(TW-TP.l-TP.r)/D.length,bw=Math.min(34,step*.62);
+  let s=trenGrid([0,mx/4,mx/2,mx*3/4,mx],v=>String(Math.round(v)),y);
+  D.forEach((d,i)=>{const x=TP.l+step*i+(step-bw)/2;let acc=0;const seg=TREN_JEN.filter(j=>d[j[0]]>0);seg.forEach((j,si)=>{const top=si===seg.length-1;const y0=y(acc);acc+=d[j[0]];const y1=y(acc)+(top?0:2);s+='<path class="tbar" data-b="'+i+'" d="'+trenBarPath(x,bw,y0,y1,top)+'" fill="var('+j[2]+')"/>'});
+    s+='<text class="tax" x="'+(x+bw/2)+'" y="'+(TH-8)+'" text-anchor="middle">'+trenLbl(d.k)+'</text>'});
+  D.forEach((d,i)=>{s+='<rect class="thit" data-b="'+i+'" data-tip="'+esc('<b>'+trenBln(d.k)+'</b><br>'+TREN_JEN.map(j=>'<i class="tsw" style="background:var('+j[2]+')"></i>'+j[1]+' '+d[j[0]]+' hari').join('<br>')+'<br>Total '+tot(d)+' hari')+'" x="'+(TP.l+step*i)+'" y="'+TP.t+'" width="'+step+'" height="'+(TH-TP.t-TP.b)+'"/>'});
+  return trenSvg('Hari tidak masuk per jenis',s)}
+function trenHtml(key){const all=trenData(key);if(all.length<2)return '';const R=S.trenR||12,D=all.slice(-R),V=S.trenV||'g';
+  const seg=(act,cur,opts)=>'<div class="segtab" role="group">'+opts.map(([k,l])=>'<button data-act="'+act+'" data-id="'+k+'" aria-pressed="'+(String(cur)===String(k))+'">'+l+'</button>').join('')+'</div>';
+  const L=all.filter(d=>d.kunci),a=L[L.length-1],b=L[L.length-2];const ch=(x,y)=>{if(!y)return '';const p=(x-y)/y*100;return (p>=0?'naik ':'turun ')+kpiFmt(Math.abs(p),1)+'% dari '+MS[+b.k.slice(5)-1]};
+  const avg=f=>L.length?L.reduce((s,d)=>s+f(d),0)/L.length:null;const hL=L.filter(d=>d.hadir!=null);
+  const tiles=a?'<div class="kpis"><div class="kpi"><span class="k">Gaji '+MS[+a.k.slice(5)-1]+' (terakhir dikunci)</span><span class="v">Rp '+trenJt(a.thp)+' jt</span><span class="s">'+(b?ch(a.thp,b.thp):'')+'</span></div>'+
+   '<div class="kpi"><span class="k">Rata-rata gaji per bulan</span><span class="v">Rp '+trenJt(avg(d=>d.thp))+' jt</span><span class="s">'+L.length+' bulan yang sudah dikunci</span></div>'+
+   '<div class="kpi"><span class="k">Lembur '+MS[+a.k.slice(5)-1]+'</span><span class="v">Rp '+trenJt(a.lem)+' jt</span><span class="s">'+kpiFmt(a.jam,1)+' jam lembur per jam'+(b&&b.lem?' · '+ch(a.lem,b.lem):'')+'</span></div>'+
+   '<div class="kpi"><span class="k">Rata-rata kehadiran</span><span class="v">'+(hL.length?kpiFmt(hL.reduce((s,d)=>s+d.hadir,0)/hL.length,1)+'%':'—')+'</span><span class="s">bulan yang sudah dikunci</span></div></div>':'';
+  const lgBar='<div class="tlg"><span><i style="background:var(--t1)"></i>Sudah dikunci</span><span><i style="background:var(--topen)"></i>Belum dikunci</span></div>';
+  const tip=(d,v,x)=>'<b>'+trenBln(d.k)+'</b><br>Rp '+rp(Math.round(v))+'<br>'+x+(d.kunci?'':' · belum dikunci');
+  const graf='<div class="trgrid">'+
+   '<div class="trcard"><h3>Pengeluaran gaji</h3><p class="sub">Total take home pay semua karyawan, juta rupiah</p>'+lgBar+trenBars(D,d=>d.thp,d=>tip(d,d.thp,d.n+' karyawan'),'Pengeluaran gaji')+'</div>'+
+   '<div class="trcard"><h3>Lembur</h3><p class="sub">Total uang lembur, juta rupiah</p>'+lgBar+trenBars(D,d=>d.lem,d=>tip(d,d.lem,kpiFmt(d.jam,1)+' jam lembur per jam'),'Lembur')+'</div>'+
+   '<div class="trcard"><h3>Tingkat kehadiran</h3><p class="sub">Hadir ÷ hari kerja (cuti tidak dihitung), persen</p>'+trenLine(D)+'</div>'+
+   '<div class="trcard"><h3>Hari tidak masuk per jenis</h3><p class="sub">Jumlah hari seluruh karyawan</p><div class="tlg">'+TREN_JEN.map(j=>'<span><i style="background:var('+j[2]+')"></i>'+j[1]+'</span>').join('')+'</div>'+trenStack(D)+'</div></div>';
+  const tabel='<div class="tablewrap" style="max-height:none"><table><thead><tr><th>Bulan</th><th class="num">Karyawan</th><th class="num">Take home pay</th><th class="num">Lembur</th><th class="num">Jam lembur</th><th class="num">Kehadiran</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Cuti</th><th class="num">Alpha</th><th>Status</th></tr></thead><tbody>'+
+   D.map(d=>'<tr><td>'+trenBln(d.k)+'</td><td class="num">'+d.n+'</td><td class="num">'+rp(Math.round(d.thp))+'</td><td class="num">'+rp(Math.round(d.lem))+'</td><td class="num">'+kpiFmt(d.jam,1)+'</td><td class="num">'+(d.hadir==null?'—':kpiFmt(d.hadir,1)+'%')+'</td><td class="num">'+d.I+'</td><td class="num">'+d.S+'</td><td class="num">'+d.C+'</td><td class="num">'+d.A+'</td><td>'+(d.kunci?'Dikunci':'Berjalan')+'</td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="panel tren"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Tren bulanan</h2><div class="row noprint">'+seg('trenV',V,[['g','Grafik'],['t','Tabel']])+seg('trenR',R,[[6,'6 bulan'],[12,'12 bulan']])+'</div></div>'+
+   '<p class="sub" style="margin:4px 0 12px">'+trenBln(D[0].k)+' – '+trenBln(D[D.length-1].k)+'. Arahkan kursor ke grafik untuk angka persisnya.</p>'+tiles+(V==='t'?tabel:graf)+'</div>'}
+function trenTip(ev){const h=ev.target&&ev.target.closest&&ev.target.closest('.thit');let t=document.getElementById('trenTip');
+  if(!h){if(t&&t.style.opacity==='1'){t.style.opacity='0';document.querySelectorAll('.tren .tbar').forEach(b=>b.style.opacity='')}return}
+  if(!t){t=document.createElement('div');t.id='trenTip';t.className='ttip';document.body.appendChild(t)}
+  t.innerHTML=h.dataset.tip;t.style.opacity='1';const svg=h.ownerSVGElement;svg.querySelectorAll('.tbar').forEach(b=>b.style.opacity=b.dataset.b===h.dataset.b?'':'.45');
+  let x=ev.clientX+14,y=ev.clientY-t.offsetHeight-10;if(x+t.offsetWidth>window.innerWidth-8)x=ev.clientX-t.offsetWidth-14;if(y<8)y=ev.clientY+16;t.style.left=x+'px';t.style.top=y+'px'}
+document.addEventListener('mousemove',trenTip);
 function vRep(){
   const key=S.periodKey;const D=repData(key);const T=D.T;const locked=isLocked(key);
   const diff=D.prev&&D.prev.thp?Math.round((T.thp-D.prev.thp)/D.prev.thp*100):null;
@@ -2711,6 +2784,7 @@ function vRep(){
    '<div class="li"><div class="t"><div class="name">Surat peringatan (berlaku / terbit periode ini)</div><div class="sub">'+(D.sp.length?D.sp.map(w=>esc(((S.emps[w.empId]||{}).nama||w.empId)+' ('+w.tingkat+', s/d '+fmtD(w.sampai)+')')).join(', '):'—')+'</div></div></div>'+
    '<div class="li"><div class="t"><div class="name">Kontrak berakhir dalam 60 hari</div><div class="sub">'+(D.kontrak.length?D.kontrak.map(e=>esc(e.nama+' ('+fmtD(e.kontrakSelesai)+')')).join(', '):'—')+'</div></div></div>'+
   '</div></div>'+
+  trenHtml(key)+
   '<p class="note">Dibuat '+esc(fmtD(todayISO()))+' · '+(locked?'payroll final (sudah dikunci)':'payroll draft (belum dikunci)')+'.</p>';
 }
 async function repXlsx(){
@@ -2725,6 +2799,7 @@ async function repXlsx(){
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:30},{wch:40}];XLSX.utils.book_append_sheet(wb,ws,'RINGKASAN');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Jabatan','Orang','THP']].concat(D.jabList.map(([j,v])=>[j,v.n,v.thp]))),'PER JABATAN');
   const ws3=XLSX.utils.json_to_sheet(payRows());XLSX.utils.book_append_sheet(wb,ws3,'PER KARYAWAN');
+  const TD=trenData(key);if(TD.length>1)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Bulan','Karyawan','Take home pay','Lembur','Jam lembur per jam','Kehadiran %','Izin','Sakit','Cuti','Alpha','Status']].concat(TD.map(d=>[trenBln(d.k),d.n,Math.round(d.thp),Math.round(d.lem),d.jam,d.hadir==null?'':Math.round(d.hadir*10)/10,d.I,d.S,d.C,d.A,d.kunci?'Dikunci':'Berjalan']))),'TREN BULANAN');
   const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
   try{await S.dl.save({filename:'Laporan '+periodLabel(key)+'.xlsx',data:new Blob([buf])});toast('Laporan diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal.')}
 }
@@ -3367,6 +3442,8 @@ document.addEventListener('click',async ev=>{
   if(a==='goTab'){closeModal();S.tab=id;S.armed=null;lsSet('hrd.tab',S.tab);renderNav();render(true);window.scrollTo(0,0);return}
   if(a==='cklTick')return cklTick(id);
   if(a==='repXlsx'){await repXlsx();repDone();return}
+  if(a==='trenV'){S.trenV=id;render(true);return}
+  if(a==='trenR'){S.trenR=+id;render(true);return}
   if(a==='repPrint'){window.print();repDone();return}
   if(a==='bkDown')return backupDownload();
   if(a==='bkRestore'){if(armed('bkRestore'))$('#bkFile').click();return}

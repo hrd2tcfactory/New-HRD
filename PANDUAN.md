@@ -133,3 +133,5 @@ Tanda tangan digital disimpan sekali per orang di **Pengaturan → Daftar tanda 
 4. **Isi nilai** tiap bulan: pilih bulan dan divisi, lalu ketik realisasi di tabel (tersimpan otomatis). Kehadiran dan telat terisi sendiri dari Absensi; nilai tim (mis. target produksi) diisi sekali per grup shift. Bisa juga lewat **Unduh form Excel** → isi → **Impor Excel**.
 
 Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbobot. Predikat A ≥ 4,5 · B ≥ 3,5 · C ≥ 2,5 · D di bawahnya. Indikator boleh ditambah atau diubah kapan saja; bulan yang sudah dinilai tetap memakai susunan lamanya. KPI dipakai untuk evaluasi dan pembinaan, tidak terkait bonus atau gaji.
+
+**Tren bulanan** ada di bawah **Gaji → Laporan**: grafik pengeluaran gaji, lembur, tingkat kehadiran, dan hari tidak masuk per jenis (izin, sakit, cuti, alpha) untuk 6 atau 12 bulan terakhir. Bulan yang belum dikunci berwarna lebih muda karena angkanya masih bisa berubah. Tombol **Tabel** menampilkan angkanya, dan **Unduh Excel** laporan ikut berisi sheet *TREN BULANAN*.
