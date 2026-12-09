@@ -585,8 +585,8 @@ function payChecks(key){
   return out}
 function chkListRaw(chk,title){return '<details class="panel"'+(chk.length?' open':'')+'><summary style="cursor:pointer;font-family:var(--f-display);font-weight:700">'+title+': '+(chk.length?chk.length+' hal perlu dicek':'tidak ada masalah')+'</summary>'+(chk.length?'<div class="list" style="margin-top:8px">'+chk.slice(0,40).map(c=>'<div class="li"><span class="pill '+(c.lvl==='bad'?'p-bad':c.lvl==='info'?'p-mute':'p-warn')+'">'+(c.lvl==='bad'?'Salah':c.lvl==='info'?'Info':'Cek')+'</span><div class="t"><div class="name">'+esc(c.t)+'</div><div class="sub">'+esc(c.s)+'</div></div>'+(c.lvl==='bad'&&c.k&&!isLocked()?'<button class="btn ghost" data-act="cekOk" data-id="'+esc(c.k)+'" title="Tandai bahwa data ini memang benar">Memang benar</button>':'')+'</div>').join('')+(chk.length>40?'<div class="sub">…dan '+(chk.length-40)+' lainnya</div>':'')+'</div>':'')+'</details>'}
 // info (bukan masalah) dilipat; panel hanya terbuka otomatis bila ada kesalahan / peringatan
-function chkList(chk,title){const ser=chk.filter(c=>c.lvl!=='info'),inf=chk.filter(c=>c.lvl==='info');const row=c=>chkListRaw([c],'').replace(/^[\s\S]*?<div class="list" style="margin-top:8px">/,'').replace(/<\/div><\/details>$/,'');
-  return '<details class="panel"'+(ser.length?' open':'')+'><summary style="cursor:pointer;font-family:var(--f-display);font-weight:700">'+title+': '+(ser.length?ser.length+' hal perlu dicek':'tidak ada masalah')+(inf.length?' <span class="sub" style="font-weight:400">· '+inf.length+' info</span>':'')+'</summary>'+
+function chkList(chk,title,o){o=o||{};const ser=chk.filter(c=>c.lvl!=='info'),inf=chk.filter(c=>c.lvl==='info');const row=c=>chkListRaw([c],'').replace(/^[\s\S]*?<div class="list" style="margin-top:8px">/,'').replace(/<\/div><\/details>$/,'');
+  return '<details class="panel"'+(o.id?' id="'+o.id+'"':'')+((o.open!=null?o.open:ser.length)?' open':'')+'><summary style="cursor:pointer;font-family:var(--f-display);font-weight:700">'+title+': '+(ser.length?ser.length+' hal perlu dicek':'tidak ada masalah')+(inf.length?' <span class="sub" style="font-weight:400">· '+inf.length+' info</span>':'')+'</summary>'+
    (ser.length?'<div class="list" style="margin-top:8px">'+ser.slice(0,40).map(row).join('')+'</div>':'')+(inf.length?'<details class="chkinfo"><summary>'+inf.length+' info (bukan kesalahan)</summary><div class="list">'+inf.slice(0,40).map(row).join('')+'</div></details>':'')+'</details>'}
 function otHours(empId,key){const l=((S.periods[key]||{}).lembur||{})[empId]||{};let t=0;for(const d in l)t+=(+l[d]||0);return t}
 function loanPaidBefore(loan,key){let t=0;const p=loan.potongan||{};for(const k in p)if(k!==key)t+=(+p[k]||0);return t}
@@ -849,15 +849,17 @@ function vAtt(){
   const brushes=CODES.map(c=>'<button class="brush code-'+c.c+'" data-brush="'+c.c+'" aria-pressed="'+(S.brush===c.c)+'"><b>'+c.c+'</b>'+c.n+'</button>').join('')+'<button class="brush erase" data-brush="" aria-pressed="'+(S.brush==='')+'">Hapus</button>';
   const {end}=periodRange(S.periodKey);const endISO=iso(end);const sisaHari=daysBetween(t,endISO);const chk=attChecks();
   const tutupBar=isLocked()?'':(sisaHari<0?'<div class="lockbar" role="status"><div><b>Absen periode ini sudah ditutup tanggal '+fmtD(endISO)+'</b><span>Periksa daftar di bawah, lalu kunci payroll di halaman Payroll. Koreksi masih bisa dilakukan sebelum dikunci.</span></div></div>':'<p class="note" style="margin:0">Absen periode ini ditutup <b>'+fmtD(endISO)+'</b> ('+(sisaHari===0?'hari ini':sisaHari+' hari lagi')+'). Kolom setelah hari ini diberi arsir: isinya belum terjadi.</p>');
-  const chkPanel=chkList(chk,'Cek absensi');
-  return topbar('Absensi',true,attToggle())+lockBanner()+tutupBar+chkPanel+
+  // dilipat & di bawah tabel: daftar yang berubah saat mengisi sel tidak menggeser tabel
+  const chkPanel=chkList(chk,'Cek absensi',{id:'attChk',open:!!S.attChkOpen});
+  return topbar('Absensi',true,attToggle())+lockBanner()+tutupBar+
   (isLocked()?'':'<div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="brushes">'+brushes+'</div>'+
   '<div class="row"><input id="q" class="search" type="search" placeholder="Cari karyawan…" value="'+esc(S.q)+'"><span class="spacer"></span>'+
   '<button class="btn" data-act="fillToday">'+(S.armed==='fillToday'?'Klik lagi untuk isi':'Isi H untuk hari ini')+'</button>'+
   '<button class="btn" data-act="fillAll">'+(S.armed==='fillAll'?'Klik lagi untuk konfirmasi':'Isi H semua hari kerja kosong s/d hari ini')+'</button></div>'+
   '<p class="legend" style="margin:0">Pilih kode, lalu klik atau seret di sel untuk mengisi. Klik tanggal di judul kolom untuk mengisi satu kolom (sel kosong saja). Kolom berwarna = hari Minggu/libur nasional.</p></div>')+
-  '<div class="tablewrap" style="max-height:70vh"><table class="att"><thead>'+head+'</thead><tbody>'+(body||'<tr><td class="empty" colspan="40">Belum ada karyawan.</td></tr>')+'</tbody></table></div>';
+  '<div class="tablewrap" style="max-height:70vh"><table class="att"><thead>'+head+'</thead><tbody>'+(body||'<tr><td class="empty" colspan="40">Belum ada karyawan.</td></tr>')+'</tbody></table></div>'+chkPanel;
 }
+document.addEventListener('toggle',ev=>{if(ev.target&&ev.target.id==='attChk')S.attChkOpen=ev.target.open},true);
 let painting=false;
 function paintCell(td){
   if(isLocked()){if(!paintCell.w){paintCell.w=1;setTimeout(()=>paintCell.w=0,2000);toast('Periode ini sudah dikunci. Buka kunci di halaman Payroll untuk mengubah.')}return}
