@@ -321,6 +321,16 @@ button.cklbox:hover{border-color:var(--accent)}button.cklbox:focus-visible{outli
 .kprint table{width:100%;border-collapse:collapse;font-size:10pt}.kprint th,.kprint td{border:1px solid #999;padding:4px 6px;text-align:left}.kttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;font-size:10.5pt}.kttd div{width:30%}
 
 .tren,.ttip{--t1:#257de0;--t2:#f47230;--t3:#00b894;--t4:#f2a600;--topen:#9dc8f7}
+.tren{--tmute:color-mix(in srgb,var(--muted) 35%,transparent)}
+.rtop{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-bottom:14px}@media(max-width:820px){.rtop{grid-template-columns:1fr}}
+.rin{width:100%;border-collapse:collapse;font-size:13.5px}.rin td{padding:6px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.rin .num{text-align:right}
+.rin tr.rsm td{font-size:12px;color:var(--muted);padding:0 4px 6px 14px}.rin tr:has(+tr.rsm) td{border-bottom:none}.rin tr.rtot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}.rin tr.rz{display:none}
+.hbar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:10px 0 8px}.hbar span{display:block}
+.hchips{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.hchips i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}.hchips .z,.ratt .z{color:var(--muted)}
+.ratt{list-style:none;margin:0;padding:0}.ratt li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.ratt li:first-child{border-top:none}.ratt b{min-width:175px;flex:none}
+@media(max-width:520px){.ratt li{flex-direction:column;gap:2px}}
+details.rjab{margin-bottom:14px}details.rjab summary{cursor:pointer;font-family:var(--f-display);font-weight:700}
+@media print{.rin tr.rz{display:table-row}.hbar{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tren,:root:not([data-theme="light"]) .ttip{--t1:#338ced;--t2:#e76624;--t3:#00a888;--t4:#d28e05;--topen:#1757ac}}
 :root[data-theme="dark"] .tren,:root[data-theme="dark"] .ttip{--t1:#338ced;--t2:#e76624;--t3:#00a888;--t4:#d28e05;--topen:#1757ac}
 .tren .kpis{margin-bottom:12px}.trgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.trgrid{grid-template-columns:1fr}}
@@ -2742,12 +2752,6 @@ function trenStack(D){const tot=d=>TREN_JEN.reduce((a,j)=>a+d[j[0]],0);const mx=
   return trenSvg('Hari tidak masuk per jenis',s)}
 function trenHtml(key){const all=trenData(key);if(all.length<2)return '';const R=S.trenR||12,D=all.slice(-R),V=S.trenV||'g';
   const seg=(act,cur,opts)=>'<div class="segtab" role="group">'+opts.map(([k,l])=>'<button data-act="'+act+'" data-id="'+k+'" aria-pressed="'+(String(cur)===String(k))+'">'+l+'</button>').join('')+'</div>';
-  const L=all.filter(d=>d.kunci),a=L[L.length-1],b=L[L.length-2];const ch=(x,y)=>{if(!y)return '';const p=(x-y)/y*100;return (p>=0?'naik ':'turun ')+kpiFmt(Math.abs(p),1)+'% dari '+MS[+b.k.slice(5)-1]};
-  const avg=f=>L.length?L.reduce((s,d)=>s+f(d),0)/L.length:null;const hL=L.filter(d=>d.hadir!=null);
-  const tiles=a?'<div class="kpis"><div class="kpi"><span class="k">Gaji '+MS[+a.k.slice(5)-1]+' (terakhir dikunci)</span><span class="v">Rp '+trenJt(a.thp)+' jt</span><span class="s">'+(b?ch(a.thp,b.thp):'')+'</span></div>'+
-   '<div class="kpi"><span class="k">Rata-rata gaji per bulan</span><span class="v">Rp '+trenJt(avg(d=>d.thp))+' jt</span><span class="s">'+L.length+' bulan yang sudah dikunci</span></div>'+
-   '<div class="kpi"><span class="k">Lembur '+MS[+a.k.slice(5)-1]+'</span><span class="v">Rp '+trenJt(a.lem)+' jt</span><span class="s">'+kpiFmt(a.jam,1)+' jam lembur per jam'+(b&&b.lem?' · '+ch(a.lem,b.lem):'')+'</span></div>'+
-   '<div class="kpi"><span class="k">Rata-rata kehadiran</span><span class="v">'+(hL.length?kpiFmt(hL.reduce((s,d)=>s+d.hadir,0)/hL.length,1)+'%':'—')+'</span><span class="s">bulan yang sudah dikunci</span></div></div>':'';
   const lgBar='<div class="tlg"><span><i style="background:var(--t1)"></i>Sudah dikunci</span><span><i style="background:var(--topen)"></i>Belum dikunci</span></div>';
   const tip=(d,v,x)=>'<b>'+trenBln(d.k)+'</b><br>Rp '+rp(Math.round(v))+'<br>'+x+(d.kunci?'':' · belum dikunci');
   const graf='<div class="trgrid">'+
@@ -2758,7 +2762,7 @@ function trenHtml(key){const all=trenData(key);if(all.length<2)return '';const R
   const tabel='<div class="tablewrap" style="max-height:none"><table><thead><tr><th>Bulan</th><th class="num">Karyawan</th><th class="num">Take home pay</th><th class="num">Lembur</th><th class="num">Jam lembur</th><th class="num">Kehadiran</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Cuti</th><th class="num">Alpha</th><th>Status</th></tr></thead><tbody>'+
    D.map(d=>'<tr><td>'+trenBln(d.k)+'</td><td class="num">'+d.n+'</td><td class="num">'+rp(Math.round(d.thp))+'</td><td class="num">'+rp(Math.round(d.lem))+'</td><td class="num">'+kpiFmt(d.jam,1)+'</td><td class="num">'+(d.hadir==null?'—':kpiFmt(d.hadir,1)+'%')+'</td><td class="num">'+d.I+'</td><td class="num">'+d.S+'</td><td class="num">'+d.C+'</td><td class="num">'+d.A+'</td><td>'+(d.kunci?'Dikunci':'Berjalan')+'</td></tr>').join('')+'</tbody></table></div>';
   return '<div class="panel tren"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Tren bulanan</h2><div class="row noprint">'+seg('trenV',V,[['g','Grafik'],['t','Tabel']])+seg('trenR',R,[[6,'6 bulan'],[12,'12 bulan']])+'</div></div>'+
-   '<p class="sub" style="margin:4px 0 12px">'+trenBln(D[0].k)+' – '+trenBln(D[D.length-1].k)+'. Arahkan kursor ke grafik untuk angka persisnya.</p>'+tiles+(V==='t'?tabel:graf)+'</div>'}
+   '<p class="sub" style="margin:4px 0 12px">'+trenBln(D[0].k)+' – '+trenBln(D[D.length-1].k)+'. Arahkan kursor ke grafik untuk angka persisnya.</p>'+(V==='t'?tabel:graf)+'</div>'}
 function trenTip(ev){const h=ev.target&&ev.target.closest&&ev.target.closest('.thit');let t=document.getElementById('trenTip');
   if(!h){if(t&&t.style.opacity==='1'){t.style.opacity='0';document.querySelectorAll('.tren .tbar').forEach(b=>b.style.opacity='')}return}
   if(!t){t=document.createElement('div');t.id='trenTip';t.className='ttip';document.body.appendChild(t)}
@@ -2766,28 +2770,42 @@ function trenTip(ev){const h=ev.target&&ev.target.closest&&ev.target.closest('.t
   let x=ev.clientX+14,y=ev.clientY-t.offsetHeight-10;if(x+t.offsetWidth>window.innerWidth-8)x=ev.clientX-t.offsetWidth-14;if(y<8)y=ev.clientY+16;t.style.left=x+'px';t.style.top=y+'px'}
 document.addEventListener('mousemove',trenTip);
 function vRep(){
-  const key=S.periodKey;const D=repData(key);const T=D.T;const locked=isLocked(key);
-  const diff=D.prev&&D.prev.thp?Math.round((T.thp-D.prev.thp)/D.prev.thp*100):null;
-  const tbl=(head,rows)=>'<div class="tablewrap" style="max-height:none"><table><thead><tr>'+head.map((h,i)=>'<th'+(i?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i?' class="num"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  const names=a=>a.length?a.map(e=>esc(e.nama)).join(', '):'—';
-  return topbar('Laporan bulanan',true,'<button class="btn" data-act="repXlsx">Unduh Excel</button><button class="btn primary" data-act="repPrint">Cetak / simpan PDF</button>')+
-  '<div class="printonly"><h2 style="margin:0">'+esc((S.settings||{}).nama||'')+'</h2><div class="sub">Laporan bulanan '+esc(periodLabel(key))+' ('+esc(periodSub(key))+')</div></div>'+
+  const key=S.periodKey;const D=repData(key);const T=D.T,C=D.C;const locked=isLocked(key);
+  const diff=D.prev&&D.prev.thp?(T.thp-D.prev.thp)/D.prev.thp*100:null;const pm=MS[+shiftKey(key,-1).slice(5)-1];
+  const lem=T.lm+T.ltm+T.lj,pot=T.potSH+T.potAbsen+T.potTelat+T.kas+T.pot;
+  const parts=a=>a.filter(x=>x[1]).map(x=>x[0]+' '+rp(x[1])).join(' · ');
+  const absen=C.I+C.S+C.C+C.A,den=C.H+C.SH+C.I+C.S+C.A,hadir=den?(C.H+C.SH*.5)/den*100:null;
+  const row=(l,v,cls,sub)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+l+'</td><td class="num">'+v+'</td></tr>'+(sub?'<tr class="rsm"><td colspan="2">'+sub+'</td></tr>':'');
+  const rin='<table class="rin"><tbody>'+row('Gaji dibayar',rp(T.base))+
+   row('Lembur',rp(lem),lem?'':'rz',lem?parts([['Minggu',T.lm],['tgl merah',T.ltm],['per jam',T.lj]])+(T.jam?' ('+kpiFmt(T.jam,1)+' jam)':''):'')+
+   row('Reimburse',rp(T.reimb),T.reimb?'':'rz')+row('Bonus',rp(T.bonus),T.bonus?'':'rz')+
+   row('Potongan',pot?'−'+rp(pot):'0',pot?'':'rz',pot?parts([['Kasbon',T.kas],['setengah hari',T.potSH],['absen',T.potAbsen],['telat',T.potTelat],['lain',T.pot]]):'')+
+   row('Take home pay',rp(T.thp),'rtot')+'</tbody></table>';
+  const seg=[['Hadir',C.H,'--tmute'],['Izin',C.I,'--t1'],['Sakit',C.S,'--t2'],['Cuti',C.C,'--t3'],['Alpha',C.A,'--t4']];
+  const bar='<div class="hbar" role="img" aria-label="'+esc(seg.map(x=>x[0]+' '+x[1]).join(', '))+'">'+seg.filter(x=>x[1]>0).map(x=>'<span style="flex:'+x[1]+';background:var('+x[2]+')" title="'+x[0]+' '+rp(x[1])+' hari"></span>').join('')+'</div>';
+  const chips='<div class="hchips">'+seg.map((x,i)=>'<span'+(x[1]?'':' class="z"')+'><i style="background:var('+x[2]+')"></i>'+x[0]+' '+rp(x[1])+(i===0&&C.SH?' (+'+C.SH+' setengah hari)':'')+'</span>').join('')+
+   (C.LM||C.LTM?'<span class="z">Masuk lembur: '+[C.LM?C.LM+' hari Minggu':'',C.LTM?C.LTM+' hari tgl merah':''].filter(Boolean).join(' · ')+'</span>':'')+'</div>';
+  const nm=a=>a.map(e=>esc(e.nama)).join(', ');const none='<span class="z">Tidak ada</span>';
+  const mk=[D.masuk.length?'Masuk: '+nm(D.masuk):'',D.keluar.length?'Keluar: '+nm(D.keluar):''].filter(Boolean).join('<br>');
+  const att='<ul class="ratt">'+
+   '<li><b>Kasbon berjalan</b><span>'+(D.nKas?D.nKas+' karyawan · sisa Rp '+rp(D.sisaKas):none)+'</span></li>'+
+   '<li><b>Masuk / keluar</b><span>'+(mk||none)+'</span></li>'+
+   '<li><b>SP berlaku</b><span>'+(D.sp.length?D.sp.map(w=>esc(((S.emps[w.empId]||{}).nama||w.empId)+' ('+w.tingkat+', s/d '+fmtD(w.sampai)+')')).join(', '):none)+'</span></li>'+
+   '<li><b>Kontrak habis ≤ 60 hari</b><span>'+(D.kontrak.length?D.kontrak.map(e=>esc(e.nama+' ('+fmtD(e.kontrakSelesai)+')')).join(', '):none)+'</span></li></ul>';
+  const jabTbl='<div class="tablewrap" style="max-height:none"><table><thead><tr><th>Jabatan</th><th class="num">Orang</th><th class="num">THP (Rp)</th></tr></thead><tbody>'+D.jabList.map(([j,v])=>'<tr><td>'+esc(j)+'</td><td class="num">'+v.n+'</td><td class="num">'+rp(v.thp)+'</td></tr>').join('')+'</tbody></table></div>';
+  return topbar('Laporan bulanan',true,'<span class="pill '+(locked?'p-ok':'p-warn')+'" title="'+(locked?'Payroll periode ini sudah dikunci':'Payroll periode ini belum dikunci, angka masih bisa berubah')+'">'+(locked?'Final':'Draft')+'</span><button class="btn" data-act="repXlsx">Unduh Excel</button><button class="btn primary" data-act="repPrint">Cetak / simpan PDF</button>')+
+  '<div class="printonly"><h2 style="margin:0">'+esc((S.settings||{}).nama||'')+'</h2><div class="sub">Laporan bulanan '+esc(periodLabel(key))+' ('+esc(periodSub(key))+') · '+(locked?'final':'draft')+'</div></div>'+
   (locked?'':'<div class="lockbar" role="status"><div><b>Payroll '+esc(periodLabel(key))+' belum dikunci</b><span>Angka di bawah masih draft dan bisa berubah. Kunci payroll di halaman Payroll sebelum laporan dikirim.</span></div></div>')+
-  '<div class="kpis"><div class="kpi"><span class="k">Karyawan digaji</span><span class="v">'+D.emps.length+'</span><span class="s">'+Object.entries(D.st).map(([k,v])=>v+' '+k.toLowerCase()).join(' · ')+'</span></div>'+
-  '<div class="kpi"><span class="k">Total take home pay</span><span class="v">Rp '+rp(T.thp)+'</span><span class="s">'+(diff==null?'Bulan lalu belum ada data':(diff>=0?'Naik ':'Turun ')+Math.abs(diff)+'% dari bulan lalu (Rp '+rp(D.prev.thp)+')')+'</span></div>'+
-  '<div class="kpi"><span class="k">Total lembur</span><span class="v">Rp '+rp(T.lm+T.ltm+T.lj)+'</span><span class="s">'+T.jam+' jam lembur per jam</span></div>'+
-  '<div class="kpi"><span class="k">Kasbon berjalan</span><span class="v">Rp '+rp(D.sisaKas)+'</span><span class="s">'+D.nKas+' karyawan masih punya sisa</span></div></div>'+
-  '<div class="panel"><h2>Ringkasan gaji</h2>'+tbl(['Komponen','Jumlah (Rp)'],[['Gaji dibayar',rp(T.base)],['Lembur Minggu',rp(T.lm)],['Lembur tanggal merah',rp(T.ltm)],['Lembur per jam',rp(T.lj)],['Reimburse',rp(T.reimb)],['Bonus',rp(T.bonus)],['Potongan setengah hari',(T.potSH?'−'+rp(T.potSH):'0')],['Potongan absen',(T.potAbsen?'−'+rp(T.potAbsen):'0')],['Potongan telat',(T.potTelat?'−'+rp(T.potTelat):'0')],['Potongan kasbon',(T.kas?'−'+rp(T.kas):'0')],['Potongan lain',(T.pot?'−'+rp(T.pot):'0')],['<b>Take home pay</b>','<b>'+rp(T.thp)+'</b>']])+'</div>'+
-  '<div class="panel"><h2>Kehadiran</h2>'+tbl(['Kode','Total hari'],[['Hadir (H)',D.C.H],['Setengah hari (SH)',D.C.SH],['Cuti (C)',D.C.C],['Izin (I)',D.C.I],['Sakit (S)',D.C.S],['Alpha (A)',D.C.A],['Lembur Minggu (LM)',D.C.LM],['Lembur tgl merah (LTM)',D.C.LTM]])+'</div>'+
-  '<div class="panel"><h2>Per jabatan</h2>'+tbl(['Jabatan','Orang','THP (Rp)'],D.jabList.map(([j,v])=>[esc(j),v.n,rp(v.thp)]))+'</div>'+
-  '<div class="panel"><h2>Catatan SDM</h2><div class="list">'+
-   '<div class="li"><div class="t"><div class="name">Karyawan masuk periode ini</div><div class="sub">'+names(D.masuk)+'</div></div></div>'+
-   '<div class="li"><div class="t"><div class="name">Karyawan keluar periode ini</div><div class="sub">'+names(D.keluar)+'</div></div></div>'+
-   '<div class="li"><div class="t"><div class="name">Surat peringatan (berlaku / terbit periode ini)</div><div class="sub">'+(D.sp.length?D.sp.map(w=>esc(((S.emps[w.empId]||{}).nama||w.empId)+' ('+w.tingkat+', s/d '+fmtD(w.sampai)+')')).join(', '):'—')+'</div></div></div>'+
-   '<div class="li"><div class="t"><div class="name">Kontrak berakhir dalam 60 hari</div><div class="sub">'+(D.kontrak.length?D.kontrak.map(e=>esc(e.nama+' ('+fmtD(e.kontrakSelesai)+')')).join(', '):'—')+'</div></div></div>'+
-  '</div></div>'+
+  '<div class="kpis"><div class="kpi"><span class="k">Total gaji (take home pay)</span><span class="v">Rp '+trenJt(T.thp)+' jt</span><span class="s">'+(diff==null?'Bulan lalu belum ada data':(diff>=0?'naik ':'turun ')+kpiFmt(Math.abs(diff),1)+'% dari '+pm+' (Rp '+trenJt(D.prev.thp)+' jt)')+'</span></div>'+
+  '<div class="kpi"><span class="k">Lembur</span><span class="v">Rp '+trenJt(lem)+' jt</span><span class="s">'+[C.LM?C.LM+' hari Minggu':'',C.LTM?C.LTM+' hari tgl merah':'',T.jam?kpiFmt(T.jam,1)+' jam per jam':''].filter(Boolean).join(' · ')+'</span></div>'+
+  '<div class="kpi"><span class="k">Kehadiran</span><span class="v">'+(hadir==null?'—':kpiFmt(hadir,1)+'%')+'</span><span class="s">'+absen+' hari tidak masuk'+(absen?' ('+[['cuti',C.C],['sakit',C.S],['izin',C.I],['alpha',C.A]].filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+' '+x[1]).join(', ')+')':'')+'</span></div>'+
+  '<div class="kpi"><span class="k">Karyawan digaji</span><span class="v">'+D.emps.length+'</span><span class="s">'+Object.entries(D.st).map(([k,v])=>v+' '+esc(k.toLowerCase())).join(' · ')+'</span></div></div>'+
+  '<div class="rtop tren"><div class="panel"><h2>Rincian gaji</h2>'+rin+'</div>'+
+  '<div class="panel"><h2>Kehadiran</h2><p class="sub" style="margin:0">Total hari seluruh karyawan</p>'+bar+chips+'<h2 style="margin-top:16px">Perlu perhatian</h2>'+att+'</div></div>'+
+  '<details class="panel rjab noprint"><summary>Per jabatan · '+D.jabList.length+' jabatan</summary><div style="margin-top:10px">'+jabTbl+'</div></details>'+
+  '<div class="panel printonly"><h2>Per jabatan</h2>'+jabTbl+'</div>'+
   trenHtml(key)+
-  '<p class="note">Dibuat '+esc(fmtD(todayISO()))+' · '+(locked?'payroll final (sudah dikunci)':'payroll draft (belum dikunci)')+'.</p>';
+  '<p class="note">Dibuat '+esc(fmtD(todayISO()))+' · '+(locked?'payroll final (sudah dikunci)':'payroll draft (belum dikunci)')+'. Semua komponen, termasuk yang bernilai 0, ada di file Excel.</p>';
 }
 async function repXlsx(){
   if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
