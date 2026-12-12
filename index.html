@@ -647,6 +647,8 @@ function cutiStartMonth(){return (S.settings&&+S.settings.cutiMulaiBulan)||4}
 function cutiYearOf(d){const dt=typeof d==='string'?parse(d):d;return dt.getMonth()+1>=cutiStartMonth()?dt.getFullYear():dt.getFullYear()-1}
 function cutiRange(y){const m=cutiStartMonth();return {from:y+'-'+pad(m)+'-01',to:iso(new Date(y+1,m-1,0))}}
 function cutiLabel(y){const {from,to}=cutiRange(y);const f=parse(from),t=parse(to);return MONTHS[f.getMonth()]+' '+f.getFullYear()+' – '+MONTHS[t.getMonth()]+' '+t.getFullYear()}
+// label tahun cuti: '2027' bila mulai Januari, '2026/27' bila melewati pergantian tahun
+function cutiYrLbl(y){return cutiStartMonth()===1?String(y):y+'/'+String(y+1).slice(2)}
 function cutiAwalYear(){return (S.settings&&+S.settings.cutiAwalTahun)||2026}
 function kuotaFor(e,y){const o=(e.kuotaTahun||{})[y];if(o!=null&&o!=='')return +o;return y===cutiAwalYear()?(+e.kuotaCuti||0):((S.settings&&+S.settings.kuotaCutiDefault)||12)}
 function awalFor(e,y){return y===cutiAwalYear()?(+e.cutiTerpakaiAwal||0):0}
@@ -1701,7 +1703,7 @@ async function saveLoan(id){
 // ===== Cuti =====
 function vLeave(){
   const emps=empList();const cur=cutiYearOf(new Date());if(S.cutiYear==null)S.cutiYear=cur;const y=S.cutiYear;const awal=y===cutiAwalYear();
-  const nav='<div class="period"><button class="btn ghost icon" data-act="cyPrev" aria-label="Tahun cuti sebelumnya">‹</button><div class="lbl"><b>Tahun cuti '+y+'/'+String(y+1).slice(2)+'</b><small>'+cutiLabel(y)+'</small></div><button class="btn ghost icon" data-act="cyNext" aria-label="Tahun cuti berikutnya">›</button></div>';
+  const nav='<div class="period"><button class="btn ghost icon" data-act="cyPrev" aria-label="Tahun cuti sebelumnya">‹</button><div class="lbl"><b>Tahun cuti '+cutiYrLbl(y)+'</b><small>'+cutiLabel(y)+'</small></div><button class="btn ghost icon" data-act="cyNext" aria-label="Tahun cuti berikutnya">›</button></div>';
   const reset=cutiRange(cur+1).from;
   return topbar('Cuti',false,nav)+
   '<p class="note intro" style="margin:0">Saldo cuti diperbarui setiap 1 '+MONTHS[cutiStartMonth()-1]+'. Pembaruan berikutnya: <b>'+fmtD(reset)+'</b>. Sisa = kuota − cuti terpakai'+(awal?' sebelum sistem (sheet CUTI lama)':'')+' − hari berkode C di absensi dalam tahun cuti ini. Kuota bisa diubah langsung di tabel'+(awal?'':'; bawaan '+((S.settings&&+S.settings.kuotaCutiDefault)||12)+' hari dari Pengaturan')+'.</p>'+
@@ -1920,7 +1922,7 @@ async function logXlsx(){
 
 // ===== Cuti habis: kode C ditolak =====
 function cutiOk(empId,d,extra){const e=S.emps[empId];if(!e)return true;return cutiSisa(e,cutiYearOf(d))-(extra||0)>=1}
-function cutiTolak(empId,d){const y=cutiYearOf(d);toast('Cuti '+enm(empId)+' sudah habis untuk tahun cuti '+y+'/'+String(y+1).slice(2)+'. Pakai I (izin), atau tambah kuotanya di halaman Cuti.')}
+function cutiTolak(empId,d){const y=cutiYearOf(d);toast('Cuti '+enm(empId)+' sudah habis untuk tahun cuti '+cutiYrLbl(y)+'. Pakai I (izin), atau tambah kuotanya di halaman Cuti.')}
 
 // ===== Telat tanpa keterangan =====
 // Menit telat dicatat per hari (periods/{key}.telat). Potongan = jam telat × tarif; tiap hari dihitung per jam yang dimulai
@@ -2590,7 +2592,7 @@ function empForm(e){
    sec('ident',f('wa','No WhatsApp',e.wa,'tel',{hint:'Format 62…, tanpa + atau spasi'})+f('email','Email (untuk kirim slip)',e.email||'','email')+
     f('namaKtp','Nama sesuai KTP',e.namaKtp||'')+f('nik','NIK (16 digit)',e.nik||'','text',{attr:' inputmode="numeric" maxlength="20"'})+
     f('npwp','NPWP',e.npwp||'')+f('ktpUrl','Link foto KTP',e.ktpUrl||'','url')+f('alamat','Alamat sesuai KTP',e.alamat||'','text',{full:true}))+
-   sec('cuti',f('kuotaCuti','Kuota cuti '+cutiAwalYear()+'/'+String(cutiAwalYear()+1).slice(2),e.kuotaCuti,'number',{hint:'Tahun cuti '+cutiLabel(cutiAwalYear())+'. Tahun berikutnya pakai kuota default di Pengaturan, bisa diubah per orang di halaman Cuti'})+f('cutiTerpakaiAwal','Cuti terpakai sebelum sistem',e.cutiTerpakaiAwal,'number',{hint:'Dari sheet CUTI lama (Apr–Sep '+cutiAwalYear()+')'}))+
+   sec('cuti',f('kuotaCuti','Kuota cuti '+cutiYrLbl(cutiAwalYear()),e.kuotaCuti,'number',{hint:'Tahun cuti '+cutiLabel(cutiAwalYear())+'. Tahun berikutnya pakai kuota default di Pengaturan, bisa diubah per orang di halaman Cuti'})+f('cutiTerpakaiAwal','Cuti terpakai sebelum sistem',e.cutiTerpakaiAwal,'number',{hint:'Dari sheet CUTI lama (Apr–Sep '+cutiAwalYear()+')'}))+
   '<div class="row"><button class="btn primary" id="empSaveBtn" data-act="saveEmp" data-new="'+(isNew?1:0)+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button><span class="sub" id="fsum"></span></div>');
   empCheck();
 }
@@ -3530,7 +3532,7 @@ document.addEventListener('change',ev=>{
   if((t.dataset.ot||t.dataset.telat||t.dataset.reimb||t.dataset.bonus||t.dataset.pot)&&isLocked()){toast('Periode ini sudah dikunci.');render(true);return}
   if(t.dataset.ttd){if(t.files&&t.files[0])ttdLoad(t.files[0],t.dataset.ttd);return}
   if(t.dataset.ttdfile){if(t.files&&t.files[0]&&S.ttdEd)ttdFile(t.files[0]);return}
-  if(t.dataset.kuota){const id=t.dataset.kuota,y=S.cutiYear,v=Math.max(0,+t.value||0);const e=S.emps[id];if(!e)return;const pk=kuotaFor(e,y);const e0=clone(e);e.kuotaTahun=Object.assign({},e.kuotaTahun,{[y]:v});queuePatch('employees/'+id,{kuotaTahun:{[y]:v}});if(pk!==v){histDoc('Kuota cuti '+e.nama,'data','employees/'+id,e0,e,'emps',id)}if(pk!==v)logAct('data','Mengubah kuota cuti '+y+'/'+String(y+1).slice(2)+' · '+e.nama,{dari:pk+' hari',ke:v+' hari'});S.dirty=true;return}
+  if(t.dataset.kuota){const id=t.dataset.kuota,y=S.cutiYear,v=Math.max(0,+t.value||0);const e=S.emps[id];if(!e)return;const pk=kuotaFor(e,y);const e0=clone(e);e.kuotaTahun=Object.assign({},e.kuotaTahun,{[y]:v});queuePatch('employees/'+id,{kuotaTahun:{[y]:v}});if(pk!==v){histDoc('Kuota cuti '+e.nama,'data','employees/'+id,e0,e,'emps',id)}if(pk!==v)logAct('data','Mengubah kuota cuti '+cutiYrLbl(y)+' · '+e.nama,{dari:pk+' hari',ke:v+' hari'});S.dirty=true;return}
   if(t.dataset.mailpick){const sel=(S.mailSel=S.mailSel&&S.mailSel.key===S.periodKey?S.mailSel:{key:S.periodKey,ids:{}}).ids;sel[t.dataset.mailpick]=t.checked;mailPickCount();return}
   if(t.dataset.telatket){if(isLocked()){toast('Periode ini sudah dikunci.');render(true);return}const id=t.dataset.telatket,d=t.dataset.d,v=!!t.checked;const pv=!!(((P().telatKet||{})[id]||{})[d]);
     patchPeriod({telatKet:{[id]:{[d]:v}}});histPer('Keterangan telat '+enm(id)+', '+fmtD(d),'absen',S.periodKey,{telatKet:{[id]:{[d]:pv}}},{telatKet:{[id]:{[d]:v}}});
