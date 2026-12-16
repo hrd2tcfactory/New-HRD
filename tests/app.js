@@ -21,7 +21,7 @@ function fakeEl() {
   return p;
 }
 
-const EXPORTS = ['S', 'liveCalc', 'calc', 'proRange', 'workDays', 'periodRange', 'periodDates', 'keyFor', 'counts',
+const EXPORTS = ['S', 'cutiCairRows', 'cutiYearOf', 'cutiRange', 'liveCalc', 'calc', 'proRange', 'workDays', 'periodRange', 'periodDates', 'keyFor', 'counts',
   'kasbonFor', 'loanDeduction', 'otRate', 'shRateFor', 'mealDays', 'cutiSisa', 'cutiUsed', 'payEmp', 'slipCutiHtml', 'payChecks', 'shiftOf', 'jadwalMasuk', 'mesinTelatAll', 'absMin', 'telatHitung', 'iso', 'parse', 'mesinTxt', 'mesinJam', 'jamKerjaBaca', 'mesinSusun', 'periodEmps', 'mesinJamShift', 'shiftOf', 'nameToks', 'arsipLev1', 'normJab', 'kpiSkor', 'kpiScore', 'kpiBatasTxt'];
 
 function loadApp() {

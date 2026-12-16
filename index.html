@@ -1013,7 +1013,12 @@ async function bcaDownload(){
   const remark=$('#bca_remark').value.trim().slice(0,18),prefix=$('#bca_prefix').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),email=$('#bca_email').value.trim();
   if(!prefix){toast('Isi awalan Transaction ID.');return}
   lsSet('hrd.bcaEmail',email);lsSet('hrd.bcaRemark.'+S.periodKey,remark);
-  const {out}=bcaRows();const w=String(out.length).length<3?3:String(out.length).length;
+  const {out}=bcaRows();
+  if(await bcaWrite(out,prefix,remark,email,'Transfer BCA Gaji '+periodLabel(S.periodKey)+'.xlsx')){closeModal();toast('File transfer BCA diunduh: '+out.length+' penerima, Rp '+rp(out.reduce((a,x)=>a+x.amt,0))+'.')}
+}
+// Tulis file Multi Payroll (MAT) BCA: sheet Data, Legend, Sheet3. out = [{acc,name,amt}]. true bila tersimpan.
+async function bcaWrite(out,prefix,remark,email,filename){
+  const w=String(out.length).length<3?3:String(out.length).length;
   const head=['No','Transaction ID','Transfer Type ','Beneficiary ID','Credited Account','Receiver Name','Amount','NIP','Remark','Beneficiary email address','Receiver Swift Code','Receiver Cust Type','Receiver Cust Residence'];
   const aoa=[head].concat(out.map((x,i)=>[i+1,(prefix+String(i+1).padStart(w,'0')).slice(0,18),'BCA',null,x.acc,x.name,x.amt,null,remark||null,email||null,null,null,null]));
   const ws=XLSX.utils.aoa_to_sheet(aoa);
@@ -1023,8 +1028,8 @@ async function bcaDownload(){
   const lg=XLSX.utils.aoa_to_sheet([["Column", "Keterangan", "Length (max. karakter)", null, "Transfer Type", "Keterangan"], ["No", "Nomor baris", "-", null, "BCA", "Transfer sesama BCA"], ["Transaction ID", "ID Transaksi harus unik, tidak boleh ada yang sama dalam waktu 3 bulan", 18, null, "LLG", "Transfer Bank Lain dalam negeri dengan LLG"], ["Transfer Type", "Jenis layanan transfer", 3, null, "RTG", "Transfer Bank Lain dalam negeri dengan RTGS"], ["Beneficiary ID", "Khusus fitur Designated Account, wajib diisi", 70, null, null, null], ["Credited Acc.", "Nomor rekening tujuan transaksi", 34, null, null, null], ["Receiver Name", "Nama penerima tujuan transaksi", 70, null, "Receiver Cust. Type", "Keterangan"], ["Amount", "Nomimal transaksi dengan format 2 angka decimal", "13 + 2 decimal", null, 1, "Perorangan"], ["NIP", "Nomor Induk Karyawan/ Pegawai ", 18, null, 2, "Perusahaan"], ["Remark ", "Keterangan yang diinput nasabah dan muncul di mutasi", 18, null, 3, "Pemerintah"], ["Beneficiary Email", "Diisi dengan alamat email untuk pengiriman notifikasi transaksi berhasil\nGunakan karakter koma (,) untuk input email lebih dari 1", 300, null, null, null], ["Receiver Bank Cd", "SWIFT Code bank tujuan transaksi", 11, null, "Receiver Cust. Residen", "Keterangan"], ["Receiver Cust. Type", "Jenis tipe nasabah tujuan transaksi", 1, null, 1, "Residence / Penduduk"], ["Receiver Cust. Residen", "Jenis residen nasabah tujuan transaksi", 1, null, 2, "Non Residence / Bukan Penduduk"]]);lg['!cols']=[24.29,65.57,24.71,4,23.29,51,9.14].map(w=>({wch:w}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.utils.book_append_sheet(wb,lg,'Legend');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[]]),'Sheet3');
   const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
-  try{await S.dl.save({filename:'Transfer BCA Gaji '+periodLabel(S.periodKey)+'.xlsx',data:new Blob([buf])});closeModal();toast('File transfer BCA diunduh: '+out.length+' penerima, Rp '+rp(out.reduce((a,x)=>a+x.amt,0))+'.')}
-  catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}
+  try{await S.dl.save({filename,data:new Blob([buf])});return true}
+  catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').');return false}
 }
 async function exportPay(){
   if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
@@ -1703,11 +1708,56 @@ async function saveLoan(id){
 }
 
 // ===== Cuti =====
+// Uang sisa cuti: sisa hari × gaji per hari (gaji pokok ÷ pembagi, sama seperti di Payroll). Karyawan aktif dengan sisa > 0.
+function cutiCairRows(y){
+  const out=[],bad=[];
+  empList().forEach(e=>{const sisa=cutiSisa(e,y);if(!(sisa>0))return;const harian=(+e.gajiPokok||0)/((+e.pembagi)||24);const amt=Math.round(sisa*harian);
+    const rk=parseRek(e.rekening,e.nama);const x={e,sisa,harian,amt,acc:rk.acc,name:rk.name};
+    if(amt<=0)x.why='Gaji pokok belum diisi';else if(!rk.acc)x.why='Nomor rekening belum diisi';else if(rk.acc.length!==10)x.why='Nomor rekening '+rk.acc+' bukan 10 digit';
+    (x.why?bad:out).push(x)});
+  return {out,bad};
+}
+function cutiBcaDialog(){
+  const y=S.cutiYear!=null?S.cutiYear:cutiYearOf(new Date());const {out,bad}=cutiCairRows(y);const all=out.concat(bad);
+  const tot=out.reduce((a,x)=>a+x.amt,0),hari=all.reduce((a,x)=>a+x.sisa,0);
+  const email=lsGet('hrd.bcaEmail')||(S.backend&&S.backend.email)||'';
+  openModal('<h3>Uang sisa cuti '+esc(cutiYrLbl(y))+'</h3>'+
+    '<p class="note" style="margin:0">Sisa cuti × gaji per hari (gaji pokok ÷ pembagi). Angka per hari ini; cuti yang diambil setelah ini mengurangi sisa. File BCA mengikuti template Multi Payroll yang sama dengan gaji.</p>'+
+    '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Penerima</span><span class="v">'+out.length+'</span></div><div class="kpi"><span class="k">Sisa cuti</span><span class="v">'+rp(hari)+' hari</span></div><div class="kpi"><span class="k">Total transfer</span><span class="v">Rp '+rp(tot)+'</span></div></div>'+
+    (bad.length?'<div class="panel" style="padding:10px 12px"><b>'+bad.length+' karyawan tidak masuk file BCA</b><div class="list">'+bad.map(b=>'<div class="li"><div class="t"><div class="name">'+esc(b.e.nama)+' · '+b.sisa+' hari</div><div class="sub">'+esc(b.why)+'</div></div></div>').join('')+'</div></div>':'')+
+    '<div class="form"><label>Keterangan di mutasi (maks. 18 huruf)<input id="bca_remark" maxlength="18" value="'+esc(('SISA CUTI '+y).slice(0,18))+'"></label>'+
+    '<label>Awalan Transaction ID<input id="bca_prefix" maxlength="12" value="CUTI'+String(y).slice(2)+'"><span class="hint">Harus beda dari ID transfer gaji dalam 3 bulan terakhir.</span></label>'+
+    '<label class="full">Email notifikasi transfer berhasil<input id="bca_email" type="email" value="'+esc(email)+'"></label></div>'+
+    '<div class="row"><button class="btn primary" data-act="cutiBcaGo"'+(out.length?'':' disabled')+'>Unduh file BCA</button><button class="btn" data-act="cutiRekap">Unduh rekap (Excel)</button><button class="btn" data-act="closeModal">Batal</button></div>');
+}
+async function cutiBcaGo(){
+  if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
+  if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  const remark=$('#bca_remark').value.trim().slice(0,18),prefix=$('#bca_prefix').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),email=$('#bca_email').value.trim();
+  if(!prefix){toast('Isi awalan Transaction ID.');return}
+  lsSet('hrd.bcaEmail',email);
+  const y=S.cutiYear!=null?S.cutiYear:cutiYearOf(new Date());const {out}=cutiCairRows(y);
+  if(await bcaWrite(out,prefix,remark,email,'Transfer BCA Sisa Cuti '+cutiYrLbl(y).replace('/','-')+'.xlsx')){closeModal();toast('File BCA sisa cuti diunduh: '+out.length+' penerima, Rp '+rp(out.reduce((a,x)=>a+x.amt,0))+'.')}
+}
+async function cutiRekap(){
+  if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
+  if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  const y=S.cutiYear!=null?S.cutiYear:cutiYearOf(new Date());const st=S.settings||{};const {out,bad}=cutiCairRows(y);
+  const rows=out.concat(bad).sort((a,b)=>byRank(a.e,b.e));
+  const aoa=[[st.nama||''],['REKAP SISA CUTI '+cutiYrLbl(y)+' ('+cutiLabel(y)+')'],['Per '+fmtD(todayISO())],[],['No','ID','Nama','Jabatan','Kuota','Terpakai','Sisa (hari)','Gaji per hari','Nilai sisa cuti','Rekening','Catatan']];
+  rows.forEach((x,i)=>aoa.push([i+1,x.e.id,x.e.nama,x.e.jabatan||'',kuotaFor(x.e,y),awalFor(x.e,y)+cutiUsed(x.e,y),x.sisa,Math.round(x.harian),x.amt,x.acc||'',x.why||'']));
+  aoa.push(['','','TOTAL','','','',rows.reduce((a,x)=>a+x.sisa,0),'',rows.reduce((a,x)=>a+x.amt,0),'','']);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[5,8,28,20,7,9,10,13,15,14,30].map(w=>({wch:w}));
+  for(let r=5;r<aoa.length;r++)[7,8].forEach(c=>{const ce=ws[XLSX.utils.encode_cell({r,c})];if(ce&&ce.t==='n')ce.z='#,##0'});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'SISA CUTI');
+  try{await S.dl.save({filename:'Rekap Sisa Cuti '+cutiYrLbl(y).replace('/','-')+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('Rekap sisa cuti diunduh.')}
+  catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}
+}
 function vLeave(){
   const emps=empList();const cur=cutiYearOf(new Date());if(S.cutiYear==null)S.cutiYear=cur;const y=S.cutiYear;const awal=y===cutiAwalYear();
   const nav='<div class="period"><button class="btn ghost icon" data-act="cyPrev" aria-label="Tahun cuti sebelumnya">‹</button><div class="lbl"><b>Tahun cuti '+cutiYrLbl(y)+'</b><small>'+cutiLabel(y)+'</small></div><button class="btn ghost icon" data-act="cyNext" aria-label="Tahun cuti berikutnya">›</button></div>';
   const reset=cutiRange(cur+1).from;
-  return topbar('Cuti',false,nav)+
+  return topbar('Cuti',false,'<button class="btn" data-act="cutiBca">File transfer BCA</button>'+nav)+
   '<p class="note intro" style="margin:0">Saldo cuti diperbarui setiap awal periode absen '+MONTHS[cutiStartMonth()-1]+' (tanggal '+cutoff()+'). Pembaruan berikutnya: <b>'+fmtD(reset)+'</b>. Sisa = kuota − cuti terpakai'+(awal?' sebelum sistem (sheet CUTI lama)':'')+' − hari berkode C di absensi dalam tahun cuti ini. Kuota bisa diubah langsung di tabel'+(awal?'':'; bawaan '+((S.settings&&+S.settings.kuotaCutiDefault)||12)+' hari dari Pengaturan')+'.</p>'+
   '<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th class="num">Kuota</th>'+(awal?'<th class="num">Terpakai (sebelum sistem)</th>':'')+'<th class="num">Terpakai (absensi)</th><th class="num">Sisa</th></tr></thead><tbody>'+
   emps.map(e=>{const k=kuotaFor(e,y);const u=cutiUsed(e,y);const sisa=k-awalFor(e,y)-u;return '<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></td><td class="num"><input class="cellin" style="width:56px" type="number" min="0" step="1" data-kuota="'+esc(e.id)+'" value="'+k+'" aria-label="Kuota cuti '+esc(e.nama)+'"></td>'+(awal?'<td class="num">'+awalFor(e,y)+'</td>':'')+'<td class="num">'+u+'</td><td class="num"><span class="pill '+(sisa<=0?'p-bad':sisa<=2?'p-warn':'p-ok')+'">'+sisa+' hari</span></td></tr>'}).join('')+
@@ -3354,6 +3404,9 @@ document.addEventListener('click',async ev=>{
   if(a==='exportPay')return exportPay();
   if(a==='bcaFile')return bcaDialog();
   if(a==='bcaGo')return bcaDownload();
+  if(a==='cutiBca')return cutiBcaDialog();
+  if(a==='cutiBcaGo')return cutiBcaGo();
+  if(a==='cutiRekap')return cutiRekap();
   if(a==='mailAllRevGo'){closeModal();return mailSlips(payEmps().map(e=>e.id).filter(id=>(S.emps[id]||{}).email),true)}
   if(a==='mailAllRev')return mailAll(true);
   if(a==='mailAllGo'){closeModal();return mailSlips(payEmps().map(e=>e.id).filter(id=>(S.emps[id]||{}).email))}

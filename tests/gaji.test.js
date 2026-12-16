@@ -234,3 +234,20 @@ test('telat: tidak dipotong untuk jabatan Programmer dan karyawan yang ditandai'
   S.emps.K1.jabatan = 'PROGRAMMER';
   assert.equal(app.liveCalc(S.emps.K1, OKT).potTelat, 20000, 'daftar jabatan dikosongkan: Programmer ikut dipotong');
 });
+
+test('uang sisa cuti: sisa × gaji per hari, hanya yang rekeningnya benar masuk file BCA', () => {
+  setup({ emps: [emp({ gajiPokok: 4800000, kuotaCuti: 12, cutiTerpakaiAwal: 2, rekening: '1234567890' }),
+    emp({ id: 'K2', nama: 'B', gajiPokok: 2400000, kuotaCuti: 12, rekening: '' }),
+    emp({ id: 'K3', nama: 'C', gajiPokok: 3000000, kuotaCuti: 3, cutiTerpakaiAwal: 3, rekening: '1111111111' })],
+  periods: { [OKT]: per({ absensi: { K1: { '2026-10-01': 'C' } } }) }, settings: { cutiAwalTahun: 2026, cutiMulaiBulan: 4 } });
+  const { out, bad } = app.cutiCairRows(2026);
+  assert.deepEqual(JSON.parse(JSON.stringify(out.map((x) => [x.e.id, x.sisa, x.amt, x.acc]))), [['K1', 9, 1800000, '1234567890']]);
+  assert.deepEqual(JSON.parse(JSON.stringify(bad.map((x) => [x.e.id, x.sisa, x.amt]))), [['K2', 12, 1200000]], 'sisa 0 tidak dicantumkan');
+});
+
+test('tahun cuti mulai Januari ikut periode absen (21 Des – 20 Des)', () => {
+  setup({ emps: [], settings: { cutiMulaiBulan: 1 } });
+  assert.deepEqual({ ...app.cutiRange(2027) }, { from: '2026-12-21', to: '2027-12-20' });
+  assert.equal(app.cutiYearOf('2026-12-20'), 2026);
+  assert.equal(app.cutiYearOf('2026-12-21'), 2027);
+});
