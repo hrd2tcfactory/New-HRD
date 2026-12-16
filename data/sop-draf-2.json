@@ -1,0 +1,193 @@
+{
+ "sop": {
+  "sop-sop-prd-cut-001": {
+   "nomor": "SOP/PRD/CUT/001",
+   "judul": "SOP Operator Cutting",
+   "divisi": "Cutting",
+   "dept": "Produksi",
+   "untuk": "Operator Cutting",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Draf",
+   "berlaku": "",
+   "tujuanJ": "Tujuan",
+   "tujuan": "Menetapkan prosedur kerja operator cutting agar pemotongan material (bahan baku batang/plat) menghasilkan ukuran yang tepat sesuai drawing, minim sisa terbuang, dan aman, sehingga proses machining berikutnya berjalan lancar.",
+   "bagian": [
+    {
+     "j": "Ruang lingkup",
+     "isi": "SOP ini berlaku untuk seluruh kegiatan pemotongan material mulai dari penerimaan instruksi dan pengambilan bahan, pengukuran, proses cutting, pemeriksaan hasil, hingga penyerahan ke proses machining dan pelaporan."
+    },
+    {
+     "j": "Tanggung jawab",
+     "isi": "- Operator Cutting: Melaksanakan pemotongan material sesuai SOP dan bertanggung jawab atas ukuran dan jumlah hasil potong\n- Supervisor Produksi: Memberikan instruksi kebutuhan potong, mengawasi pelaksanaan SOP, dan menyetujui penggunaan sisa material\n- Gudang: Menyiapkan bahan baku sesuai permintaan dan mencatat pengeluaran bahan\n- QC: Memeriksa ukuran hasil potong secara berkala"
+    },
+    {
+     "j": "Prosedur kerja",
+     "isi": "4.1 Persiapan Sebelum Cutting\n- Datang tepat waktu sesuai jadwal shift\n- Menggunakan APD:\n-- Kacamata pelindung\n-- Sarung tangan kerja\n-- Sepatu safety\n-- Penutup telinga apabila mesin bising\n- Menerima instruksi kebutuhan potong dari Supervisor: jenis material, ukuran, dan jumlah\n- Melakukan pengecekan mesin potong:\n-- Mata potong / blade tajam dan tidak retak\n-- Pelindung (cover) mesin terpasang\n-- Cairan pendingin (coolant) tersedia\n-- Tombol emergency stop berfungsi\n- Mengambil bahan dari gudang sesuai instruksi dan mencatat jumlah yang diambil\n- Waktu persiapan: maksimal 10 (sepuluh) menit\n4.2 Pengukuran dan Penandaan\n- Mengukur material sesuai drawing menggunakan alat ukur yang sesuai (meteran, jangka sorong)\n- Menambahkan kelebihan ukuran (allowance) untuk proses machining sesuai ketentuan drawing atau instruksi Supervisor\n- Menandai titik potong dengan jelas\n- Mendahulukan pemakaian sisa material (potongan sisa) yang masih bisa digunakan agar bahan tidak terbuang\n4.3 Proses Cutting\n- Memastikan material terjepit kuat dan posisi stabil sebelum dipotong\n- Waktu pemasangan material: maksimal 2 (dua) menit\n- Menjalankan mesin sesuai instruksi kerja dan kecepatan potong yang sesuai jenis material\n- Dilarang menahan material dengan tangan di dekat mata potong saat mesin berjalan\n- Tidak diperbolehkan meninggalkan mesin dalam kondisi berjalan\n- Menghaluskan sisi potong yang tajam (deburring) apabila diperlukan\n4.4 Pengendalian Kualitas (Basic by Operator)\n- Memeriksa ukuran potong pertama sebelum melanjutkan pemotongan berikutnya\n- Toleransi penyimpangan ukuran: maksimal ± 3 mm (kecuali drawing menentukan lain)\n- Memeriksa ulang ukuran secara acak setiap 10 (sepuluh) potong\n- Memisahkan hasil potong yang tidak sesuai, memberi tanda NG, dan melaporkan kepada Supervisor\n- Menyusun hasil potong per ukuran dan memberi label jenis material, ukuran, dan jumlah\n4.5 Setelah Pekerjaan\n- Mematikan mesin sesuai prosedur\n- Membersihkan geram (chip) dan sisa coolant dari mesin dan lantai\n- Mengembalikan sisa material yang masih bisa dipakai ke rak sisa material dengan label ukuran\n- Menghitung hasil potong:\n-- Jumlah potong OK\n-- Jumlah potong NG\n-- Sisa material\n- Menyerahkan hasil potong ke operator machining beserta catatan jumlah dan mengisi laporan harian"
+    },
+    {
+     "j": "Keselamatan kerja (K3)",
+     "isi": "- Wajib menggunakan APD setiap saat\n- Dilarang menyentuh atau mendekatkan tangan ke mata potong saat mesin berjalan\n- Dilarang membuka pelindung mesin saat mesin menyala\n- Mengganti blade hanya dalam kondisi mesin mati dan sesuai instruksi Supervisor\n- Menjaga lantai tetap kering dan bebas geram agar tidak licin\n- Segera tekan emergency stop dan laporkan jika terjadi gangguan atau kecelakaan"
+    },
+    {
+     "j": "Dokumen terkait",
+     "isi": "- Drawing kerja\n- Instruksi kebutuhan potong\n- Form checklist mesin harian\n- Laporan produksi harian"
+    },
+    {
+     "j": "Indikator kinerja (KPI)",
+     "isi": "- Target output: ≥ 95% dari kebutuhan potong harian\n- Hasil potong sesuai toleransi: ≥ 99%\n- Material terbuang akibat salah potong: ≤ 1%\n- Laporan harian tepat waktu: 100%\n- Kepatuhan SOP: 100%\n- Kehadiran: ≥ 98%"
+    },
+    {
+     "j": "Sanksi",
+     "isi": "Setiap pelanggaran terhadap SOP ini akan dikenakan sanksi sesuai dengan peraturan perusahaan yang berlaku."
+    }
+   ],
+   "penutup": "",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan Anjani",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Disusun baru (Desember 2026)"
+  },
+  "sop-sop-prd-qc-001": {
+   "nomor": "SOP/PRD/QC/001",
+   "judul": "SOP Quality Control (QC)",
+   "divisi": "QC",
+   "dept": "Produksi",
+   "untuk": "Quality Control",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Draf",
+   "berlaku": "",
+   "tujuanJ": "Tujuan",
+   "tujuan": "Menetapkan prosedur pemeriksaan kualitas agar setiap produk yang dikirim ke pelanggan sesuai drawing dan standar perusahaan, serta produk cacat (NG) terdeteksi sedini mungkin.",
+   "bagian": [
+    {
+     "j": "Ruang lingkup",
+     "isi": "SOP ini berlaku untuk pemeriksaan kualitas bahan baku yang masuk, pemeriksaan produk pertama (first piece), pemeriksaan selama proses produksi, pemeriksaan akhir sebelum packing, penanganan produk NG, perawatan alat ukur, dan pelaporan."
+    },
+    {
+     "j": "Tanggung jawab",
+     "isi": "- QC: Melaksanakan pemeriksaan kualitas sesuai SOP, memutuskan produk OK atau NG, dan membuat laporan QC\n- Supervisor Produksi: Menindaklanjuti temuan NG di proses dan memastikan perbaikan dilakukan\n- Operator: Melakukan pengecekan dasar dan melaporkan produk yang dicurigai NG\n- Manager Produksi: Memutuskan tindakan atas produk NG (perbaikan, pakai bersyarat, atau dibuang)"
+    },
+    {
+     "j": "Prosedur kerja",
+     "isi": "4.1 Persiapan\n- Datang tepat waktu sesuai jadwal shift\n- Menyiapkan dan memeriksa alat ukur:\n-- Jangka sorong, mikrometer, dial indicator, dan alat ukur lain bersih dan berfungsi\n-- Posisi nol (zero) alat ukur sudah benar\n- Menyiapkan drawing dan standar pemeriksaan produk yang akan diperiksa\n- Menggunakan APD sesuai area kerja\n4.2 Pemeriksaan Bahan Baku Masuk\n- Memeriksa jenis, ukuran, dan kondisi bahan baku yang diterima gudang\n- Mencocokkan jumlah dan spesifikasi dengan surat jalan atau pesanan\n- Bahan yang tidak sesuai dipisahkan, diberi tanda, dan dilaporkan kepada Manager Produksi pada hari yang sama\n4.3 Pemeriksaan Produk Pertama (First Piece)\n- Memeriksa produk pertama setiap awal produksi, pergantian program, atau pergantian tools\n- Mengukur seluruh dimensi penting sesuai drawing\n- Produksi massal hanya boleh dilanjutkan setelah produk pertama dinyatakan OK\n- Mencatat hasil pemeriksaan di form QC\n4.4 Pemeriksaan Selama Proses (Patrol)\n- Memeriksa sampel produk dari setiap mesin secara berkala, minimal setiap 2 (dua) jam\n- Memeriksa dimensi, kehalusan permukaan, dan kerapian hasil\n- Apabila ditemukan NG, menghentikan sementara proses di mesin terkait dan melaporkan kepada Supervisor\n- Memeriksa ulang produk yang dibuat sejak pemeriksaan OK terakhir\n4.5 Pemeriksaan Akhir\n- Memeriksa produk sebelum diserahkan ke Assembly & Packing\n- Memastikan:\n-- Dimensi sesuai drawing\n-- Tidak ada cacat visual (baret, penyok, gompal, karat)\n-- Hasil laser marking jelas dan benar\n-- Jumlah sesuai catatan produksi\n- Hanya produk berstatus OK yang boleh diteruskan ke packing\n4.6 Penanganan Produk NG\n- Memberi label NG dan menempatkan produk di area NG yang telah ditentukan\n- Dilarang mencampur produk NG dengan produk OK\n- Mencatat jenis cacat, jumlah, mesin, dan operator terkait\n- Melaporkan kepada Manager Produksi untuk keputusan tindak lanjut\n- Membuat rekap NG mingguan beserta penyebab utama untuk perbaikan\n4.7 Perawatan Alat Ukur dan Pelaporan\n- Membersihkan dan menyimpan alat ukur di tempatnya setelah dipakai\n- Memeriksa ketelitian alat ukur secara berkala dan melaporkan alat yang rusak\n- Mengisi laporan QC harian: jumlah diperiksa, OK, NG, dan jenis cacat"
+    },
+    {
+     "j": "Keselamatan kerja (K3)",
+     "isi": "- Menggunakan APD sesuai area produksi\n- Dilarang mengambil sampel dari mesin yang sedang berjalan\n- Berhati-hati terhadap sisi produk yang tajam\n- Segera laporkan jika terjadi kecelakaan"
+    },
+    {
+     "j": "Dokumen terkait",
+     "isi": "- Drawing produk\n- Form QC (first piece, patrol, pemeriksaan akhir)\n- Rekap NG mingguan\n- Laporan QC harian"
+    },
+    {
+     "j": "Indikator kinerja (KPI)",
+     "isi": "- Produk NG yang lolos ke pelanggan: 0 kejadian\n- Pemeriksaan first piece dilakukan: 100%\n- Pemeriksaan patrol sesuai jadwal: ≥ 95%\n- Laporan QC harian tepat waktu: 100%\n- Rekap NG mingguan tepat waktu: 100%\n- Kehadiran: ≥ 98%"
+    },
+    {
+     "j": "Sanksi",
+     "isi": "Setiap pelanggaran terhadap SOP ini akan dikenakan sanksi sesuai dengan peraturan perusahaan yang berlaku."
+    }
+   ],
+   "penutup": "",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan Anjani",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Disusun baru (Desember 2026)"
+  },
+  "sop-sop-adm-fin-001": {
+   "nomor": "SOP/ADM/FIN/001",
+   "judul": "SOP Admin & Finance",
+   "divisi": "Admin & Finance",
+   "dept": "Administrasi & Keuangan",
+   "untuk": "Admin & Finance",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Draf",
+   "berlaku": "",
+   "tujuanJ": "Tujuan",
+   "tujuan": "Menetapkan prosedur administrasi dan keuangan agar setiap pemasukan dan pengeluaran tercatat lengkap, dibayar tepat waktu dengan persetujuan yang benar, serta dapat dipertanggungjawabkan.",
+   "bagian": [
+    {
+     "j": "Ruang lingkup",
+     "isi": "SOP ini mencakup pencatatan kas dan bank, pengajuan dan pembayaran pengeluaran, penagihan, kas kecil, pembayaran gaji bersama HRD, pengarsipan dokumen, dan laporan keuangan bulanan."
+    },
+    {
+     "j": "Tanggung jawab",
+     "isi": "- Admin & Finance: Mencatat seluruh transaksi, memproses pembayaran dan penagihan, serta menyusun laporan keuangan\n- General Manager: Memeriksa pengajuan pengeluaran dan laporan keuangan\n- Owner: Menyetujui pengeluaran sesuai batas kewenangan dan laporan keuangan bulanan\n- HRD: Menyerahkan data payroll final dan file transfer gaji"
+    },
+    {
+     "j": "Prosedur kerja",
+     "isi": "4.1 Pencatatan Kas dan Bank\n- Mencatat setiap pemasukan dan pengeluaran pada hari yang sama: tanggal, keterangan, jumlah, dan bukti\n- Mencocokkan catatan dengan mutasi rekening bank minimal 1 (satu) kali per minggu\n- Selisih yang ditemukan wajib ditelusuri dan dilaporkan kepada General Manager\n4.2 Pengajuan dan Pembayaran Pengeluaran\n- Setiap pengeluaran diajukan dengan form pengajuan dan bukti pendukung (nota, invoice, atau penawaran)\n- Pembayaran hanya dilakukan setelah disetujui sesuai batas kewenangan yang ditetapkan Owner\n- Pembayaran kepada supplier dilakukan sesuai jatuh tempo\n- Bukti transfer atau kuitansi disimpan bersama dokumen pengajuan\n4.3 Penagihan\n- Membuat invoice untuk setiap penjualan sesuai data pesanan\n- Memantau piutang yang belum dibayar dan melakukan penagihan sebelum dan saat jatuh tempo\n- Melaporkan piutang yang terlambat lebih dari 30 hari kepada General Manager\n4.4 Kas Kecil\n- Kas kecil digunakan untuk pengeluaran operasional kecil sesuai batas yang ditetapkan\n- Setiap pemakaian dicatat dan disertai nota\n- Pengisian ulang kas kecil dilakukan setelah laporan pemakaian diperiksa\n- Penghitungan fisik kas kecil dilakukan minimal 1 (satu) kali per minggu\n4.5 Pembayaran Gaji\n- Menerima data payroll yang sudah dikunci dan file transfer BCA dari HRD\n- Mencocokkan total transfer dengan total take home pay di laporan payroll\n- Melakukan transfer setelah disetujui Owner, paling lambat pada tanggal pembayaran gaji\n- Menyerahkan bukti transfer kepada HRD\n4.6 Pengarsipan dan Laporan\n- Mengarsipkan seluruh dokumen keuangan per bulan secara rapi (fisik dan/atau digital)\n- Menyusun laporan keuangan bulanan: pemasukan, pengeluaran, saldo kas dan bank, utang, dan piutang\n- Menyerahkan laporan bulanan kepada General Manager dan Owner paling lambat tanggal 10 bulan berikutnya"
+    },
+    {
+     "j": "Keselamatan kerja (K3)",
+     "isi": "- Menjaga kerahasiaan data keuangan perusahaan dan data gaji karyawan\n- Tidak membagikan akses internet banking, PIN, atau token kepada pihak yang tidak berwenang\n- Menyimpan uang tunai dan dokumen penting di tempat yang terkunci"
+    },
+    {
+     "j": "Dokumen terkait",
+     "isi": "- Buku kas dan rekening koran\n- Form pengajuan pengeluaran\n- Invoice dan daftar piutang\n- Laporan kas kecil\n- Laporan keuangan bulanan"
+    },
+    {
+     "j": "Indikator kinerja (KPI)",
+     "isi": "- Transaksi tercatat pada hari yang sama: 100%\n- Pembayaran supplier tepat jatuh tempo: ≥ 95%\n- Gaji ditransfer tepat waktu: 100%\n- Selisih kas kecil: 0\n- Laporan keuangan bulanan tepat waktu: 100%\n- Kepatuhan SOP: 100%"
+    },
+    {
+     "j": "Sanksi",
+     "isi": "Setiap pelanggaran terhadap SOP ini akan dikenakan sanksi sesuai dengan peraturan perusahaan yang berlaku."
+    }
+   ],
+   "penutup": "",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan Anjani",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Disusun baru (Desember 2026)"
+  }
+ }
+}

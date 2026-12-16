@@ -3623,7 +3623,14 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-16-sop-tambahan',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-16-sop-draf-2',run:async db=>{
+  // Draf SOP Cutting, QC, dan Admin & Finance (disusun baru) dimasukkan sekali sebagai Draf. SOP dengan ID yang sama tidak ditimpa.
+  let n=0;while(!S.ready.sop&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.sop)throw new Error('data SOP belum termuat');
+  const r=await fetch('data/sop-draf-2.json',{cache:'no-store'});if(!r.ok)throw new Error('file draf SOP tidak ditemukan');const src=(await r.json()).sop||{};const out=[];
+  for(const id in src){if(S.sop[id])continue;const d=Object.assign({},src[id],{diubah:new Date().toISOString()});await db.doc('sop/'+id).set(d);S.sop[id]=d;out.push(d.nomor)}
+  if(out.length){logAct('data','Memasukkan draf SOP',{ket:out.length+' SOP: '+out.join(', ')});render()}
+  return out.length?[out.length+' draf SOP ditambahkan']:[]}},
+{id:'2026-12-16-sop-tambahan',run:async db=>{
   // SOP Gudang & Packing dan SOP HRD (dokumen yang sudah berlaku) serta SOP Laser Marking (disusun baru, masih Draf) dimasukkan sekali.
   // SOP dengan ID yang sama tidak ditimpa.
   let n=0;while(!S.ready.sop&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.sop)throw new Error('data SOP belum termuat');
