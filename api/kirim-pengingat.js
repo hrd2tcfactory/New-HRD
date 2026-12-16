@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: 'Server belum diatur (GMAIL_USER, GMAIL_APP_PASSWORD, ALLOWED_EMAILS).' });
   if (!(await verifyHrd(req))) return res.status(401).json({ error: 'Tidak berwenang. Masuk ulang sebagai HRD.' });
 
-  const { to, perusahaan, tanggal, sections, url } = req.body || {};
+  const { to, perusahaan, tanggal, sections, url, subjek } = req.body || {};
   if (!Array.isArray(to) || !to.length || to.length > 10 || !to.every((x) => typeof x === 'string' && EMAIL_RE.test(x)))
     return res.status(400).json({ error: 'Daftar penerima tidak valid (1–10 alamat email).' });
   if (!Array.isArray(sections) || !sections.length || sections.length > 12)
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     secs.map((s) => '<p style="margin:14px 0 4px"><b>' + esc(s.judul) + '</b></p><ul style="margin:0;padding-left:20px">' + s.items.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>').join('') +
     (link ? '<p style="margin-top:18px"><a href="' + esc(link) + '">Buka aplikasi HRD</a></p>' : '') +
     '<p style="color:#666;font-size:12px">Email otomatis dari aplikasi HRD ' + esc(firma) + '. Atur di Pengaturan → Pengingat email.</p>';
-  const mail = { from: '"' + firma + '" <' + process.env.GMAIL_USER + '>', to: to.join(', '), subject: 'Pengingat HRD: ' + n + ' hal perlu perhatian', html };
+  const mail = { from: '"' + firma + '" <' + process.env.GMAIL_USER + '>', to: to.join(', '), subject: typeof subjek === 'string' && subjek.trim() ? subjek.replace(/[\r\n]/g, ' ').slice(0, 120) : 'Pengingat HRD: ' + n + ' hal perlu perhatian', html };
   if (process.env.MAIL_REPLY_TO) mail.replyTo = process.env.MAIL_REPLY_TO;
 
   try {

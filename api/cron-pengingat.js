@@ -30,29 +30,57 @@ module.exports = async (req, res) => {
     const stamp = { 'pengingat.serverCek': new Date().toISOString() };
     let sent = false, alasan = '';
 
+    const firma = String(settings.nama || 'HRD').replace(/["\r\n]/g, '');
+    let transport = null;
+    const kirim = async (subject, secs) => {
+      const mail = { from: '"' + firma + '" <' + process.env.GMAIL_USER + '>', to: c.to.join(', '), subject,
+        html: core.buildHtml(secs, { perusahaan: settings.nama, tanggal: core.tanggalPanjang(t), url: process.env.APP_URL }) };
+      if (process.env.MAIL_REPLY_TO) mail.replyTo = process.env.MAIL_REPLY_TO;
+      transport = transport || nodemailer.createTransport({ service: 'gmail', auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+      await transport.sendMail(mail);
+    };
+    const log = async (judul, ket) => {
+      const at = new Date().toISOString(); const id = at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6);
+      await fs.doc('riwayat/' + id).set({ at, oleh: 'server (otomatis)', jenis: 'akses', judul, ket });
+    };
+    let catatanTerkirim = 0;
+
     if (!c.to.length) alasan = 'belum ada penerima';
-    else if (c.last >= core.remSlot(c, t)) alasan = 'sudah terkirim untuk jadwal ini';
     else {
-      const cut = +settings.cutoff || 21; const ck = core.keyFor(t, cut); const pk = core.shiftKey(ck, -1);
-      const [emps, warns, interns, pCur, pPrev] = await Promise.all([
-        fs.collection('employees').get().then(toMap), fs.collection('warnings').get().then(toMap), fs.collection('interns').get().then(toMap),
-        fs.doc('periods/' + ck).get(), fs.doc('periods/' + pk).get()]);
-      const periods = {}; if (pCur.exists) periods[ck] = pCur.data(); if (pPrev.exists) periods[pk] = pPrev.data();
-      const secs = core.computeSections({ settings, emps, warns, interns, periods }, c, t);
-      if (!secs.length) alasan = 'tidak ada yang perlu diingatkan';
+      const notes = c.on.catatan ? await fs.collection('notes').get().then(toMap) : {};
+      const due = c.on.catatan ? core.dueNotes(notes, t) : [];
+      let summaryHasNotes = false;
+      if (c.last >= core.remSlot(c, t)) alasan = 'sudah terkirim untuk jadwal ini';
       else {
-        const n = secs.reduce((a, s) => a + s.items.length, 0); const firma = String(settings.nama || 'HRD').replace(/["\r\n]/g, '');
-        const mail = { from: '"' + firma + '" <' + process.env.GMAIL_USER + '>', to: c.to.join(', '), subject: 'Pengingat HRD: ' + n + ' hal perlu perhatian',
-          html: core.buildHtml(secs, { perusahaan: settings.nama, tanggal: core.tanggalPanjang(t), url: process.env.APP_URL }) };
-        if (process.env.MAIL_REPLY_TO) mail.replyTo = process.env.MAIL_REPLY_TO;
-        await nodemailer.createTransport({ service: 'gmail', auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } }).sendMail(mail);
-        stamp['pengingat.last'] = t; sent = true;
-        const at = new Date().toISOString(); const id = at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6);
-        await fs.doc('riwayat/' + id).set({ at, oleh: 'server (otomatis)', jenis: 'akses', judul: 'Mengirim email pengingat (otomatis)', ket: 'Ke ' + c.to.join(', ') });
+        const cut = +settings.cutoff || 21; const ck = core.keyFor(t, cut); const pk = core.shiftKey(ck, -1);
+        const [emps, warns, interns, pCur, pPrev] = await Promise.all([
+          fs.collection('employees').get().then(toMap), fs.collection('warnings').get().then(toMap), fs.collection('interns').get().then(toMap),
+          fs.doc('periods/' + ck).get(), fs.doc('periods/' + pk).get()]);
+        const periods = {}; if (pCur.exists) periods[ck] = pCur.data(); if (pPrev.exists) periods[pk] = pPrev.data();
+        const secs = core.computeSections({ settings, emps, warns, interns, periods, notes }, c, t);
+        if (!secs.length) alasan = 'tidak ada yang perlu diingatkan';
+        else {
+          const n = secs.reduce((a, s) => a + s.items.length, 0);
+          await kirim('Pengingat HRD: ' + n + ' hal perlu perhatian', secs);
+          stamp['pengingat.last'] = t; sent = true; summaryHasNotes = true;
+          await log('Mengirim email pengingat (otomatis)', 'Ke ' + c.to.join(', '));
+        }
+      }
+      // Catatan yang tanggal pengingatnya tiba hari ini selalu diemailkan, juga di luar hari kirim ringkasan.
+      if (due.length) {
+        if (!summaryHasNotes) {
+          const emps = await fs.collection('employees').get().then(toMap);
+          const items = due.map(([, n]) => core.noteLine(n, emps, t));
+          await kirim(due.length === 1 ? 'Pengingat catatan: ' + String(due[0][1].judul).slice(0, 80) : 'Pengingat catatan: ' + due.length + ' hal perlu ditindaklanjuti',
+            [{ judul: 'Catatan perlu ditindaklanjuti', items }]);
+          await log('Mengirim email pengingat catatan (otomatis)', due.length + ' catatan · ke ' + c.to.join(', '));
+        }
+        await Promise.all(due.map(([id, n]) => fs.doc('notes/' + id).update({ emailPengingat: n.pengingat })));
+        catatanTerkirim = due.length; sent = true;
       }
     }
     await fs.doc('settings/company').update(stamp);
-    return res.status(200).json({ ok: true, sent, alasan });
+    return res.status(200).json({ ok: true, sent, alasan, catatanTerkirim });
   } catch (e) {
     console.error('[cron-pengingat]', e);
     return res.status(500).json({ error: 'Gagal: ' + ((e && e.message) || 'tidak diketahui') });

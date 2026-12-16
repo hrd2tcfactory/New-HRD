@@ -41,3 +41,23 @@ test('jenis yang dimatikan tidak dikirim', () => {
   const data = { settings: { cutoff: 21, lastBackup: '2026-11-17T00:00:00Z' }, emps: { K1: { id: 'K1', nama: 'BUDI', aktif: true, kontrakSelesai: '2026-11-30' } }, warns: {}, interns: {}, periods: {} };
   assert.equal(core.computeSections(data, core.remCfg({ on: { kontrak: false, absen: false } }), '2026-11-18').length, 0);
 });
+
+test('catatan: masuk ringkasan bila pengingat dekat, dan diemailkan sekali pada tanggalnya', () => {
+  const notes = {
+    N1: { judul: 'Perpanjang BPJS', isi: 'Cek  iuran\nbulan ini', pengingat: '2026-11-18', empId: 'K1' },
+    N2: { judul: 'Rapat', pengingat: '2026-11-22' },
+    N3: { judul: 'Jauh', pengingat: '2026-12-30' },
+    N4: { judul: 'Selesai', pengingat: '2026-11-10', selesai: true },
+    N5: { judul: 'Lewat', pengingat: '2026-11-15', emailPengingat: '2026-11-15' },
+  };
+  const data = { settings: { cutoff: 21, lastBackup: '2026-11-17T00:00:00Z' }, emps: { K1: { id: 'K1', nama: 'BUDI' } }, warns: {}, interns: {}, periods: {}, notes };
+  const secs = core.computeSections(data, core.remCfg({ to: ['a@b.co'] }), '2026-11-18');
+  assert.deepEqual(secs.find((s) => s.judul === 'Catatan perlu ditindaklanjuti').items, [
+    'Lewat · pengingat 15 Nov 2026 (sudah lewat 3 hari)',
+    'Perpanjang BPJS (BUDI) · pengingat 18 Nov 2026 (hari ini) — Cek iuran bulan ini',
+    'Rapat · pengingat 22 Nov 2026 (4 hari lagi)']);
+  assert.deepEqual(core.dueNotes(notes, '2026-11-18').map(([id]) => id), ['N1'], 'N5 sudah diemailkan untuk tanggal itu');
+  notes.N5.pengingat = '2026-11-18';
+  assert.deepEqual(core.dueNotes(notes, '2026-11-18').map(([id]) => id), ['N1', 'N5'], 'tanggal diganti → diemailkan lagi');
+  assert.equal(core.computeSections(data, core.remCfg({ to: ['a@b.co'], on: { catatan: false } }), '2026-11-18').some((s) => s.judul === 'Catatan perlu ditindaklanjuti'), false);
+});

@@ -104,6 +104,12 @@ Tanpa langkah ini, email pengingat hanya terkirim saat aplikasi dibuka. Dengan l
 3. Vercel → **Deployments** → titik tiga di deployment teratas → **Redeploy**.
 4. Untuk mencoba: Vercel → **Settings → Cron Jobs** → **Run**. Setelah itu halaman Pengingat email menampilkan "Otomatis dari server aktif".
 
+**Pengingat catatan.** Catatan yang diberi **Tanggal pengingat** dan belum dicentang selesai:
+- masuk ke email ringkasan bila tanggalnya 7 hari lagi atau kurang (bisa diubah);
+- pada tanggalnya dikirim lagi lewat email tersendiri, juga di luar hari kirim ringkasan, satu kali per tanggal.
+
+Bila tanggal pengingat diganti, catatan diemailkan lagi pada tanggal barunya.
+
 ## Untuk HRD baru: mulai dari sini
 
 Panduan lengkap ada di dalam aplikasi: menu **Lainnya → Panduan**. Bacalah bagian 1 (rutinitas bulanan), 4 (telat & shift) dan 6 (kalender HRD) dulu. Di setiap halaman, tombol **?** di samping judul berisi petunjuk singkat.

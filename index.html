@@ -794,7 +794,7 @@ function noteForm(id){
   openModal('<h3>'+(id?'Ubah catatan':'Catatan baru')+'</h3><div class="form">'+
    '<label class="full">Judul<input id="n_judul" type="text" maxlength="120" value="'+esc(n.judul)+'"></label>'+
    '<label>Kategori<select id="n_kat">'+NOTE_CATS.map(c=>'<option'+(c===n.kategori?' selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
-   '<label>Tanggal pengingat<input id="n_ping" type="date" value="'+esc(n.pengingat||'')+'"><span class="hint">Kosongkan bila tanpa pengingat</span></label>'+
+   '<label>Tanggal pengingat<input id="n_ping" type="date" value="'+esc(n.pengingat||'')+'"><span class="hint">'+((((S.settings||{}).pengingat||{}).to||[]).length?'Pada tanggal ini catatan dikirim lewat email ke '+esc(((S.settings||{}).pengingat||{}).to.join(', '))+'. Kosongkan bila tanpa pengingat.':'Kosongkan bila tanpa pengingat. Agar dikirim lewat email, isi penerima di Pengaturan → Pengingat email.')+'</span></label>'+
    '<label class="full">Karyawan terkait (opsional)<select id="n_emp"><option value="">— Tidak ada —</option>'+empList().map(e=>'<option value="'+esc(e.id)+'"'+(e.id===n.empId?' selected':'')+'>'+esc(e.id+' — '+e.nama)+'</option>').join('')+'</select></label>'+
    '<label class="full">Isi catatan<textarea id="n_isi" rows="6">'+esc(n.isi)+'</textarea></label>'+
   '</div><div class="row"><button class="btn primary" data-act="saveNote" data-id="'+esc(id||'')+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button><span class="spacer"></span>'+(id?'<button class="btn danger" data-act="delNote" data-id="'+esc(id)+'">'+(S.armed==='delN'+id?'Klik lagi untuk hapus':'Hapus')+'</button>':'')+'</div>');
@@ -2712,7 +2712,7 @@ function attAllH(){
   histPer(ids.length+' karyawan ditandai '+v+' ('+fmtD(d)+')','absen',S.periodKey,{absensi:before},{absensi:patch});toastUndo(ids.length+' karyawan ditandai '+v+'.')}
 
 // ===== Pengingat email =====
-const REM_LIST=[['kontrak','Kontrak akan berakhir','Karyawan kontrak yang masa kontraknya hampir habis atau sudah lewat',30],['sp','Surat peringatan akan berakhir','SP yang masa berlakunya hampir selesai',14],['payroll','Payroll belum dikunci','Periode sudah ditutup tetapi payroll belum dikunci',0],['absen','Absensi belum lengkap','Hari kerja yang belum diisi di periode berjalan',0],['cadangan','Cadangan data sudah lama','Cadangan terakhir lebih dari 30 hari lalu',0]];
+const REM_LIST=[['kontrak','Kontrak akan berakhir','Karyawan kontrak yang masa kontraknya hampir habis atau sudah lewat',30],['sp','Surat peringatan akan berakhir','SP yang masa berlakunya hampir selesai',14],['payroll','Payroll belum dikunci','Periode sudah ditutup tetapi payroll belum dikunci',0],['absen','Absensi belum lengkap','Hari kerja yang belum diisi di periode berjalan',0],['cadangan','Cadangan data sudah lama','Cadangan terakhir lebih dari 30 hari lalu',0],['catatan','Catatan perlu ditindaklanjuti','Catatan belum selesai yang tanggal pengingatnya sudah dekat. Pada tanggal pengingatnya, catatan juga dikirim lewat email tersendiri.',7]];
 const REM_JADWAL=[['senin','Setiap Senin'],['harian','Setiap hari kerja'],['1-15','Tanggal 1 dan 15']];
 function remCfg(src){const c=src||(S.settings||{}).pengingat||{};const on={},hari={};REM_LIST.forEach(([k,,,h])=>{on[k]=c.on&&c.on[k]!=null?!!c.on[k]:true;if(h)hari[k]=(c.hari&&+c.hari[k])||h});return {to:(c.to||[]).slice(),jadwal:c.jadwal||'senin',on,hari,last:c.last||''}}
 function remSections(c){
@@ -2722,7 +2722,13 @@ function remSections(c){
   {const pk=shiftKey(keyFor(new Date()),-1);const pp=S.periods[pk];if(pp&&Object.keys(pp.absensi||{}).length&&!isLocked(pk))add('payroll',['Payroll '+periodLabel(pk)+' belum dikunci (periode ditutup '+fmtD(iso(periodRange(pk).end))+')'])}
   {const ck=keyFor(new Date());const n=attChecks(ck).filter(x=>/belum diisi/.test(x.s)).length;if(n)add('absen',[n+' karyawan punya hari kerja kosong di periode '+periodLabel(ck)])}
   {const lb=(S.settings||{}).lastBackup;const d=lb?daysBetween(lb.slice(0,10),t):null;if(d==null||d>30)add('cadangan',[d==null?'Data belum pernah dicadangkan':'Cadangan terakhir '+fmtD(lb.slice(0,10))+' ('+d+' hari lalu)'])}
+  add('catatan',noteRemItems(t,c.hari.catatan));
   return out}
+// Sama dengan noteItems/noteLine/dueNotes di lib/pengingat.js; ubah keduanya bersamaan.
+function noteRemLine(n,t){const d=daysBetween(t,n.pengingat);const e=n.empId&&S.emps[n.empId];const isi=String(n.isi||'').replace(/\s+/g,' ').trim();
+  return n.judul+(e?' ('+e.nama+')':'')+' · pengingat '+fmtD(n.pengingat)+' ('+(d<0?'sudah lewat '+(-d)+' hari':d===0?'hari ini':d+' hari lagi')+')'+(isi?' — '+(isi.length>140?isi.slice(0,137)+'…':isi):'')}
+function noteRemItems(t,hari){return Object.values(S.notes||{}).filter(n=>n&&!n.selesai&&n.pengingat&&daysBetween(t,n.pengingat)<=hari).sort((a,b)=>a.pengingat.localeCompare(b.pengingat)).map(n=>noteRemLine(n,t))}
+function noteDue(t){return Object.entries(S.notes||{}).filter(([,n])=>n&&!n.selesai&&n.pengingat&&n.pengingat<=t&&n.emailPengingat!==n.pengingat).sort((a,b)=>a[1].pengingat.localeCompare(b[1].pengingat))}
 function remSlot(c,t){const d=parse(t);let s=new Date(d);if(c.jadwal==='harian'){if(s.getDay()===0)s.setDate(s.getDate()-1)}else if(c.jadwal==='1-15')s=new Date(d.getFullYear(),d.getMonth(),d.getDate()>=15?15:1);else s.setDate(s.getDate()-((s.getDay()+6)%7));return iso(s)}
 function remRead(){const c=remCfg();if(!$('#rem_to'))return c;c.to=$('#rem_to').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);c.jadwal=$('#rem_jadwal').value;REM_LIST.forEach(([k,,,h])=>{c.on[k]=$('#rem_on_'+k).checked;if(h)c.hari[k]=+$('#rem_h_'+k).value||h});return c}
 function remPreview(c){const sec=remSections(c);const n=sec.reduce((a,s)=>a+s.items.length,0);const bad=c.to.filter(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
@@ -2744,18 +2750,22 @@ function remPanel(){const c=remCfg();
   '<div class="mailbox" id="remPrev">'+remPreview(c)+'</div></div></div>'}
 async function remSave(){const c=remRead();const bad=c.to.filter(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));if(bad.length){toast('Alamat email belum benar: '+bad[0]);return false}if(c.to.length>10){toast('Paling banyak 10 alamat.');return false}
   const p={to:c.to,jadwal:c.jadwal,on:c.on,hari:c.hari,last:c.last};setSaving(1);try{await S.db.doc('settings/company').update({pengingat:p});S.settings.pengingat=p;logAct('data','Mengubah pengaturan pengingat email',{ket:c.to.length+' penerima · '+(REM_JADWAL.find(j=>j[0]===c.jadwal)||[])[1]});toast('Pengingat disimpan.');return true}catch(e){handleErr(e);return false}finally{setSaving(-1)}}
-async function remPost(c,sec){
+async function remPost(c,sec,subjek){
   if(!S.getToken)return {ok:false,err:'Kirim email tidak tersedia di tampilan ini.'};
-  try{const token=await S.getToken();const r=await fetch('/api/kirim-pengingat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({to:c.to,perusahaan:(S.settings||{}).nama,tanggal:HARI[parse(todayISO()).getDay()]+', '+fmtD(todayISO()),sections:sec,url:location.origin})});
+  try{const token=await S.getToken();const r=await fetch('/api/kirim-pengingat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({to:c.to,perusahaan:(S.settings||{}).nama,tanggal:HARI[parse(todayISO()).getDay()]+', '+fmtD(todayISO()),sections:sec,url:location.origin,subjek:subjek||''})});
     const j=await r.json().catch(()=>({}));return r.ok?{ok:true}:{ok:false,err:j.error||('HTTP '+r.status)}}catch(e){return {ok:false,err:'koneksi gagal'}}}
 async function remMark(c,t){const p={to:c.to,jadwal:c.jadwal,on:c.on,hari:c.hari,last:t};try{await S.db.doc('settings/company').update({pengingat:{last:t}});S.settings.pengingat=Object.assign({},(S.settings||{}).pengingat,p)}catch(e){console.error(e)}}
 async function remSend(){if(!(await remSave()))return;const c=remCfg();if(!c.to.length){toast('Isi alamat penerima dulu.');return}const sec=remSections(c);if(!sec.length){toast('Tidak ada yang perlu diingatkan saat ini.');return}
   toast('Mengirim pengingat…');const r=await remPost(c,sec);if(r.ok){await remMark(c,todayISO());logAct('akses','Mengirim email pengingat',{ket:'Ke '+c.to.join(', ')});toast('Pengingat terkirim ke '+c.to.length+' alamat.');render(true)}else toast('Gagal mengirim: '+r.err)}
 function remServerOn(){const sc=((S.settings||{}).pengingat||{}).serverCek;return !!sc&&(Date.now()-new Date(sc).getTime())<50*3600e3}
 async function remAuto(){
-  if(remAuto.run||S.readonly||!S.getToken)return;if(!['settings','emps','warns','periods','interns'].every(k=>S.ready[k]))return;remAuto.run=true;
-  const c=remCfg();if(!c.to.length||remServerOn())return;const t=todayISO();const slot=remSlot(c,t);if(c.last>=slot)return;const sec=remSections(c);if(!sec.length)return;
-  const r=await remPost(c,sec);if(r.ok){await remMark(c,t);logAct('akses','Mengirim email pengingat (otomatis)',{ket:'Ke '+c.to.join(', ')});toast('Email pengingat terkirim ke '+c.to.length+' alamat.')}else console.error('pengingat gagal:',r.err)}
+  if(remAuto.run||S.readonly||!S.getToken)return;if(!['settings','emps','warns','periods','interns','notes'].every(k=>S.ready[k]))return;remAuto.run=true;
+  const c=remCfg();if(!c.to.length||remServerOn())return;const t=todayISO();const due=c.on.catatan?noteDue(t):[];let withNotes=false;
+  if(c.last<remSlot(c,t)){const sec=remSections(c);if(sec.length){const r=await remPost(c,sec);if(r.ok){withNotes=true;await remMark(c,t);logAct('akses','Mengirim email pengingat (otomatis)',{ket:'Ke '+c.to.join(', ')});toast('Email pengingat terkirim ke '+c.to.length+' alamat.')}else{console.error('pengingat gagal:',r.err);return}}}
+  if(!due.length)return;
+  if(!withNotes){const r=await remPost(c,[{judul:'Catatan perlu ditindaklanjuti',items:due.map(([,n])=>noteRemLine(n,t))}],due.length===1?'Pengingat catatan: '+String(due[0][1].judul).slice(0,80):'Pengingat catatan: '+due.length+' hal perlu ditindaklanjuti');
+    if(!r.ok){console.error('pengingat catatan gagal:',r.err);return}logAct('akses','Mengirim email pengingat catatan (otomatis)',{ket:due.length+' catatan · ke '+c.to.join(', ')});toast('Pengingat '+due.length+' catatan dikirim lewat email.')}
+  for(const [id,n] of due){try{await S.db.doc('notes/'+id).update({emailPengingat:n.pengingat});S.notes[id].emailPengingat=n.pengingat}catch(e){console.error(e)}}}
 
 // ===== Tanda SP =====
 function spPill(empId){const a=activeWarns(empId);if(!a.length)return '';a.sort((x,y)=>String(y.tingkat).localeCompare(x.tingkat)||String(y.sampai).localeCompare(String(x.sampai)));const w=a[0];
