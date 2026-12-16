@@ -999,7 +999,7 @@ function bcaDialog(){
   const defPrefix=MS[+m-1].toUpperCase()+'K';
   const email=lsGet('hrd.bcaEmail')||(S.backend&&S.backend.email)||'';
   openModal('<h3>File transfer BCA, '+esc(periodLabel(S.periodKey))+'</h3>'+
-    '<p class="note" style="margin:0">Mengikuti template Multi Payroll (MAT) dari BCA: sheet Data, Legend, dan Sheet3 dengan kolom yang sama. Nominal diambil dari take home pay di halaman Payroll'+(isLocked()?' (sudah dikunci)':' <b>(belum dikunci)</b>')+'.</p>'+
+    '<p class="note" style="margin:0">Memakai file template Multi Payroll (MAT) BCA asli (sheet Data, Legend, Sheet3), siap diunggah di KlikBCA Bisnis. Nominal diambil dari take home pay di halaman Payroll'+(isLocked()?' (sudah dikunci)':' <b>(belum dikunci)</b>')+'.</p>'+
     '<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><span class="k">Penerima</span><span class="v">'+out.length+'</span></div><div class="kpi"><span class="k">Total transfer</span><span class="v">Rp '+rp(tot)+'</span></div></div>'+
     (bad.length?'<div class="panel" style="padding:10px 12px"><b>'+bad.length+' karyawan tidak masuk file</b><div class="list">'+bad.map(b=>'<div class="li"><div class="t"><div class="name">'+esc(b.e.nama)+'</div><div class="sub">'+esc(b.why)+'</div></div></div>').join('')+'</div><p class="note" style="margin:6px 0 0">Perbaiki di halaman Karyawan, lalu buka lagi jendela ini.</p></div>':'')+
     '<div class="form"><label>Keterangan di mutasi (opsional, maks. 18 huruf)<input id="bca_remark" maxlength="18" value="'+esc(lsGet('hrd.bcaRemark.'+S.periodKey)||'')+'" placeholder="Kosongkan seperti template, atau mis. '+esc(defRemark)+'"></label>'+
@@ -1017,18 +1017,27 @@ async function bcaDownload(){
   if(await bcaWrite(out,prefix,remark,email,'Transfer BCA Gaji '+periodLabel(S.periodKey)+'.xlsx')){closeModal();toast('File transfer BCA diunduh: '+out.length+' penerima, Rp '+rp(out.reduce((a,x)=>a+x.amt,0))+'.')}
 }
 // Tulis file Multi Payroll (MAT) BCA: sheet Data, Legend, Sheet3. out = [{acc,name,amt}]. true bila tersimpan.
+// Mengisi file template Multi Payroll (MAT) BCA asli (data/bca-mat-template.xlsx: sheet Data kosong, Legend, Sheet3, komentar kolom)
+// langsung di XML-nya, supaya formatnya persis sama dengan template yang diterima KlikBCA Bisnis. Baris data mengikuti contoh template:
+// No (angka), Transaction ID, Transfer Type BCA, rekening sebagai teks, nama, Amount format Rp 2 desimal, Remark (opsional), email.
 async function bcaWrite(out,prefix,remark,email,filename){
-  const w=String(out.length).length<3?3:String(out.length).length;
-  const head=['No','Transaction ID','Transfer Type ','Beneficiary ID','Credited Account','Receiver Name','Amount','NIP','Remark','Beneficiary email address','Receiver Swift Code','Receiver Cust Type','Receiver Cust Residence'];
-  const aoa=[head].concat(out.map((x,i)=>[i+1,(prefix+String(i+1).padStart(w,'0')).slice(0,18),'BCA',null,x.acc,x.name,x.amt,null,remark||null,email||null,null,null,null]));
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  for(let i=1;i<=out.length;i++){const ea=XLSX.utils.encode_cell({r:i,c:4});ws[ea]={t:'s',v:String(out[i-1].acc),z:'@'};const ga=XLSX.utils.encode_cell({r:i,c:6});ws[ga].z='_-"Rp"* #,##0.00_-;\\-"Rp"* #,##0.00_-;_-"Rp"* "-"??_-;_-@_-'}
-  ws['E1'].z='@';
-  ws['!cols']=[9.14,19.29,13.57,13.43,32.57,37.71,29.14,18.57,21,83.57,19,18,23].map(w=>({wch:w}));
-  const lg=XLSX.utils.aoa_to_sheet([["Column", "Keterangan", "Length (max. karakter)", null, "Transfer Type", "Keterangan"], ["No", "Nomor baris", "-", null, "BCA", "Transfer sesama BCA"], ["Transaction ID", "ID Transaksi harus unik, tidak boleh ada yang sama dalam waktu 3 bulan", 18, null, "LLG", "Transfer Bank Lain dalam negeri dengan LLG"], ["Transfer Type", "Jenis layanan transfer", 3, null, "RTG", "Transfer Bank Lain dalam negeri dengan RTGS"], ["Beneficiary ID", "Khusus fitur Designated Account, wajib diisi", 70, null, null, null], ["Credited Acc.", "Nomor rekening tujuan transaksi", 34, null, null, null], ["Receiver Name", "Nama penerima tujuan transaksi", 70, null, "Receiver Cust. Type", "Keterangan"], ["Amount", "Nomimal transaksi dengan format 2 angka decimal", "13 + 2 decimal", null, 1, "Perorangan"], ["NIP", "Nomor Induk Karyawan/ Pegawai ", 18, null, 2, "Perusahaan"], ["Remark ", "Keterangan yang diinput nasabah dan muncul di mutasi", 18, null, 3, "Pemerintah"], ["Beneficiary Email", "Diisi dengan alamat email untuk pengiriman notifikasi transaksi berhasil\nGunakan karakter koma (,) untuk input email lebih dari 1", 300, null, null, null], ["Receiver Bank Cd", "SWIFT Code bank tujuan transaksi", 11, null, "Receiver Cust. Residen", "Keterangan"], ["Receiver Cust. Type", "Jenis tipe nasabah tujuan transaksi", 1, null, 1, "Residence / Penduduk"], ["Receiver Cust. Residen", "Jenis residen nasabah tujuan transaksi", 1, null, 2, "Non Residence / Bukan Penduduk"]]);lg['!cols']=[24.29,65.57,24.71,4,23.29,51,9.14].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.utils.book_append_sheet(wb,lg,'Legend');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[]]),'Sheet3');
-  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
-  try{await S.dl.save({filename,data:new Blob([buf])});return true}
+  let tpl;try{const r=await fetch('data/bca-mat-template.xlsx',{cache:'no-store'});if(!r.ok)throw 0;tpl=new Uint8Array(await r.arrayBuffer())}catch(e){toast('Template BCA tidak bisa dimuat. Coba lagi sebentar.');return false}
+  const C=XLSX.CFB,cfb=C.read(tpl,{type:'array'});const get=p=>C.find(cfb,p);const dec=new TextDecoder(),enc=new TextEncoder();
+  const fS=get('/xl/sharedStrings.xml'),fD=get('/xl/worksheets/sheet1.xml');if(!fS||!fD){toast('Template BCA rusak.');return false}
+  let sst=dec.decode(fS.content),sh=dec.decode(fD.content);
+  const xe=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const si=[...sst.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+  let add='',nRef=0;const idx=t=>{t=String(t);nRef++;let i=si.indexOf(t);if(i<0){i=si.length;si.push(t);add+='<si><t'+(/^\s|\s$/.test(t)?' xml:space="preserve"':'')+'>'+xe(t)+'</t></si>'}return i};
+  const w=String(out.length).length<3?3:String(out.length).length;let rows='';
+  out.forEach((x,i)=>{const n=i+2,c=(col,attr,v)=>'<c r="'+col+n+'"'+attr+'><v>'+v+'</v></c>';
+    rows+='<row r="'+n+'" spans="1:13" x14ac:dyDescent="0.25">'+c('A',' s="17"',i+1)+c('B',' t="s"',idx((prefix+String(i+1).padStart(w,'0')).slice(0,18)))+c('C',' t="s"',idx('BCA'))+
+      c('E',' s="24" t="s"',idx(String(x.acc)))+c('F',' t="s"',idx(x.name))+c('G',' s="21"',Math.round(x.amt))+(remark?c('I',' t="s"',idx(remark)):'')+(email?c('J',' s="26" t="s"',idx(email)):'')+'</row>'});
+  sh=sh.replace('<dimension ref="A1:M1"/>','<dimension ref="A1:M'+(out.length+1)+'"/>').replace(/(<sheetData><row r="1"[\s\S]*?<\/row>)/,'$1'+rows);
+  const cnt=+((/count="(\d+)"/.exec(sst)||[])[1]||0)+nRef;
+  sst=sst.replace(/count="\d+" uniqueCount="\d+"/,'count="'+cnt+'" uniqueCount="'+si.length+'"').replace('</sst>',add+'</sst>');
+  fS.content=enc.encode(sst);fS.size=fS.content.length;fD.content=enc.encode(sh);fD.size=fD.content.length;
+  const buf=C.write(cfb,{type:'array',fileType:'zip'});
+  try{await S.dl.save({filename,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});return true}
   catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').');return false}
 }
 async function exportPay(){
@@ -1723,10 +1732,10 @@ function cutiBcaDialog(){
   const tot=out.reduce((a,x)=>a+x.amt,0),hari=all.reduce((a,x)=>a+x.sisa,0);
   const email=lsGet('hrd.bcaEmail')||(S.backend&&S.backend.email)||'';
   openModal('<h3>Uang sisa cuti '+esc(cutiYrLbl(y))+'</h3>'+
-    '<p class="note" style="margin:0">Sisa cuti × gaji per hari (gaji pokok ÷ pembagi). Angka per hari ini; cuti yang diambil setelah ini mengurangi sisa. File BCA mengikuti template Multi Payroll yang sama dengan gaji.</p>'+
+    '<p class="note" style="margin:0">Sisa cuti × gaji per hari (gaji pokok ÷ pembagi). Angka per hari ini; cuti yang diambil setelah ini mengurangi sisa. File BCA memakai template Multi Payroll (MAT) BCA asli, sama dengan file transfer gaji.</p>'+
     '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Penerima</span><span class="v">'+out.length+'</span></div><div class="kpi"><span class="k">Sisa cuti</span><span class="v">'+rp(hari)+' hari</span></div><div class="kpi"><span class="k">Total transfer</span><span class="v">Rp '+rp(tot)+'</span></div></div>'+
     (bad.length?'<div class="panel" style="padding:10px 12px"><b>'+bad.length+' karyawan tidak masuk file BCA</b><div class="list">'+bad.map(b=>'<div class="li"><div class="t"><div class="name">'+esc(b.e.nama)+' · '+b.sisa+' hari</div><div class="sub">'+esc(b.why)+'</div></div></div>').join('')+'</div></div>':'')+
-    '<div class="form"><label>Keterangan di mutasi (maks. 18 huruf)<input id="bca_remark" maxlength="18" value="'+esc(('SISA CUTI '+y).slice(0,18))+'"></label>'+
+    '<div class="form"><label>Keterangan di mutasi (opsional, maks. 18 huruf)<input id="bca_remark" maxlength="18" value="" placeholder="Kosongkan seperti template, atau mis. '+esc(('SISA CUTI '+y).slice(0,18))+'"></label>'+
     '<label>Awalan Transaction ID<input id="bca_prefix" maxlength="12" value="CUTI'+String(y).slice(2)+'"><span class="hint">Harus beda dari ID transfer gaji dalam 3 bulan terakhir.</span></label>'+
     '<label class="full">Email notifikasi transfer berhasil<input id="bca_email" type="email" value="'+esc(email)+'"></label></div>'+
     '<div class="row"><button class="btn primary" data-act="cutiBcaGo"'+(out.length?'':' disabled')+'>Unduh file BCA</button><button class="btn" data-act="cutiRekap">Unduh rekap (Excel)</button><button class="btn" data-act="closeModal">Batal</button></div>');
