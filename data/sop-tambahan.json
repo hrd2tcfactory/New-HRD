@@ -1,0 +1,193 @@
+{
+ "sop": {
+  "sop-sop-inv-gp-001": {
+   "nomor": "SOP/INV/G&P/001",
+   "judul": "SOP Divisi Gudang dan Packing",
+   "divisi": "Gudang & Driver",
+   "dept": "Inventory",
+   "untuk": "Gudang & Packing",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Berlaku",
+   "berlaku": "2026-04-06",
+   "tujuanJ": "Tujuan & ruang lingkup",
+   "tujuan": "SOP ini menjadi panduan kerja standar bagi Eef Saepulloh dan Adi selaku penanggung jawab Divisi Packing & Gudang dalam menjalankan operasional penyiapan bahan baku produksi, pengemasan pesanan, pengelolaan stok gudang, serta pelaporan inventori secara konsisten, rapi, dan terstandar.",
+   "bagian": [
+    {
+     "j": "Menyiapkan bahan mentah untuk produksi",
+     "isi": "Prosedur:\n1. Terima instruksi atau jadwal produksi dari supervisor atau tim produksi setiap pagi\n2. Cek ketersediaan bahan mentah yang dibutuhkan sesuai daftar kebutuhan produksi\n3. Ambil bahan mentah dari area penyimpanan sesuai jenis, jumlah, dan spesifikasi yang diminta\n4. Lakukan pengecekan kondisi bahan mentah sebelum diserahkan ke tim produksi: pastikan tidak rusak, tidak kadaluarsa, dan sesuai standar\n5. Serahkan bahan mentah ke tim produksi dan catat jumlah yang telah dikeluarkan\n6. Perbarui catatan stok bahan mentah setelah setiap pengeluaran\nKetentuan:\n- Bahan mentah yang dikeluarkan harus sesuai dengan instruksi produksi, tidak boleh melebihi kebutuhan tanpa persetujuan supervisor\n- Metode pengeluaran bahan menggunakan sistem FIFO (First In First Out): bahan yang masuk lebih dulu digunakan lebih dulu\n- Jika bahan mentah yang dibutuhkan tidak tersedia atau stok menipis, segera laporkan ke supervisor sebelum proses produksi dimulai\n- Bahan mentah yang kondisinya tidak layak (rusak, basah, atau kadaluarsa) wajib dipisahkan dan dilaporkan, tidak boleh digunakan"
+    },
+    {
+     "j": "Packing pesanan",
+     "isi": "Prosedur:\n1. Terima data pesanan dari admin marketplace atau divisi offline yang telah diverifikasi\n2. Siapkan produk sesuai detail pesanan: nama produk, dan jumlah yang tertera\n3. Cek kondisi produk sebelum dikemas: pastikan tidak cacat, tidak rusak, dan sesuai standar kualitas\n4. Kemas produk dengan rapi menggunakan bahan kemasan yang sesuai\n5. Tempelkan label pengiriman pada kemasan dengan jelas dan tidak mudah lepas\n6. Lakukan pengecekan akhir: cocokkan produk, jumlah, dan label dengan data pesanan\n7. Susun paket yang sudah siap di area staging/pengiriman dengan rapi dan terorganisir\n8. Catat setiap pesanan yang telah selesai dikemas ke dalam log harian packing\nKetentuan:\n- Dilarang mengemas produk yang kondisinya tidak memenuhi standar kualitas\n- Setiap kesalahan packing (produk salah, jumlah kurang/lebih) wajib segera dilaporkan sebelum paket diserahkan ke kurir"
+    },
+    {
+     "j": "Melaporkan stok produk & consumable yang kosong",
+     "isi": "Prosedur Pelaporan Harian:\n1. Lakukan pengecekan stok produk jadi dan bahan consumable (kardus, bubble wrap, lakban, plastik, dll.) setiap pagi sebelum pukul 09.00 WIB\n2. Catat semua item yang stoknya kosong atau hampir habis ke dalam form laporan harian\n3. Serahkan laporan kepada manager paling lambat pukul 09.30 WIB setiap hari kerja\n4. Jika ditemukan item yang tiba-tiba habis di tengah hari, laporkan segera tanpa menunggu laporan berikutnya\nItem yang Wajib Dicek Setiap Hari:\n- Kardus/box kemasan, bubble wrap dan bahan pelindung produk lakban/selotip kemasan, plastik kemasan dan wrapping, label pengiriman dan stiker, bahan consumable lainnya yang digunakan dalam proses packing\nKetentuan:\n- Laporan stok harus dibuat dengan jujur dan akurat, tidak boleh diperkirakan tanpa pengecekan fisik\n- Jika ada perbedaan antara catatan stok dan kondisi fisik, wajib dicatat dan dilaporkan sebagai selisih stok\n- Laporan yang terlambat atau tidak akurat menjadi tanggung jawab anggota tim yang bertugas"
+    },
+    {
+     "j": "Menyiapkan produk yang akan dikirim",
+     "isi": "Prosedur:\n1. Terima daftar pesanan yang siap dikirim dari admin atau supervisor\n2. Cocokkan kembali setiap paket dengan daftar pesanan: nama penerima, produk, dan ekspedisi yang digunakan\n3. Kelompokkan paket berdasarkan ekspedisi atau jadwal pickup kurir\n4. Pastikan setiap paket sudah memiliki label pengiriman yang lengkap dan terbaca dengan jelas\n5. Serahkan paket kepada kurir sesuai jadwal pickup dan catat nomor resi setiap paket\n6. Laporkan jumlah paket yang berhasil diserahkan ke kurir kepada admin atau Manager"
+    },
+    {
+     "j": "Menata & menyimpan stok baru dari produksi",
+     "isi": "Prosedur:\n1. Terima produk baru dari tim produksi beserta catatan jumlah dan jenis produk yang diserahkan\n2. Verifikasi jumlah dan kondisi produk yang diterima; pastikan sesuai dengan catatan dari tim produksi\n3. Catat penerimaan produk baru ke dalam buku/sistem stok gudang: tanggal masuk, jenis produk, dan jumlah\n4. Tempatkan produk baru pada rak atau area penyimpanan yang telah ditentukan sesuai jenis\n5. Terapkan sistem FIFO: produk lama diletakkan di bagian depan, produk baru di bagian belakang\nStandar Penataan Gudang:\n- Produk berat disimpan di bagian bawah rak, produk ringan di bagian atas\n- Area gudang harus selalu bersih, rapi, dan bebas dari barang yang tidak diperlukan\nKetentuan:\n- Produk yang diterima dari produksi wajib langsung ditata, tidak boleh dibiarkan menumpuk di lantai lebih dari 1 hari\n- Jika ditemukan produk yang rusak atau tidak memenuhi standar kualitas saat penerimaan, pisahkan dan laporkan ke supervisor pada hari yang sama\n- Perubahan lokasi penyimpanan suatu produk harus dikomunikasikan ke seluruh tim dan diperbarui di catatan gudang"
+    },
+    {
+     "j": "Stock opname bulanan",
+     "isi": "Prosedur:\n1. Stock opname dilakukan pada akhir setiap bulan atau sesuai jadwal yang ditetapkan\n2. Hitung seluruh stok produk jadi dan bahan consumable secara fisik satu per satu\n3. Catat hasil hitungan ke dalam form stock opname: nama produk, jumlah fisik, dan jumlah di sistem\n4. Bandingkan hasil hitungan fisik dengan catatan sistem; tandai semua item yang mengalami selisih\n5. Investigasi penyebab selisih: rusak, hilang, salah input, atau kesalahan pencatatan\n6. Laporkan hasil stock opname beserta keterangan selisih kepada supervisor paling lambat hari berikutnya\nKetentuan:\n- Stock opname wajib diikuti oleh seluruh anggota tim Divisi Inventory\n- Selisih stok yang ditemukan wajib dicatat secara jujur dan lengkap beserta keterangan penyebabnya\n- Dokumentasi hasil stock opname disimpan minimal 12 bulan sebagai arsip audit"
+    },
+    {
+     "j": "KPI divisi packing & gudang",
+     "isi": "- Akurasi packing → tidak ada kesalahan produk atau jumlah dalam setiap pesanan yang dikemas\n- Ketepatan laporan stok harian → laporan diserahkan ke supervisor maks. pukul 09.30 WIB setiap hari\n- Akurasi stok gudang → selisih stok fisik vs catatan di bawah 2% (evaluasi bulanan)\n- Kerapian dan kebersihan gudang → area penyimpanan selalu rapi, berlabel, dan mudah diakses\n- Ketepatan waktu penyiapan pesanan → semua paket siap sebelum jadwal pickup kurir\n- Stock opname bulanan → selesai dan dilaporkan tepat waktu setiap akhir bulan"
+    }
+   ],
+   "penutup": "SOP ini disusun sebagai acuan kerja resmi bagi Eef Saepulloh dan Adi Erlangga dalam menjalankan tugas dan tanggung jawab di Divisi Packing secara konsisten, teliti, dan bertanggung jawab.",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan Anjani",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Impor dari dokumen SOP lama"
+  },
+  "sop-sop-hr-001": {
+   "nomor": "SOP/HR/001",
+   "judul": "SOP HRD (Human Resource Department)",
+   "divisi": "HRD",
+   "dept": "Human Resource",
+   "untuk": "HRD",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Berlaku",
+   "berlaku": "2026-03-25",
+   "tujuanJ": "Tujuan",
+   "tujuan": "Menetapkan standar pengelolaan sumber daya manusia agar berjalan secara efektif, tertib, dan sesuai dengan kebijakan perusahaan.",
+   "bagian": [
+    {
+     "j": "Ruang lingkup",
+     "isi": "SOP ini mencakup seluruh aktivitas HRD meliputi rekrutmen, administrasi karyawan, absensi, penggajian, serta pengelolaan kinerja."
+    },
+    {
+     "j": "Tanggung jawab",
+     "isi": "- HRD: Mengelola seluruh administrasi dan pengembangan SDM\n- General Manager: Mengawasi dan memberikan arahan\n- Owner: Menyetujui kebijakan strategis SDM"
+    },
+    {
+     "j": "Prosedur kerja",
+     "isi": "4.1 Rekrutmen Karyawan\n- Menerima permintaan kebutuhan tenaga kerja dari divisi terkait\n- Membuka lowongan kerja sesuai kebutuhan\n- Melakukan seleksi administrasi dan wawancara\n- Waktu proses rekrutmen: maksimal 14 (empat belas) hari kerja\n4.2 Administrasi Karyawan\n- Membuat dan mengarsipkan data karyawan\n- Menyimpan dokumen penting (KTP, kontrak, dll)\n- Memastikan data selalu terupdate\n4.3 Absensi dan Kehadiran\n- Mengelola sistem absensi karyawan\n- Melakukan rekap absensi:\n-- Harian dan bulanan\n- Menindaklanjuti keterlambatan dan ketidakhadiran\n4.4 Penggajian (Payroll)\n- Menghitung gaji karyawan berdasarkan data absensi dan lembur\n- Memastikan pembayaran gaji tepat waktu\n- Waktu proses payroll: maksimal 3 (tiga) hari kerja sebelum tanggal pembayaran\n4.5 Penilaian Kinerja\n- Mengumpulkan Report kerja karyawan\n- Berkoordinasi dengan Supervisor/Manager\n- Melakukan evaluasi kinerja secara berkala:\n-- Minimal 1 (satu) kali per bulan\n4.6 Penegakan Disiplin\n- Menindak pelanggaran sesuai peraturan perusahaan\n- Mengeluarkan surat peringatan (SP1, SP2)\n- Mendokumentasikan setiap pelanggaran"
+    },
+    {
+     "j": "Keselamatan dan kesehatan kerja (K3)",
+     "isi": "- Mengedukasi karyawan terkait K3\n- Memastikan kepatuhan terhadap peraturan keselamatan kerja"
+    },
+    {
+     "j": "Dokumen terkait",
+     "isi": "- Data Karyawan\n- Form Absensi\n- Slip Gaji\n- Surat Peringatan"
+    },
+    {
+     "j": "Indikator kinerja (KPI)",
+     "isi": "- Ketepatan waktu payroll: 100%\n- Tingkat kehadiran karyawan: ≥ ___ %\n- Waktu pemenuhan kebutuhan tenaga kerja: ≤ 14 hari\n- Kepatuhan administrasi: ≥ ___ %"
+    },
+    {
+     "j": "Sanksi",
+     "isi": "Setiap pelanggaran terhadap SOP ini akan dikenakan sanksi sesuai dengan peraturan perusahaan yang berlaku."
+    }
+   ],
+   "penutup": "",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Direktur/Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Impor dari dokumen SOP lama"
+  },
+  "sop-sop-prd-lm-001": {
+   "nomor": "SOP/PRD/LM/001",
+   "judul": "SOP Operator Laser Marking",
+   "divisi": "Laser Marking",
+   "dept": "Produksi",
+   "untuk": "Operator Laser Marking",
+   "revisi": "00",
+   "versi": 1,
+   "status": "Draf",
+   "berlaku": "",
+   "tujuanJ": "Tujuan",
+   "tujuan": "Menetapkan prosedur kerja operator laser marking agar hasil penandaan (logo, kode produk, dan nomor batch) pada produk jelas, presisi, seragam, dan sesuai standar kualitas perusahaan, serta proses berjalan dengan aman.",
+   "bagian": [
+    {
+     "j": "Ruang lingkup",
+     "isi": "SOP ini berlaku untuk seluruh kegiatan laser marking mulai dari persiapan mesin dan file desain, pemasangan benda kerja, proses marking, pemeriksaan hasil, hingga perawatan mesin harian dan pelaporan."
+    },
+    {
+     "j": "Tanggung jawab",
+     "isi": "- Operator Laser Marking: Melaksanakan proses laser marking sesuai SOP dan bertanggung jawab atas hasil marking yang dikerjakan\n- Supervisor Produksi: Mengawasi pelaksanaan SOP, menyetujui hasil marking pertama (first piece) dan setiap perubahan parameter mesin\n- QC: Memastikan kualitas hasil marking sesuai standar\n- R&D & Design: Menyiapkan dan memperbarui file desain marking (logo, kode produk)"
+    },
+    {
+     "j": "Prosedur kerja",
+     "isi": "4.1 Persiapan Sebelum Marking\n- Datang tepat waktu sesuai jadwal shift\n- Menggunakan APD:\n-- Kacamata pelindung laser (sesuai jenis mesin)\n-- Sarung tangan saat memegang benda kerja\n-- Masker apabila terdapat asap hasil marking\n- Melakukan pengecekan mesin:\n-- Lensa dalam kondisi bersih dan tidak tergores\n-- Fume extractor / blower penghisap asap berfungsi\n-- Kabel, grounding, dan tombol emergency stop berfungsi normal\n- Menyalakan mesin sesuai urutan: power utama, laser source, lalu komputer dan software marking\n- Menyiapkan file desain sesuai instruksi produksi (pastikan versi terbaru)\n- Waktu persiapan: maksimal 10 (sepuluh) menit\n4.2 Setting Mesin dan Marking Pertama\n- Menggunakan parameter standar (power, speed, frequency) sesuai jenis material yang tercatat di tabel parameter\n- Dilarang mengubah parameter standar tanpa persetujuan Supervisor; setiap perubahan wajib dicatat\n- Mengatur fokus (tinggi lensa) sesuai ketebalan dan bentuk benda kerja\n- Menggunakan jig / fixture agar posisi marking seragam pada setiap part\n- Melakukan marking pertama (first piece) dan meminta persetujuan Supervisor atau QC sebelum marking massal\n4.3 Proses Marking\n- Memastikan benda kerja bersih dari oli, chip, dan debu sebelum dimarking\n- Memasang benda kerja pada jig dengan posisi yang benar\n- Menjalankan preview (sinar penunjuk) untuk memastikan posisi sebelum marking\n- Dilarang memasukkan tangan ke area sinar saat laser aktif\n- Tidak diperbolehkan meninggalkan mesin dalam kondisi berjalan\n- Menyusun part yang sudah dimarking secara rapi dan terpisah dari part yang belum dimarking\n- Waktu pemasangan dan pengambilan benda kerja: maksimal 1 (satu) menit per part\n4.4 Pengendalian Kualitas (Basic by Operator)\n- Melakukan pengecekan visual setiap part, memastikan:\n-- Tulisan dan logo terbaca jelas, tidak buram atau terlalu tipis\n-- Posisi tidak miring atau bergeser\n-- Tidak gosong atau meleleh\n-- Kode produk dan nomor batch benar\n- Membandingkan hasil dengan sampel standar setiap 50 (lima puluh) pcs\n- Memisahkan part NG, memberi tanda NG, dan melaporkan kepada Supervisor\n- Dilarang melakukan marking ulang pada part NG tanpa instruksi Supervisor\n4.5 Setelah Pekerjaan\n- Mematikan mesin sesuai prosedur (urutan terbalik dari saat menyalakan)\n- Membersihkan lensa dengan alat dan cairan khusus; dilarang menyentuh lensa dengan tangan\n- Membersihkan area kerja dan filter fume extractor sesuai jadwal\n- Menghitung hasil produksi:\n-- Total part dimarking\n-- Part OK\n-- Part NG\n- Mengisi laporan produksi harian dan menyerahkan part ke proses berikutnya beserta catatan jumlah"
+    },
+    {
+     "j": "Keselamatan kerja (K3)",
+     "isi": "- Wajib menggunakan kacamata pelindung laser setiap saat selama mesin menyala\n- Dilarang melihat langsung sinar laser maupun pantulannya\n- Dilarang mengoperasikan mesin tanpa pelatihan atau wewenang\n- Fume extractor wajib menyala selama proses marking karena asap hasil marking berbahaya bila terhirup\n- Jauhkan bahan mudah terbakar dari area mesin\n- Jika terjadi gangguan, tekan tombol emergency stop dan laporkan kepada Supervisor\n- Dilarang membongkar laser source atau komponen listrik mesin\n- Segera laporkan jika terjadi kecelakaan"
+    },
+    {
+     "j": "Dokumen terkait",
+     "isi": "- File desain marking per produk\n- Tabel parameter marking per material\n- Form checklist mesin harian\n- Form QC\n- Laporan produksi harian"
+    },
+    {
+     "j": "Indikator kinerja (KPI)",
+     "isi": "- Target output: ≥ 95% dari target harian\n- Tingkat part NG: ≤ 1%\n- Kesalahan kode / file marking: 0 kejadian\n- Laporan harian tepat waktu: 100%\n- Kepatuhan SOP: 100%\n- Kehadiran: ≥ 98%"
+    },
+    {
+     "j": "Sanksi",
+     "isi": "Setiap pelanggaran terhadap SOP ini akan dikenakan sanksi sesuai dengan peraturan perusahaan yang berlaku."
+    }
+   ],
+   "penutup": "",
+   "ttd": [
+    {
+     "l": "Dibuat oleh",
+     "n": "Putri Ayu Salamah",
+     "j": "HRD"
+    },
+    {
+     "l": "Diperiksa oleh",
+     "n": "Wawan Anjani",
+     "j": "General Manager"
+    },
+    {
+     "l": "Disetujui oleh",
+     "n": "Eep Sopandi",
+     "j": "Owner"
+    }
+   ],
+   "riwayat": [],
+   "sumber": "Disusun baru (Desember 2026)"
+  }
+ }
+}

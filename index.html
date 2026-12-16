@@ -3623,7 +3623,15 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-04-arsip-kpi-2026',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-16-sop-tambahan',run:async db=>{
+  // SOP Gudang & Packing dan SOP HRD (dokumen yang sudah berlaku) serta SOP Laser Marking (disusun baru, masih Draf) dimasukkan sekali.
+  // SOP dengan ID yang sama tidak ditimpa.
+  let n=0;while(!S.ready.sop&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.sop)throw new Error('data SOP belum termuat');
+  const r=await fetch('data/sop-tambahan.json',{cache:'no-store'});if(!r.ok)throw new Error('file SOP tambahan tidak ditemukan');const src=(await r.json()).sop||{};const out=[];
+  for(const id in src){if(S.sop[id])continue;const d=Object.assign({},src[id],{diubah:new Date().toISOString()});await db.doc('sop/'+id).set(d);S.sop[id]=d;out.push(d.nomor)}
+  if(out.length){logAct('data','Memasukkan SOP tambahan',{ket:out.length+' SOP: '+out.join(', ')});render()}
+  return out.length?[out.length+' SOP ditambahkan']:[]}},
+{id:'2026-12-04-arsip-kpi-2026',run:async db=>{
   // KPI 2026 (indikator tanpa target jelas) diarsipkan atas permintaan HRD; KPI disusun ulang mulai 2027.
   // Salinan lengkap di arsip/kpi-2026 (dibaca/dikembalikan bila perlu). Arsip ditulis dulu; bila gagal tidak ada yang dihapus.
   let n=0;while(!(S.ready.kpiN&&S.ready.kpiD&&S.ready.emps)&&n++<400)await new Promise(r=>setTimeout(r,50));if(!(S.ready.kpiN&&S.ready.kpiD&&S.ready.emps))throw new Error('data KPI belum termuat');
