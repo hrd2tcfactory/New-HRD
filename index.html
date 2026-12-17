@@ -3917,9 +3917,9 @@ const MIGRATIONS=[{id:'2026-12-17-pic',run:async db=>{
     await ref.set({empId:e.id,nama:e.nama,hp:picNormHp(e.wa),aktif:true,gantiPass:true,passHash:'',passSalt:'',dev:[],ses:[],gagal:0,kunci:0,dibuat:new Date().toISOString()});out.push(e.nama)}
   if(gagal.length)logAct('data','Akses PIC belum ditambahkan otomatis',{ket:gagal.join(', ')+' — tambahkan lewat Pengaturan → Akses PIC'});
   return (out.length?['akses PIC: '+out.join(', ')]:[]).concat(gagal.length?['PIC belum ketemu: '+gagal.join(', ')+' (tambah manual di Pengaturan → Akses PIC)']:[])}},
-{id:'2026-12-17-cuti-libur',run:async db=>{
-  // Tanggal merah (selain Minggu) tidak dihitung cuti untuk Indrie, Samia, Restu, Yahya, Wawan (Data karyawan → Cuti).
-  const out=[],gagal=[];for(const n of ['Indrie','Samia','Restu','Yahya','Wawan']){const f=cariNama(n);if(f.length!==1){gagal.push(n+(f.length?' (ada '+f.length+' nama mirip)':' (tidak ditemukan)'));continue}
+{id:'2026-12-17-cuti-libur-2',run:async db=>{
+  // Tanggal merah (selain Minggu) tidak dihitung cuti untuk 5 karyawan ini (Data karyawan → Cuti). Nama lengkap dari HRD.
+  const out=[],gagal=[];for(const n of ['Wawan Anjani','Indrie Noerlianti','Samia Stepany','Mohamad Yahya Aulia','Restu Purnomo']){const f=cariNama(n);if(f.length!==1){gagal.push(n+(f.length?' (ada '+f.length+' nama mirip)':' (tidak ditemukan)'));continue}
     await db.doc('employees/'+f[0].id).update({cutiLiburBebas:true});out.push(f[0].nama)}
   if(gagal.length)logAct('data','Tanda tanggal merah tidak dihitung cuti belum dipasang',{ket:gagal.join(', ')+' — centang di Data karyawan → Cuti'});
   return (out.length?['tanggal merah tidak dihitung cuti: '+out.join(', ')]:[]).concat(gagal.length?['belum ketemu: '+gagal.join(', ')+' (centang di Data karyawan → Cuti)']:[])}},
