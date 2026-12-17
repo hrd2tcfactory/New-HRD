@@ -1738,7 +1738,7 @@ function cutiBcaDialog(){
     '<div class="form"><label>Keterangan di mutasi (opsional, maks. 18 huruf)<input id="bca_remark" maxlength="18" value="" placeholder="Kosongkan seperti template, atau mis. '+esc(('SISA CUTI '+y).slice(0,18))+'"></label>'+
     '<label>Awalan Transaction ID<input id="bca_prefix" maxlength="12" value="CUTI'+String(y).slice(2)+'"><span class="hint">Harus beda dari ID transfer gaji dalam 3 bulan terakhir.</span></label>'+
     '<label class="full">Email notifikasi transfer berhasil<input id="bca_email" type="email" value="'+esc(email)+'"></label></div>'+
-    '<div class="row"><button class="btn primary" data-act="cutiBcaGo"'+(out.length?'':' disabled')+'>Unduh file BCA</button><button class="btn" data-act="cutiRekap">Unduh rekap (Excel)</button><button class="btn" data-act="closeModal">Batal</button></div>');
+    '<div class="row"><button class="btn primary" data-act="cutiBcaGo"'+(out.length?'':' disabled')+'>Unduh file BCA</button><button class="btn" data-act="cslPick">Kirim slip via email…</button><button class="btn" data-act="cslPdf">Unduh slip (PDF)</button><button class="btn" data-act="cutiRekap">Unduh rekap (Excel)</button><button class="btn" data-act="closeModal">Batal</button></div>');
 }
 async function cutiBcaGo(){
   if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
@@ -1763,11 +1763,75 @@ async function cutiRekap(){
   try{await S.dl.save({filename:'Rekap Sisa Cuti '+cutiYrLbl(y).replace('/','-')+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('Rekap sisa cuti diunduh.')}
   catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}
 }
+// ===== Slip uang sisa cuti =====
+// Hanya karyawan aktif dengan sisa cuti > 0 dan nilai > 0. Angka sama dengan file BCA sisa cuti (cutiCairRows).
+function cslRows(y){const {out,bad}=cutiCairRows(y);return out.concat(bad).filter(x=>x.amt>0).sort((a,b)=>byRank(a.e,b.e))}
+function cslYear(){return S.cutiYear!=null?S.cutiYear:cutiYearOf(new Date())}
+function cslSent(y){return (((S.settings||{}).cutiSlipKirim||{})[y])||{}}
+function drawCutiSlip(doc,x,y){
+  const e=x.e,st=S.settings||{};const L=10,R=138;let yy=15;const kuota=kuotaFor(e,y),used=awalFor(e,y)+cutiUsed(e,y);
+  let tx=L;if(st.logo){try{const pr=doc.getImageProperties(st.logo);const k=Math.min(24/pr.width,12/pr.height);doc.addImage(st.logo,'PNG',L,yy-6,pr.width*k,pr.height*k);tx=L+pr.width*k+3}catch(err){}}
+  doc.setTextColor(...PDF_FG);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(st.nama||'',tx,yy);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_MUTED);doc.text(doc.splitTextToSize((st.alamat||'')+' · Slip uang sisa cuti',62)[0],tx,yy+4.5);
+  doc.setTextColor(...PDF_FG);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Sisa Cuti '+cutiYrLbl(y),R,yy,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_MUTED);
+  const {from,to}=cutiRange(y);doc.text(fmtD(from)+' – '+fmtD(to),R,yy+4.5,{align:'right'});
+  yy+=st.logo?8:7.5;doc.setDrawColor(...PDF_FG);doc.setLineWidth(.6);doc.line(L,yy,R,yy);yy+=5;
+  const kv=(k,v,xx)=>{doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...PDF_MUTED);doc.text(k.toUpperCase(),xx,yy);doc.setTextColor(...PDF_FG);doc.setFontSize(9);doc.text(doc.splitTextToSize(String(v||'—'),58)[0],xx,yy+4)};
+  kv('Nama',e.nama,L);kv('ID · Jabatan',e.id+' · '+(e.jabatan||''),L+66);yy+=10;kv('Status',e.status,L);kv('Rekening',e.rekening||'—',L+66);yy+=9;
+  const W=R-L,cw=W/3,ch=8;doc.setDrawColor(...PDF_LINE);doc.setLineWidth(.25);doc.roundedRect(L,yy,W,ch,1.6,1.6,'S');
+  [['Kuota cuti',kuota],['Cuti terpakai',used],['Sisa cuti',x.sisa]].forEach(([n,v],i)=>{const xx=L+i*cw;if(i)doc.line(xx,yy,xx,yy+ch);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...PDF_MUTED);doc.text(n,xx+2.5,yy+3.4);
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...PDF_FG);doc.text(String(v),xx+2.5,yy+7);const vw=doc.getTextWidth(String(v));doc.setFont('helvetica','normal');doc.setFontSize(6);doc.setTextColor(...PDF_MUTED);doc.text('hari',xx+2.5+vw+1,yy+7)});
+  doc.setFontSize(6);doc.text('Periode'+cutiLabel(y).replace(/^periode/,'')+' · dihitung per '+fmtD(todayISO()),L,yy+ch+3);yy+=ch+9;
+  doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...PDF_MUTED);doc.text('PERHITUNGAN',L,yy);yy+=3.5;
+  const pemb=(+e.pembagi)||24;
+  [['Gaji pokok',rp(+e.gajiPokok||0)],['Gaji per hari (gaji pokok ÷ '+pemb+')',rp(Math.round(x.harian))],['Sisa cuti × gaji per hari ('+x.sisa+' × '+rp(Math.round(x.harian))+')',rp(x.amt)]].forEach(a=>{
+    doc.setFontSize(8);doc.setTextColor(...PDF_FG);doc.text(a[0],L,yy+3);doc.text(a[1],R,yy+3,{align:'right'});yy+=5.4;
+    doc.setDrawColor(...PDF_LINE);doc.setLineWidth(.2);doc.setLineDashPattern([.6,.6],0);doc.line(L,yy-.9,R,yy-.9);doc.setLineDashPattern([],0)});
+  yy+=3;doc.setFillColor(...PDF_SOFT);doc.roundedRect(L,yy,R-L,11,1.8,1.8,'F');doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...PDF_FG);doc.text('Uang sisa cuti diterima',L+3,yy+6.8);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...PDF_ACC);doc.text('Rp '+rp(x.amt),R-3,yy+7.3,{align:'right'});yy+=15;
+  doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(...PDF_MUTED);const tb=doc.splitTextToSize('Terbilang: '+terbilang(x.amt),R-L);doc.text(tb,L,yy);yy+=tb.length*3.6+3;
+  doc.setFont('helvetica','normal');const nt=doc.splitTextToSize('Dibayarkan ke rekening di atas. Jika ada yang tidak sesuai, hubungi HRD.',R-L);doc.text(nt,L,yy);yy+=nt.length*3.6+5;
+  doc.setFontSize(8);[['Dibuat oleh',st.pembuat],['Mengetahui',st.mengetahui],['Penerima',e.nama]].forEach((c,i)=>{const xx=L+i*((R-L)/3);doc.setTextColor(...PDF_MUTED);doc.text(c[0],xx,yy);doc.setTextColor(...PDF_FG);doc.text(doc.splitTextToSize(String(c[1]||''),38)[0],xx,yy+9)});
+}
+function cslDoc(rows,y){const doc=new jspdf.jsPDF({unit:'mm',format:'a5'});rows.forEach((x,i)=>{if(i)doc.addPage();drawCutiSlip(doc,x,y)});return doc}
+function cslName(x,y){return 'Slip Sisa Cuti '+x.e.nama+' '+cutiYrLbl(y).replace('/','-')+'.pdf'}
+async function cslPdf(){
+  if(!window.jspdf){toast('Pustaka PDF belum termuat. Coba lagi sebentar.');return}
+  if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  const y=cslYear();const rows=cslRows(y);if(!rows.length){toast('Tidak ada karyawan dengan sisa cuti.');return}
+  try{await S.dl.save({filename:'Slip Sisa Cuti Semua '+cutiYrLbl(y).replace('/','-')+'.pdf',data:new Blob([cslDoc(rows,y).output('arraybuffer')])});toast('Slip sisa cuti diunduh ('+rows.length+' orang).')}
+  catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal ('+(e&&e.code||'error')+').')}
+}
+function cslPick(){const y=cslYear();const rows=cslRows(y);const sk=cslSent(y);const em=id=>((S.emps[id]||{}).email||'').trim();
+  if(!S.cslSel||S.cslSel.y!==y){S.cslSel={y,ids:{}};rows.forEach(x=>{if(em(x.e.id)&&!sk[x.e.id])S.cslSel.ids[x.e.id]=true})}const sel=S.cslSel.ids;
+  const n=rows.filter(x=>sel[x.e.id]&&em(x.e.id)).length;const noMail=rows.filter(x=>!em(x.e.id)).length;
+  openModal('<h3>Kirim slip sisa cuti '+esc(cutiYrLbl(y))+'</h3><p class="note" style="margin:0">Hanya karyawan yang masih punya sisa cuti. Slip PDF dikirim ke email masing-masing. Angka dihitung per hari ini.'+(noMail?' <b>'+noMail+'</b> orang belum punya email (isi di data karyawan).':'')+'</p>'+
+   '<div class="row"><button class="btn" data-act="cslSet" data-id="all">Pilih semua</button><button class="btn" data-act="cslSet" data-id="belum">Pilih yang belum terkirim</button><button class="btn ghost" data-act="cslSet" data-id="none">Kosongkan</button></div>'+
+   '<div class="tablewrap" style="max-height:52vh"><table><thead><tr><th style="width:34px"></th><th>Karyawan</th><th class="num">Sisa</th><th class="num">Nilai</th><th>Email</th><th>Status</th></tr></thead><tbody>'+
+   rows.map(x=>{const m=em(x.e.id);return '<tr><td><input type="checkbox" data-cslpick="'+esc(x.e.id)+'"'+(sel[x.e.id]&&m?' checked':'')+(m?'':' disabled')+' aria-label="Kirim ke '+esc(x.e.nama)+'"></td><td><div class="name">'+esc(x.e.nama)+'</div><div class="sub">'+esc(x.e.id)+' · '+esc(x.e.jabatan||'')+'</div></td><td class="num">'+x.sisa+' hr</td><td class="num">'+rp(x.amt)+'</td><td class="sub">'+(m?esc(m):'belum diisi')+'</td><td>'+(sk[x.e.id]?'<span class="pill p-ok">Terkirim '+esc(fmtD(String(sk[x.e.id]).slice(0,10)))+'</span>':'<span class="pill p-mute">Belum</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'+
+   '<div class="row"><button class="btn primary" data-act="cslGo" id="cslBtn"'+(n?'':' disabled')+'>'+(n?'Kirim ke '+n+' orang':'Belum ada yang dipilih')+'</button><button class="btn" data-act="cutiBca">Kembali</button></div>')}
+function cslCount(){const sel=(S.cslSel||{}).ids||{};const ids=Object.keys(sel).filter(id=>sel[id]&&((S.emps[id]||{}).email||'').trim());const b=document.getElementById('cslBtn');if(b){b.disabled=!ids.length;b.textContent=ids.length?'Kirim ke '+ids.length+' orang':'Belum ada yang dipilih'}return ids}
+async function cslSend(ids){
+  if(!window.jspdf){toast('Pustaka PDF belum termuat. Coba lagi sebentar.');return}
+  if(!S.getToken){toast('Kirim email tidak tersedia di tampilan ini.');return}
+  const y=cslYear();const rows=cslRows(y).filter(x=>ids.includes(x.e.id));const token=await S.getToken();const res=[];const at=new Date().toISOString();
+  for(let i=0;i<rows.length;i++){const x=rows[i];toast('Mengirim '+(i+1)+' dari '+rows.length+'…');
+    const doc=cslDoc([x],y);const u8=new Uint8Array(doc.output('arraybuffer'));let bin='';for(let j=0;j<u8.length;j+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(j,j+0x8000));
+    let r;try{const resp=await fetch('/api/kirim-slip',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({jenis:'cuti',to:S.emps[x.e.id].email.trim(),nama:x.e.nama,periode:cutiYrLbl(y),rentang:cutiLabel(y),sisa:x.sisa,nilai:'Rp '+rp(x.amt),perusahaan:(S.settings||{}).nama,filename:cslName(x,y),pdfBase64:btoa(bin)})});
+      const j=await resp.json().catch(()=>({}));r=resp.ok?{ok:true}:{ok:false,err:j.error||('HTTP '+resp.status)}}catch(err){r={ok:false,err:'koneksi gagal'}}
+    res.push(Object.assign({id:x.e.id,nama:x.e.nama},r));await new Promise(z=>setTimeout(z,600))}
+  const ok=res.filter(x=>x.ok),bad=res.filter(x=>!x.ok);
+  if(ok.length){const m=Object.assign({},cslSent(y));ok.forEach(x=>m[x.id]=at);try{await S.db.doc('settings/company').update({['cutiSlipKirim.'+y]:m});S.settings.cutiSlipKirim=Object.assign({},S.settings.cutiSlipKirim,{[y]:m})}catch(e){console.error(e)}
+    logAct('akses','Mengirim slip sisa cuti via email',{ket:ok.length+' terkirim, '+bad.length+' gagal · '+cutiYrLbl(y)})}
+  openModal('<h3>Hasil kirim slip sisa cuti '+esc(cutiYrLbl(y))+'</h3><p class="note" style="margin:0"><b>'+ok.length+'</b> terkirim, <b>'+bad.length+'</b> gagal.</p>'+
+   (bad.length?'<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Alasan</th></tr></thead><tbody>'+bad.map(x=>'<tr><td>'+esc(x.id+' '+x.nama)+'</td><td class="sub">'+esc(x.err)+'</td></tr>').join('')+'</tbody></table></div>':'')+
+   '<div class="row"><button class="btn" data-act="closeModal">Tutup</button></div>')}
 function vLeave(){
   const emps=empList();const cur=cutiYearOf(new Date());if(S.cutiYear==null)S.cutiYear=cur;const y=S.cutiYear;const awal=y===cutiAwalYear();
   const nav='<div class="period"><button class="btn ghost icon" data-act="cyPrev" aria-label="Tahun cuti sebelumnya">‹</button><div class="lbl"><b>Tahun cuti '+cutiYrLbl(y)+'</b><small>'+cutiLabel(y)+'</small></div><button class="btn ghost icon" data-act="cyNext" aria-label="Tahun cuti berikutnya">›</button></div>';
   const reset=cutiRange(cur+1).from;
-  return topbar('Cuti',false,'<button class="btn" data-act="cutiBca">File transfer BCA</button>'+nav)+
+  return topbar('Cuti',false,'<button class="btn" data-act="cutiBca">Uang sisa cuti</button>'+nav)+
   '<p class="note intro" style="margin:0">Saldo cuti diperbarui setiap awal periode absen '+MONTHS[cutiStartMonth()-1]+' (tanggal '+cutoff()+'). Pembaruan berikutnya: <b>'+fmtD(reset)+'</b>. Sisa = kuota − cuti terpakai'+(awal?' sebelum sistem (sheet CUTI lama)':'')+' − hari berkode C di absensi dalam tahun cuti ini. Kuota bisa diubah langsung di tabel'+(awal?'':'; bawaan '+((S.settings&&+S.settings.kuotaCutiDefault)||12)+' hari dari Pengaturan')+'.</p>'+
   '<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th class="num">Kuota</th>'+(awal?'<th class="num">Terpakai (sebelum sistem)</th>':'')+'<th class="num">Terpakai (absensi)</th><th class="num">Sisa</th></tr></thead><tbody>'+
   emps.map(e=>{const k=kuotaFor(e,y);const u=cutiUsed(e,y);const sisa=k-awalFor(e,y)-u;return '<tr><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan)+'</div></td><td class="num"><input class="cellin" style="width:56px" type="number" min="0" step="1" data-kuota="'+esc(e.id)+'" value="'+k+'" aria-label="Kuota cuti '+esc(e.nama)+'"></td>'+(awal?'<td class="num">'+awalFor(e,y)+'</td>':'')+'<td class="num">'+u+'</td><td class="num"><span class="pill '+(sisa<=0?'p-bad':sisa<=2?'p-warn':'p-ok')+'">'+sisa+' hari</span></td></tr>'}).join('')+
@@ -3427,6 +3491,10 @@ document.addEventListener('click',async ev=>{
   if(a==='cutiBca')return cutiBcaDialog();
   if(a==='cutiBcaGo')return cutiBcaGo();
   if(a==='cutiRekap')return cutiRekap();
+  if(a==='cslPdf')return cslPdf();
+  if(a==='cslPick')return cslPick();
+  if(a==='cslSet'){const y=cslYear();const sk=cslSent(y);const ids={};if(id!=='none')cslRows(y).forEach(x=>{if(((S.emps[x.e.id]||{}).email||'').trim()&&(id==='all'||!sk[x.e.id]))ids[x.e.id]=true});S.cslSel={y,ids};return cslPick()}
+  if(a==='cslGo'){const ids=cslCount();if(!ids.length)return;closeModal();S.cslSel=null;return cslSend(ids)}
   if(a==='mailAllRevGo'){closeModal();return mailSlips(payEmps().map(e=>e.id).filter(id=>(S.emps[id]||{}).email),true)}
   if(a==='mailAllRev')return mailAll(true);
   if(a==='mailAllGo'){closeModal();return mailSlips(payEmps().map(e=>e.id).filter(id=>(S.emps[id]||{}).email))}
@@ -3608,6 +3676,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.ttd){if(t.files&&t.files[0])ttdLoad(t.files[0],t.dataset.ttd);return}
   if(t.dataset.ttdfile){if(t.files&&t.files[0]&&S.ttdEd)ttdFile(t.files[0]);return}
   if(t.dataset.kuota){const id=t.dataset.kuota,y=S.cutiYear,v=Math.max(0,+t.value||0);const e=S.emps[id];if(!e)return;const pk=kuotaFor(e,y);const e0=clone(e);e.kuotaTahun=Object.assign({},e.kuotaTahun,{[y]:v});queuePatch('employees/'+id,{kuotaTahun:{[y]:v}});if(pk!==v){histDoc('Kuota cuti '+e.nama,'data','employees/'+id,e0,e,'emps',id)}if(pk!==v)logAct('data','Mengubah kuota cuti '+cutiYrLbl(y)+' · '+e.nama,{dari:pk+' hari',ke:v+' hari'});S.dirty=true;return}
+  if(t.dataset.cslpick){const sel=((S.cslSel=S.cslSel||{y:cslYear(),ids:{}}).ids);sel[t.dataset.cslpick]=t.checked;cslCount();return}
   if(t.dataset.mailpick){const sel=(S.mailSel=S.mailSel&&S.mailSel.key===S.periodKey?S.mailSel:{key:S.periodKey,ids:{}}).ids;sel[t.dataset.mailpick]=t.checked;mailPickCount();return}
   if(t.dataset.telatket){if(isLocked()){toast('Periode ini sudah dikunci.');render(true);return}const id=t.dataset.telatket,d=t.dataset.d,v=!!t.checked;const pv=!!(((P().telatKet||{})[id]||{})[d]);
     patchPeriod({telatKet:{[id]:{[d]:v}}});histPer('Keterangan telat '+enm(id)+', '+fmtD(d),'absen',S.periodKey,{telatKet:{[id]:{[d]:pv}}},{telatKet:{[id]:{[d]:v}}});

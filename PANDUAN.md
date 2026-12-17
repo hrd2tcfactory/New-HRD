@@ -142,4 +142,8 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 
 **Tren bulanan** ada di bawah **Gaji → Laporan**: grafik pengeluaran gaji, lembur, tingkat kehadiran, dan hari tidak masuk per jenis (izin, sakit, cuti, alpha) untuk 6 atau 12 bulan terakhir. Bulan yang belum dikunci berwarna lebih muda karena angkanya masih bisa berubah. Tombol **Tabel** menampilkan angkanya, dan **Unduh Excel** laporan ikut berisi sheet *TREN BULANAN*.
 
-**Uang sisa cuti:** di halaman **Cuti**, tombol **File transfer BCA** menghitung sisa cuti × gaji per hari (gaji pokok ÷ pembagi) untuk tahun cuti yang sedang dibuka. Tersedia **Unduh file BCA** (template Multi Payroll yang sama dengan gaji) dan **Unduh rekap (Excel)** berisi kuota, terpakai, sisa, gaji per hari, dan nilainya. Karyawan tanpa rekening BCA 10 digit tidak masuk file BCA tetapi tetap ada di rekap.
+**Uang sisa cuti:** di halaman **Cuti**, tombol **Uang sisa cuti** menghitung sisa cuti × gaji per hari (gaji pokok ÷ pembagi) untuk tahun cuti yang sedang dibuka. Tersedia **Unduh file BCA** (template Multi Payroll yang sama dengan gaji) dan **Unduh rekap (Excel)** berisi kuota, terpakai, sisa, gaji per hari, dan nilainya. Karyawan tanpa rekening BCA 10 digit tidak masuk file BCA tetapi tetap ada di rekap.
+
+**Slip sisa cuti:** di jendela yang sama ada dua tombol:
+- **Kirim slip via email…** mengirim slip PDF ke email masing-masing karyawan. Hanya karyawan yang masih punya sisa cuti yang ikut, dan statusnya tercatat "Terkirim".
+- **Unduh slip (PDF)** mengunduh semua slip dalam satu file.

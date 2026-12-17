@@ -30,6 +30,13 @@ function revisiHtml(nama, periode, firma) {
     '<p>Terima kasih atas kerja sama dan kontribusi Anda selama ini.</p><p>Salam,<br>' + firma + '</p>';
 }
 
+function cutiHtml(nama, periode, rentang, sisa, nilai, firma) {
+  return '<p>Halo ' + esc(nama) + ',</p>' +
+    '<p>Berikut slip uang sisa cuti Anda tahun cuti <b>' + esc(periode) + '</b>' + (rentang ? ' (' + esc(String(rentang).slice(0, 120)) + ')' : '') + '.' +
+    (sisa != null && nilai ? ' Sisa cuti <b>' + esc(String(sisa).slice(0, 6)) + ' hari</b> diuangkan sebesar <b>' + esc(String(nilai).slice(0, 30)) + '</b>.' : '') + ' Rinciannya ada di file PDF terlampir.</p>' +
+    '<p>Dokumen ini bersifat rahasia. Jika ada yang tidak sesuai, hubungi HRD.</p><p>Terima kasih,<br>' + firma + '</p>';
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Metode tidak diizinkan.' });
@@ -37,7 +44,7 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: 'Server belum diatur (GMAIL_USER, GMAIL_APP_PASSWORD, ALLOWED_EMAILS).' });
   if (!(await verifyHrd(req))) return res.status(401).json({ error: 'Tidak berwenang. Masuk ulang sebagai HRD.' });
 
-  const { to, nama, periode, rentang, filename, pdfBase64, perusahaan, revisi } = req.body || {};
+  const { to, nama, periode, rentang, filename, pdfBase64, perusahaan, revisi, jenis, sisa, nilai } = req.body || {};
   if (!EMAIL_RE.test(to || '')) return res.status(400).json({ error: 'Alamat email tidak valid.' });
   if (!pdfBase64 || typeof pdfBase64 !== 'string' || pdfBase64.length > 3_000_000)
     return res.status(400).json({ error: 'Lampiran PDF tidak valid.' });
@@ -46,8 +53,8 @@ module.exports = async (req, res) => {
   const mail = {
     from: '"' + String(perusahaan || 'HRD').replace(/["\r\n]/g, '') + '" <' + process.env.GMAIL_USER + '>',
     to,
-    subject: (revisi ? '[REVISI] ' : '') + 'Slip Gaji ' + periode + ' - ' + nama,
-    html: revisi ? revisiHtml(nama, periode, firma) : '<p>Halo ' + esc(nama) + ',</p><p>Berikut slip gaji Anda periode <b>' + esc(periode) + '</b>' +
+    subject: jenis === 'cuti' ? 'Slip Uang Sisa Cuti ' + periode + ' - ' + nama : (revisi ? '[REVISI] ' : '') + 'Slip Gaji ' + periode + ' - ' + nama,
+    html: jenis === 'cuti' ? cutiHtml(nama, periode, rentang, sisa, nilai, firma) : revisi ? revisiHtml(nama, periode, firma) : '<p>Halo ' + esc(nama) + ',</p><p>Berikut slip gaji Anda periode <b>' + esc(periode) + '</b>' +
       (rentang ? ' (' + esc(rentang) + ')' : '') + '. File PDF terlampir.</p>' +
       '<p>Dokumen ini bersifat rahasia. Jika ada yang tidak sesuai, hubungi HRD.</p><p>Terima kasih,<br>' + firma + '</p>',
     attachments: [{ filename: String(filename || 'Slip Gaji.pdf'), content: pdfBase64, encoding: 'base64', contentType: 'application/pdf' }],
