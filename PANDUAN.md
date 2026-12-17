@@ -147,3 +147,28 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 **Slip sisa cuti:** di jendela yang sama ada dua tombol:
 - **Kirim slip via email…** mengirim slip PDF ke email masing-masing karyawan. Hanya karyawan yang masih punya sisa cuti yang ikut, dan statusnya tercatat "Terkirim".
 - **Unduh slip (PDF)** mengunduh semua slip dalam satu file.
+
+## Pengajuan cuti & SPKL dari HP karyawan
+
+Karyawan mengisi pengajuan cuti, sakit, izin, atau SPKL lembur sendiri di **/form** (contoh: newhrdsistem.vercel.app/form).
+- **Masuk:** dengan nomor WhatsApp yang terdaftar di data karyawan, tanpa login.
+- **Aturan:**
+  - Cuti tahunan diajukan paling lambat H-7.
+  - Sakit dan izin boleh diajukan menyusul, paling lama 14 hari ke belakang.
+  - SPKL wajib diajukan sebelum lembur dimulai.
+
+**Alur:**
+1. Karyawan mengirim pengajuan.
+2. Atasan menerima email berisi tombol **Setujui / Tolak**.
+3. Pengajuan yang disetujui atasan muncul di **Absensi → Pengajuan**. Penerima email Pengingat juga diberi tahu.
+4. HRD klik **Setujui**:
+   - absensi otomatis terisi C (cuti), S (sakit), atau I (izin);
+   - SPKL per jam masuk ke Lembur, SPKL Minggu/tanggal merah menjadi kode LM/LTM;
+   - SPKL mendapat nomor (SPKL/tahun/bulan/urut) dan bisa diunduh sebagai PDF;
+   - karyawan diberi tahu lewat email.
+
+**Persiapan sekali saja:**
+1. Isi **FIREBASE_SERVICE_ACCOUNT** di Vercel (langkahnya sama dengan pengingat email otomatis), lalu Redeploy.
+2. Di **Absensi → Pengajuan**, isi daftar **Atasan** (nama dan email).
+3. Pastikan nomor WhatsApp karyawan di data karyawan sudah benar.
+4. Bagikan link form (tombol **Salin link form**).
