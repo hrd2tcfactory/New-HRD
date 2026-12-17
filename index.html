@@ -686,9 +686,9 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 
 // ---------- nav ----------
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
-const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','ngaji']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','empAll','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
-const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 const ATT_MODE=[['hari','Harian'],['tabel','Sebulan'],['jam','Jam scan']];
 function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';
@@ -716,7 +716,7 @@ function render(force){
   if(!S.db){main.innerHTML=S.dbMissing?'<div class="panel empty"><b>Database tidak bisa dibuka di tampilan ini.</b><br>Buka halaman ini lewat claude.ai dalam keadaan masuk (login) agar data HRD bisa dibaca dan disimpan.</div>':'<div class="empty">Memuat data HRD…</div>';return}
   if(!S.ready.emps||!S.ready.settings){main.innerHTML='<div class="empty">Memuat data HRD…</div>';return}
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
-  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
+  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,ngaji:vNgaji,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
   lsSet('hrd.sub.'+navGrupOf(S.tab)[0],S.tab);
   main.innerHTML=subTabs()+f();if(S.tab==='org')requestAnimationFrame(orgLines);if(S.tab==='set')setTabsApply();
   const gw2=main.querySelector('.tablewrap');if(gw2&&!force){gw2.scrollLeft=gl;gw2.scrollTop=gt}
@@ -1717,6 +1717,37 @@ async function saveLoan(id){
   if(await saveDoc('loans/'+nid,l)){histDoc((id?'Ubah':'Catat')+' kasbon '+enm(l.empId),'gaji','loans/'+nid,l0,l,'loans',nid);logAct('gaji',(id?'Mengubah':'Mencatat')+' kasbon · '+enm(l.empId),{ket:'Rp '+rp(l.jumlah)+', cicilan Rp '+rp(l.cicilan)});S.loans[nid]=l;closeModal();toast('Kasbon disimpan.');render(true)}
 }
 
+// ===== Pengajian mingguan =====
+// Disimpan di settings/company.pengajian = {peserta:[{id,kuota,awal}], absen:[{id,empId,tgl,ket}]}. Disimpan sebagai array
+// karena update() menggabungkan map (kunci yang dihapus tidak akan hilang). Kuota = jatah boleh tidak hadir, tidak pernah direset.
+// Aturan: tidak hadir melebihi kuota = dikeluarkan dari perusahaan (tanpa potong gaji). Aplikasi hanya memberi tanda; HRD yang memproses.
+function ngCfg(){const g=(S.settings||{}).pengajian||{};return {peserta:(g.peserta||[]).slice(),absen:(g.absen||[]).slice()}}
+function ngStat(p,absen){const n=absen.filter(a=>a.empId===p.id).length;const used=(+p.awal||0)+n;const kuota=+p.kuota||5;return {used,kuota,sisa:kuota-used,n}}
+async function ngSave(g,msg,ket){setSaving(1);try{await S.db.doc('settings/company').update({pengajian:g});S.settings.pengajian=g;logAct('data',msg,{ket});render(true);return true}catch(e){handleErr(e);return false}finally{setSaving(-1)}}
+function ngPill(st){return st.sisa<0?'<span class="pill p-bad">Melewati kuota · dikeluarkan sesuai aturan</span>':st.sisa===0?'<span class="pill p-bad">Kuota habis · absen sekali lagi = dikeluarkan</span>':st.sisa===1?'<span class="pill p-warn">Sisa 1 kali</span>':'<span class="pill p-ok">Aman</span>'}
+function vNgaji(){const g=ngCfg();const ro=S.readonly;
+  const rows=g.peserta.map(p=>({p,e:S.emps[p.id],st:ngStat(p,g.absen)}));
+  const hist=g.absen.slice().sort((a,b)=>b.tgl.localeCompare(a.tgl));
+  return topbar('Pengajian',false,ro?'':'<button class="btn primary" data-act="ngAbsen">Catat tidak hadir</button><button class="btn" data-act="ngPeserta">Atur peserta</button>')+
+  '<p class="note" style="margin:0">Karyawan di bawah wajib menghadiri pengajian mingguan. Kuota = jatah boleh tidak hadir dan tidak direset. Tidak hadir melebihi kuota berarti dikeluarkan dari perusahaan (tanpa potong gaji). Aplikasi hanya memberi tanda; proses keluarnya tetap lewat data karyawan.</p>'+
+  '<div class="list">'+(rows.length?rows.map(({p,e,st})=>'<div class="li"><div class="t" style="flex:1;min-width:0"><div class="name">'+esc(e?e.nama:p.id)+'</div><div class="sub">'+esc(e?(e.id+' · '+(e.jabatan||'')):'karyawan tidak ditemukan')+' · tidak hadir '+st.used+' dari kuota '+st.kuota+(+p.awal?' (termasuk '+p.awal+' sebelum dicatat di aplikasi)':'')+'</div></div>'+
+    '<div style="text-align:right"><div class="name" style="font-size:20px'+(st.sisa<=0?';color:var(--bad,#c0392b)':'')+'">'+Math.max(st.sisa,0)+' <small class="sub">sisa</small></div>'+ngPill(st)+'</div></div>').join(''):'<div class="empty">Belum ada peserta. Klik Atur peserta.</div>')+'</div>'+
+  '<div class="panel"><h2>Riwayat tidak hadir<small>'+hist.length+' catatan</small></h2><div class="list">'+(hist.length?hist.map(a=>'<div class="li"><div class="t" style="flex:1"><div class="name">'+esc(enm(a.empId))+' · '+esc(HARI[parse(a.tgl).getDay()]+', '+fmtD(a.tgl))+'</div>'+(a.ket?'<div class="sub">'+esc(a.ket)+'</div>':'')+'</div>'+(ro?'':'<button class="btn ghost" data-act="ngDel" data-id="'+esc(a.id)+'">'+(S.armed==='ng'+a.id?'Klik lagi untuk hapus':'Hapus')+'</button>')+'</div>').join(''):'<div class="empty">Belum ada catatan tidak hadir.</div>')+'</div></div>'}
+function ngAbsenForm(){const g=ngCfg();if(!g.peserta.length){toast('Tambahkan peserta dulu.');return}
+  openModal('<h3>Catat tidak hadir pengajian</h3><div class="form"><label>Karyawan<select id="ng_emp">'+g.peserta.map(p=>{const st=ngStat(p,g.absen);return '<option value="'+esc(p.id)+'">'+esc(enm(p.id))+' (sisa '+Math.max(st.sisa,0)+')</option>'}).join('')+'</select></label>'+
+   '<label>Tanggal pengajian<input id="ng_tgl" type="date" value="'+todayISO()+'"></label><label class="full">Keterangan (opsional)<input id="ng_ket" type="text" maxlength="120" placeholder="mis. sakit, tanpa kabar"></label></div>'+
+   '<div class="row"><button class="btn primary" data-act="ngAbsenGo">Simpan</button><button class="btn" data-act="closeModal">Batal</button></div>')}
+async function ngAbsenGo(){const g=ngCfg();const empId=$('#ng_emp').value,tgl=$('#ng_tgl').value,ket=$('#ng_ket').value.trim();if(!tgl){toast('Isi tanggal.');return}
+  if(g.absen.some(a=>a.empId===empId&&a.tgl===tgl)){toast('Tanggal itu sudah tercatat.');return}
+  g.absen.push({id:'A'+Date.now().toString(36),empId,tgl,ket});const st=ngStat(g.peserta.find(p=>p.id===empId),g.absen);
+  if(await ngSave(g,'Mencatat tidak hadir pengajian · '+enm(empId),fmtD(tgl)+' · sisa '+st.sisa)){closeModal();toast(st.sisa<0?enm(empId)+' melewati kuota pengajian: sesuai aturan dikeluarkan.':st.sisa===0?'Kuota '+enm(empId)+' habis. Absen sekali lagi = dikeluarkan.':'Tercatat. Sisa '+st.sisa+' kali.')}}
+function ngPesertaForm(){const g=ngCfg();const by=Object.fromEntries(g.peserta.map(p=>[p.id,p]));
+  openModal('<h3>Peserta wajib pengajian</h3><p class="note" style="margin:0">Centang karyawan yang wajib hadir. "Sudah tidak hadir" = jumlah tidak hadir sebelum dicatat di aplikasi.</p><div class="tablewrap" style="max-height:55vh"><table><thead><tr><th style="width:34px"></th><th>Karyawan</th><th>Kuota</th><th>Sudah tidak hadir</th></tr></thead><tbody>'+
+   empList().map(e=>{const p=by[e.id];return '<tr><td><input type="checkbox" data-ngp="'+esc(e.id)+'"'+(p?' checked':'')+' aria-label="'+esc(e.nama)+'"></td><td><div class="name">'+esc(e.nama)+'</div><div class="sub">'+esc(e.id)+' · '+esc(e.jabatan||'')+'</div></td><td><input type="number" min="1" max="99" style="width:70px" id="ngk_'+esc(e.id)+'" value="'+(p?+p.kuota||5:5)+'"></td><td><input type="number" min="0" max="99" style="width:70px" id="nga_'+esc(e.id)+'" value="'+(p?+p.awal||0:0)+'"></td></tr>'}).join('')+'</tbody></table></div>'+
+   '<div class="row"><button class="btn primary" data-act="ngPesertaGo">Simpan</button><button class="btn" data-act="closeModal">Batal</button></div>')}
+async function ngPesertaGo(){const g=ngCfg();const peserta=[];document.querySelectorAll('[data-ngp]').forEach(c=>{if(!c.checked)return;const id=c.dataset.ngp;peserta.push({id,kuota:Math.max(1,+$('#ngk_'+id).value||5),awal:Math.max(0,+$('#nga_'+id).value||0)})});
+  g.peserta=peserta;if(await ngSave(g,'Mengubah peserta pengajian',peserta.map(p=>enm(p.id)).join(', ')||'tidak ada')){closeModal();toast('Peserta pengajian disimpan.')}}
+
 // ===== Cuti =====
 // Uang sisa cuti: sisa hari × gaji per hari (gaji pokok ÷ pembagi, sama seperti di Payroll). Karyawan aktif dengan sisa > 0.
 function cutiCairRows(y){
@@ -1940,6 +1971,7 @@ const PAGE_HELP={
  sop:['SOP (standar kerja) tiap divisi: tulis, simpan draf, tandai berlaku, unduh Word atau cetak.',['Klik + Buat SOP, pilih divisi dan mulai dari kerangka atau contoh.','Isi langkah kerja satu kotak satu langkah; pratinjau cetak di kanan berubah saat mengetik.','Simpan &amp; tandai berlaku setelah disetujui. Mengubah SOP yang berlaku membuat versi baru.','SOP yang berlaku lebih dari 1 tahun ditandai Perlu ditinjau.']],
  pp:['Peraturan Perusahaan per poin. Teks biru diambil dari Pengaturan (telat, cuti, SP).',['Pilih poin di kiri untuk membaca. Ubah untuk menambah, mengubah atau menghapus aturan.','Tandai aturan baru atau diubah supaya karyawan tahu apa yang berbeda.','Unduh Word atau Cetak / PDF untuk dibagikan dan diajukan ke Disnaker.']],
  org:['Bagan perusahaan, dibuat otomatis dari jabatan di Data karyawan.',['Pindah jabatan atau resign: bagan ikut berubah.','Sembunyikan seseorang dari bagan lewat form karyawan (Tampil di bagan).','Cetak / PDF untuk ditempel atau disahkan Direktur.']],
+ ngaji:['Kehadiran pengajian mingguan untuk karyawan yang wajib hadir, dengan jatah boleh tidak hadir.',['Klik Catat tidak hadir setiap ada peserta yang tidak datang.','Sisa kuota berkurang satu per catatan dan tidak direset.','Kuota habis lalu tidak hadir lagi berarti dikeluarkan sesuai aturan; prosesnya lewat data karyawan.','Atur peserta untuk menambah atau mengganti karyawan yang wajib hadir.']],
  telat:['Rekap telat, daftar yang perlu dicek, dan jadwal shift grup A/B/C. Potongan masuk ke payroll per jam.',['Unggah file mesin absen: telat dihitung otomatis, karyawan shift dibandingkan dengan jam shift grupnya.','Tab Perlu dicek: hari tanpa scan masuk. Tidak dipotong sampai Anda memilih Isi telat atau Tidak telat.','Telat dengan keterangan: buka nama di Rekap, centang izin / tugas atasan.','1–60 menit dihitung 1 jam, 61–120 menit 2 jam. Hari Minggu tidak dihitung.','Jadwal shift berganti tiap Senin; pindah grup lewat tab Jadwal shift.']],
  ot:['Jam lembur harian di luar jam kerja biasa.',['Ketik jumlah jam di tanggal lemburnya, atau pakai Impor laporan lembur.','Lembur hari Minggu dan tanggal merah tidak diisi di sini, tetapi di Absensi dengan kode LM atau LTM.','Tarif lembur per jam diatur di Pengaturan, atau khusus per karyawan di data Karyawan.']],
  pay:['Perhitungan gaji semua karyawan untuk periode yang dipilih. Angkanya dihitung otomatis dari Absensi, Lembur, dan Kasbon.',['Isi kolom Reimburse, Bonus, dan Potongan lain bila ada.','Perbaiki semua tanda Salah dan Cek di panel Cek payroll sebelum membayar.','Setelah gaji dibayar, klik Kunci payroll dua kali. Angka jadi final dan potongan kasbon tercatat.','Unduh Excel dan File transfer BCA dari tombol di kanan atas.']],
@@ -3491,6 +3523,11 @@ document.addEventListener('click',async ev=>{
   if(a==='cutiBca')return cutiBcaDialog();
   if(a==='cutiBcaGo')return cutiBcaGo();
   if(a==='cutiRekap')return cutiRekap();
+  if(a==='ngAbsen')return ngAbsenForm();
+  if(a==='ngAbsenGo')return ngAbsenGo();
+  if(a==='ngPeserta')return ngPesertaForm();
+  if(a==='ngPesertaGo')return ngPesertaGo();
+  if(a==='ngDel'){if(!armed('ng'+id))return;const g=ngCfg();const x=g.absen.find(z=>z.id===id);if(!x)return;g.absen=g.absen.filter(z=>z.id!==id);return ngSave(g,'Menghapus catatan tidak hadir pengajian · '+enm(x.empId),fmtD(x.tgl))}
   if(a==='cslPdf')return cslPdf();
   if(a==='cslPick')return cslPick();
   if(a==='cslSet'){const y=cslYear();const sk=cslSent(y);const ids={};if(id!=='none')cslRows(y).forEach(x=>{if(((S.emps[x.e.id]||{}).email||'').trim()&&(id==='all'||!sk[x.e.id]))ids[x.e.id]=true});S.cslSel={y,ids};return cslPick()}
@@ -3712,7 +3749,13 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-16-sop-draf-2',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-17-pengajian',run:async db=>{
+  // Peserta wajib pengajian mingguan: Restu Purnomo (sisa 3 dari 5) dan Gilang Ramadhan (sisa 1 dari 5). Dicari dari nama karyawan aktif.
+  const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z]/g,'');const find=n=>empList().find(e=>norm(e.nama)===norm(n))||empList().find(e=>norm(e.nama).includes(norm(n)));
+  const want=[['Restu Purnomo',2],['Gilang Ramadhan',4]];const g=ngCfg();const out=[];
+  for(const [n,awal] of want){const e=find(n);if(!e)throw new Error('karyawan '+n+' tidak ditemukan');if(g.peserta.some(p=>p.id===e.id))continue;g.peserta.push({id:e.id,kuota:5,awal});out.push(e.nama)}
+  if(out.length){await db.doc('settings/company').update({pengajian:g});S.settings.pengajian=g;logAct('data','Menambah peserta pengajian',{ket:out.join(', ')});render()}
+  return out.length?['peserta pengajian: '+out.join(', ')]:[]}},{id:'2026-12-16-sop-draf-2',run:async db=>{
   // Draf SOP Cutting, QC, dan Admin & Finance (disusun baru) dimasukkan sekali sebagai Draf. SOP dengan ID yang sama tidak ditimpa.
   let n=0;while(!S.ready.sop&&n++<400)await new Promise(r=>setTimeout(r,50));if(!S.ready.sop)throw new Error('data SOP belum termuat');
   const r=await fetch('data/sop-draf-2.json',{cache:'no-store'});if(!r.ok)throw new Error('file draf SOP tidak ditemukan');const src=(await r.json()).sop||{};const out=[];
