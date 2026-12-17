@@ -480,7 +480,7 @@ const TABS=[
   ['sop','SOP','sop','Dokumen'],['pp','Peraturan Perusahaan','pp','Dokumen'],['org','Struktur Organisasi','org','Dokumen'],
   ['set','Pengaturan','set','Lainnya'],['log','Riwayat','log','Lainnya'],['help','Panduan','help','Lainnya']];
 
-const S={db:null,dl:null,settings:null,emps:{},sop:{},dok:{},ttd:{},surat:{},loans:{},warns:{},interns:{},notes:{},kpiD:{},kpiN:{},kDiv:'',kpiMonth:null,kpiEmp:null,nCat:'',nSt:'aktif',periods:{},ready:{},tab:'dash',periodKey:null,brush:'H',q:'',status:'',slipEmp:null,dirty:false,saving:0,readonly:false,armed:null};
+const S={db:null,dl:null,settings:null,emps:{},sop:{},dok:{},ttd:{},surat:{},loans:{},warns:{},interns:{},notes:{},aju:{},pic:{},kpiD:{},kpiN:{},kDiv:'',kpiMonth:null,kpiEmp:null,nCat:'',nSt:'aktif',periods:{},ready:{},tab:'dash',periodKey:null,brush:'H',q:'',status:'',slipEmp:null,dirty:false,saving:0,readonly:false,armed:null};
 S.empView='aktif';S.logs={};S.payFull=lsGet('hrd.payFull')==='1';S.attMode=lsGet('hrd.att')||'hari';S.lq='';S.lk='';S.lw='';S.empSel=null;
 
 // ---------- utils ----------
@@ -656,7 +656,9 @@ function kuotaFor(e,y){const o=(e.kuotaTahun||{})[y];if(o!=null&&o!=='')return +
 function awalFor(e,y){return y===cutiAwalYear()?(+e.cutiTerpakaiAwal||0):0}
 // cutiReset: kode C sebelum tanggal ini tidak dihitung lagi (saldo cuti diatur ulang)
 // Bulan arsip (impor dari HR Sistem lama, ditandai arsip) tidak dihitung: cutinya sudah ada di "cuti terpakai sebelum sistem".
-function cutiUsed(e,y){if(y==null)y=cutiYearOf(new Date());const {from,to}=cutiRange(y);const rs=e.cutiReset||'';let n=0;for(const k in S.periods){if(S.periods[k].arsip)continue;const a=(S.periods[k].absensi||{})[e.id]||{};for(const d in a)if(a[d]==='C'&&d>=from&&d<=to&&d>=rs)n++}return n}
+function cutiUsed(e,y){if(y==null)y=cutiYearOf(new Date());const {from,to}=cutiRange(y);const rs=e.cutiReset||'';let n=0;const hol=holidays();for(const k in S.periods){if(S.periods[k].arsip)continue;const a=(S.periods[k].absensi||{})[e.id]||{};for(const d in a)if(a[d]==='C'&&d>=from&&d<=to&&d>=rs&&!cutiLewat(e,d,hol))n++}return n}
+// Hari Minggu tidak dihitung cuti. Tanggal merah (Pengaturan) tidak dihitung hanya untuk karyawan bertanda cutiLiburBebas.
+function cutiLewat(e,d,hol){return parse(d).getDay()===0||(!!e&&!!e.cutiLiburBebas&&(hol||holidays()).has(d))}
 function cutiSisa(e,y){if(y==null)y=cutiYearOf(new Date());return kuotaFor(e,y)-awalFor(e,y)-cutiUsed(e,y)}
 
 // ---------- writes ----------
@@ -686,9 +688,9 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 
 // ---------- nav ----------
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
-const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','ngaji']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','ngaji','aju']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','empAll','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
-const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',aju:'Pengajuan',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 const ATT_MODE=[['hari','Harian'],['tabel','Sebulan'],['jam','Jam scan']];
 function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';
@@ -716,13 +718,14 @@ function render(force){
   if(!S.db){main.innerHTML=S.dbMissing?'<div class="panel empty"><b>Database tidak bisa dibuka di tampilan ini.</b><br>Buka halaman ini lewat claude.ai dalam keadaan masuk (login) agar data HRD bisa dibaca dan disimpan.</div>':'<div class="empty">Memuat data HRD…</div>';return}
   if(!S.ready.emps||!S.ready.settings){main.innerHTML='<div class="empty">Memuat data HRD…</div>';return}
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
-  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,ngaji:vNgaji,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
+  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,ngaji:vNgaji,aju:vAju,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
   lsSet('hrd.sub.'+navGrupOf(S.tab)[0],S.tab);
   main.innerHTML=subTabs()+f();if(S.tab==='org')requestAnimationFrame(orgLines);if(S.tab==='set')setTabsApply();
   const gw2=main.querySelector('.tablewrap');if(gw2&&!force){gw2.scrollLeft=gl;gw2.scrollTop=gt}
   if(!force)window.scrollTo(sx,sy);
   if(S.settings)$('#coName').textContent=S.settings.nama||'';
   {const n=tutupSisa();const el=document.querySelector('#nav .navn');if((el?+el.textContent:0)!==n)renderNav()}
+  portalSync();
   if(!remAuto.run&&!remAuto.t)remAuto.t=setInterval(()=>{if(remAuto.run){clearInterval(remAuto.t);return}remAuto()},4000);
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(S.dirty){const ae=document.activeElement;if(!ae||!$('#main').contains(ae)||!/INPUT|SELECT|TEXTAREA/.test(ae.tagName))render()}},50)});
@@ -741,6 +744,7 @@ function vDash(){
   emps.forEach(e=>{if(e.status==='BELUM KONTRAK'||e.status==='TRAINING'){alerts.push({d:200,html:'<span class="pill p-mute">'+esc(e.status)+'</span>',t:e.nama+' belum punya kontrak',s:(e.tglBergabung?'Bergabung '+fmtD(e.tglBergabung):'Tanggal bergabung belum diisi')+' · '+e.jabatan})}});
   Object.values(S.warns).forEach(w=>{const st=warnStatus(w,t);if(st.k==='soon'){const e=S.emps[w.empId]||{nama:w.empId};alerts.push({d:st.d,html:'<span class="pill p-warn">'+st.d+' hari</span>',t:w.tingkat+' '+e.nama+' berakhir',s:fmtD(w.sampai)+(w.pelanggaran?' · '+w.pelanggaran:'')})}});
   ((S.settings&&S.settings.reminders)||[]).forEach(r=>{const d=daysBetween(t,r.tanggal);if(d>=-7&&d<=120)alerts.push({d,html:'<span class="pill '+(d<=30?'p-warn':'p-mute')+'">'+(d<0?'Lewat':d+' hari')+'</span>',t:r.judul,s:fmtD(r.tanggal)})});
+  {const w=Object.values(S.aju||{}).filter(p=>p.status==='hrd').length;if(w)alerts.push({d:-1,html:'<span class="pill p-warn">'+w+'</span>',t:'Pengajuan cuti/SPKL menunggu persetujuan HRD',s:'Absensi → Pengajuan'})}
   Object.entries(S.notes).forEach(([id,n])=>{if(n.selesai||!n.pengingat)return;const d=daysBetween(t,n.pengingat);if(d<=14)alerts.push({d,html:'<span class="pill '+(d<0?'p-bad':d<=3?'p-warn':'p-mute')+'">'+(d<0?'Lewat '+(-d)+' hr':d===0?'Hari ini':d+' hari')+'</span>',t:'Catatan: '+n.judul,s:fmtD(n.pengingat)+' · '+(NOTE_CATS.find(c=>c===n.kategori)||'Lainnya')})});
   {const pk=shiftKey(keyFor(new Date()),-1);const pp=S.periods[pk];if(pp&&Object.keys(pp.absensi||{}).length&&!isLocked(pk))alerts.push({d:-999,html:'<span class="pill p-warn">Belum dikunci</span>',t:'Payroll '+periodLabel(pk)+' belum dikunci',s:'Kunci di halaman Payroll setelah gaji dibayar'});
    const nk=keyFor(new Date());const ny=cutiYearOf(new Date())+1;const dReset=daysBetween(t,cutiRange(ny).from);if(dReset>=0&&dReset<=45)alerts.push({d:dReset,html:'<span class="pill p-mute">'+dReset+' hari</span>',t:'Saldo cuti diperbarui',s:'Kuota cuti tahun baru mulai '+fmtD(cutiRange(ny).from)})}
@@ -815,7 +819,7 @@ async function saveEmp(isNew){
   if(isNew&&S.emps[id]){toast('ID '+id+' sudah dipakai.');return}
   if(!g('nama')){toast('Nama wajib diisi.');return}
   const prev=S.emps[id]||{};
-  const e=Object.assign({},prev,{id,nama:g('nama').toUpperCase(),jabatan:g('jabatan').toUpperCase(),status:g('status'),gajiPokok:+digits(g('gajiPokok'))||0,metode:g('metode'),pembagi:+g('pembagi')||24,kaliLTM:+g('kaliLTM')||1,lemburMode:$('#f_lemburMode').value,lemburTarif:+digits(g('lemburTarif'))||0,lemburKali:+g('lemburKali')||1,rekening:g('rekening'),wa:g('wa').replace(/\D/g,''),email:g('email').toLowerCase(),namaKtp:g('namaKtp').toUpperCase(),nik:g('nik').replace(/\D/g,''),npwp:g('npwp'),ktpUrl:g('ktpUrl'),alamat:g('alamat'),tglBergabung:g('tglBergabung'),kontrakMulai:g('kontrakMulai'),kontrakSelesai:g('kontrakSelesai'),kuotaCuti:+g('kuotaCuti')||0,grupShift:($('#f_grupShift')||{}).value||'',...jamKerjaBaca(($('#f_jamKerja')||{}).value||''),tampilBagan:!!($('#f_tampilBagan')||{checked:true}).checked,cutiTerpakaiAwal:+g('cutiTerpakaiAwal')||0,bebasTelat:$('#f_bebasTelat').checked,aktif:$('#f_aktif').checked,tglKeluar:$('#f_aktif').checked?'':(g('tglKeluar')||todayISO())});
+  const e=Object.assign({},prev,{id,nama:g('nama').toUpperCase(),jabatan:g('jabatan').toUpperCase(),status:g('status'),gajiPokok:+digits(g('gajiPokok'))||0,metode:g('metode'),pembagi:+g('pembagi')||24,kaliLTM:+g('kaliLTM')||1,lemburMode:$('#f_lemburMode').value,lemburTarif:+digits(g('lemburTarif'))||0,lemburKali:+g('lemburKali')||1,rekening:g('rekening'),wa:g('wa').replace(/\D/g,''),email:g('email').toLowerCase(),namaKtp:g('namaKtp').toUpperCase(),nik:g('nik').replace(/\D/g,''),npwp:g('npwp'),ktpUrl:g('ktpUrl'),alamat:g('alamat'),tglBergabung:g('tglBergabung'),kontrakMulai:g('kontrakMulai'),kontrakSelesai:g('kontrakSelesai'),kuotaCuti:+g('kuotaCuti')||0,cutiLiburBebas:!!($('#f_cutiLiburBebas')||{}).checked,grupShift:($('#f_grupShift')||{}).value||'',...jamKerjaBaca(($('#f_jamKerja')||{}).value||''),tampilBagan:!!($('#f_tampilBagan')||{checked:true}).checked,cutiTerpakaiAwal:+g('cutiTerpakaiAwal')||0,bebasTelat:$('#f_bebasTelat').checked,aktif:$('#f_aktif').checked,tglKeluar:$('#f_aktif').checked?'':(g('tglKeluar')||todayISO())});
   if(await saveDoc('employees/'+id,e)){logEmp(prev,e,isNew);histDoc((isNew?'Tambah ':'Ubah data ')+e.nama,'data','employees/'+id,isNew?null:prev,e,'emps',id);S.emps[id]=e;S.empSel=id;closeModal();toast('Data '+e.nama+' disimpan.');render(true)}
 }
 
@@ -1122,7 +1126,7 @@ function vSlip(){
 function waText(e,r){const st=S.settings||{};const {plus,minus}=slipLines(e,r);
   return 'Slip Gaji '+(st.nama||'')+'\nPeriode '+periodLabel(S.periodKey)+' ('+periodSub(S.periodKey)+')\n\nNama: '+e.nama+'\nJabatan: '+e.jabatan+'\n\nKehadiran:\n'+ATT_ITEMS.filter(([k])=>(r.c||{})[k]||k==='H'||k==='SH').map(([k,n])=>'- '+n+' ('+k+'): '+((r.c||{})[k]||0)+' hari').join('\n')+'\n- Hari dibayar: '+attSummary(r).dibayar+' hari'+((S.periods[S.periodKey]||{}).arsip?'':(()=>{const c=cutiSlip(S.emps[e.id]||e,S.periodKey);return '\n\nCuti ('+c.label+'):\n- Kuota cuti: '+c.kuota+' hari\n- Cuti terpakai: '+c.used+' hari\n- Sisa cuti: '+c.sisa+' hari'})())+'\n\nPenerimaan:\n'+plus.map(a=>'- '+a[0]+': Rp '+rp(a[1])).join('\n')+(minus.length?'\n\nPotongan:\n'+minus.map(a=>'- '+a[0]+': Rp '+rp(a[1])).join('\n'):'')+'\n\nTake Home Pay: Rp '+rp(r.thp)+'\n('+terbilang(r.thp)+')\n\nTerima kasih.\nHRD'}
 const ATT_ITEMS=[['H','Hadir penuh'],['SH','Setengah hari'],['C','Cuti'],['I','Izin'],['S','Sakit'],['A','Alpha'],['LM','Lembur Minggu'],['LTM','Lembur tgl merah']];
-function cutiSlip(e,key){const end=iso(periodRange(key).end);const y=cutiYearOf(end);const {from,to}=cutiRange(y);const lim=end<to?end:to;let n=0;for(const k in S.periods){if(S.periods[k].arsip)continue;const a=(S.periods[k].absensi||{})[e.id]||{};for(const d in a)if(a[d]==='C'&&d>=from&&d<=lim&&d>=(e.cutiReset||''))n++}
+function cutiSlip(e,key){const end=iso(periodRange(key).end);const y=cutiYearOf(end);const {from,to}=cutiRange(y);const lim=end<to?end:to;let n=0;for(const k in S.periods){if(S.periods[k].arsip)continue;const a=(S.periods[k].absensi||{})[e.id]||{};for(const d in a)if(a[d]==='C'&&d>=from&&d<=lim&&d>=(e.cutiReset||'')&&!cutiLewat(e,d))n++}
   const kuota=kuotaFor(e,y),used=awalFor(e,y)+n;return {kuota,used,sisa:kuota-used,label:'Periode cuti '+cutiLabel(y)+' · s.d. '+fmtD(lim)}}
 function slipCutiHtml(e){if((S.periods[S.periodKey]||{}).arsip)return '';const c=cutiSlip(S.emps[e.id]||e,S.periodKey);
   return '<div class="slipatt"><div class="slipatt-h"><span>Cuti</span><span>'+esc(c.label)+'</span></div><div class="slipcuti-g">'+
@@ -1717,6 +1721,143 @@ async function saveLoan(id){
   if(await saveDoc('loans/'+nid,l)){histDoc((id?'Ubah':'Catat')+' kasbon '+enm(l.empId),'gaji','loans/'+nid,l0,l,'loans',nid);logAct('gaji',(id?'Mengubah':'Mencatat')+' kasbon · '+enm(l.empId),{ket:'Rp '+rp(l.jumlah)+', cicilan Rp '+rp(l.cicilan)});S.loans[nid]=l;closeModal();toast('Kasbon disimpan.');render(true)}
 }
 
+// ===== Pengajuan dari portal PIC (/pic) =====
+// PIC (Pengaturan → Akses PIC) mengirim Approval Cuti dan SPKL lewat api/pic → pengajuan/{id} berstatus 'hrd' → HRD setujui di sini.
+// Cuti → kode C di hari yang dihitung (Minggu dilewati; tanggal merah dilewati untuk karyawan bertanda cutiLiburBebas).
+// SPKL Jam → jam lembur per orang di Lembur. SPKL Minggu / Tanggal Merah → kode LM / LTM di Absensi.
+const AJU_T={jam:'Jam',LM:'Minggu',LTM:'Tanggal Merah'};
+const AJU_ST={hrd:['Menunggu HRD','p-warn'],disetujui:['Disetujui','p-ok'],ditolak:['Ditolak','p-bad']};
+function ajuTgl(p){return p.jenis==='lembur'?[p.tanggal]:(p.tanggalList||[])}
+function ajuJudul(p){return p.jenis==='lembur'?'SPKL '+AJU_T[p.tipe]+' · '+(p.baris||[]).length+' orang · '+HARI[parse(p.tanggal).getDay()]+' '+fmtD(p.tanggal)+' · '+(p.totalJam||0)+' jam'
+  :'Cuti · '+p.nama+' · '+(p.dari===p.sampai?fmtD(p.dari):fmtD(p.dari)+' – '+fmtD(p.sampai))+' · '+p.hari+' hari'}
+function ajuSub(p){if(p.jenis==='lembur')return (p.baris||[]).map(r=>r.nama+' '+r.mulai+'–'+r.selesai+' ('+r.jam+' j) '+r.kerja).join(' · ');
+  return 'Diajukan '+fmtD(p.tglAju||String(p.dibuat).slice(0,10))+((p.lewat||[]).length?' · tidak dihitung: '+p.lewat.map(x=>{const [d,...k]=x.split(' ');return fmtD(d).replace(/ \d{4}$/,'')+' ('+k.join(' ')+')'}).join(', '):'')+(p.alasan?' · '+p.alasan:'')}
+// Peringatan sebelum disetujui. keras = tidak bisa disetujui (payroll terkunci).
+function ajuCek(p){const w=[];const kunci=[...new Set(ajuTgl(p).map(d=>keyFor(parse(d))))].filter(k=>isLocked(k));if(kunci.length)w.push({t:'Payroll '+kunci.map(periodLabel).join(', ')+' sudah dikunci: buka kunci dulu',keras:1});
+  if(p.jenis==='cuti'){const e=S.emps[p.empId];if(!e)w.push({t:'Karyawan tidak ditemukan di data',keras:1});else{
+    if(p.dari<addDaysISO(p.tglAju||String(p.dibuat).slice(0,10),7))w.push({t:'Kurang dari H-7 (diajukan '+fmtD(p.tglAju||String(p.dibuat).slice(0,10))+')'});
+    const y=cutiYearOf(p.dari);const s=cutiSisa(e,y);if(s<p.hari)w.push({t:'Sisa cuti '+s+' hari, diajukan '+p.hari+' hari'});
+    const ab=[];p.tanggalList.forEach(d=>{const v=(((S.periods[keyFor(parse(d))]||{}).absensi||{})[p.empId]||{})[d];if(v&&v!=='C')ab.push(fmtD(d)+' = '+v)});if(ab.length)w.push({t:'Absensi sudah terisi: '+ab.join(', ')})}}
+  else{const ad=[];(p.baris||[]).forEach(r=>{if(!S.emps[r.id]){w.push({t:r.nama+' tidak ditemukan di data',keras:1});return}const per=S.periods[keyFor(parse(p.tanggal))]||{};
+      if(p.tipe==='jam'){const v=+(((per.lembur||{})[r.id]||{})[p.tanggal])||0;if(v&&v!==r.jam)ad.push(r.nama+' sudah '+v+' jam')}
+      else{const v=((per.absensi||{})[r.id]||{})[p.tanggal];if(v&&v!==p.tipe)ad.push(r.nama+' = '+v)}});
+    if(ad.length)w.push({t:'Sudah terisi (akan ditimpa): '+ad.join(', ')});
+    if(p.tipe==='LTM'&&!holidays().has(p.tanggal))w.push({t:'Tanggal belum tercatat sebagai tanggal merah di Pengaturan'})}
+  return w}
+function addDaysISO(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
+function ajuAman(p){return p.status==='hrd'&&!ajuCek(p).length}
+function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.assign({_id:id},p)).filter(p=>AJU_ST[p.status]);const f=S.ajuF||'hrd';const ro=S.readonly;
+  const rows=all.filter(p=>p.status===f).sort((a,b)=>f==='hrd'?String(a.dibuat).localeCompare(String(b.dibuat)):String(b.dibuat).localeCompare(String(a.dibuat)));
+  const n=k=>all.filter(p=>p.status===k).length;const aman=all.filter(ajuAman).length;const pics=Object.values(S.pic||{}).filter(x=>x.aktif!==false);
+  const bebas=empList().filter(e=>e.cutiLiburBebas).map(e=>e.nama);
+  return topbar('Pengajuan',false,ro?'':(aman?'<button class="btn primary" data-act="ajuSemua">Setujui semua yang aman ('+aman+')</button>':'')+'<button class="btn" data-act="picAkses">Akses PIC ('+pics.length+')</button><button class="btn" data-act="ajuLink">Salin link portal</button>')+
+  (ajuSrv.v===false?'<div class="panel" style="padding:12px 14px"><span class="pill p-warn">Portal PIC belum aktif</span> <span class="sub">Server butuh <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel (lihat Panduan → Portal PIC). Setelah itu portal langsung bisa dipakai.</span></div>':'')+
+  '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (nomor WA + password, lalu PIN). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
+  'Setelah disetujui: cuti → kode C di Absensi, SPKL Jam → Lembur, SPKL Minggu/Tanggal Merah → kode LM/LTM di Absensi.</p>'+
+  '<div class="row">'+[['hrd','Menunggu HRD'],['disetujui','Disetujui'],['ditolak','Ditolak']].map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
+  '<div class="list">'+(rows.length?rows.map(p=>{const s=AJU_ST[p.status];const w=p.status==='hrd'?ajuCek(p):[];const keras=w.some(x=>x.keras);
+    const sc=p.jenis==='cuti'&&S.emps[p.empId]?cutiSisa(S.emps[p.empId],cutiYearOf(p.dari)):null;const sisa=sc==null?'':'<span class="pill p-mute">Sisa cuti '+(p.status==='hrd'?sc+' → '+(sc-p.hari):sc)+'</span> ';
+    return '<div class="li" style="align-items:flex-start;gap:12px"><div class="t" style="flex:1;min-width:0"><div class="name">'+esc(ajuJudul(p))+(p.nomor?' <span class="sub">'+esc(p.nomor)+'</span>':'')+'</div><div class="sub">'+esc(ajuSub(p))+'</div>'+
+     '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="pill '+s[1]+'">'+esc(s[0])+'</span>'+(p.status==='hrd'?(w.length?'':'<span class="pill p-ok">Aman</span>'):'')+sisa+'<span class="sub">oleh '+esc((p.oleh||{}).nama||'—')+' · masuk '+esc(fmtD(String(p.dibuat).slice(0,10)))+'</span></div>'+
+     (p.alasanTolak?'<div class="sub" style="color:var(--bad)">Alasan ditolak: '+esc(p.alasanTolak)+'</div>':'')+w.map(x=>'<div class="sub" style="color:'+(x.keras?'var(--bad)':'var(--warn)')+'">⚠ '+esc(x.t)+'</div>').join('')+'</div>'+
+     '<div class="row" style="flex:0 0 auto">'+(!ro&&p.status==='hrd'?'<button class="btn primary" data-act="ajuOk" data-id="'+esc(p._id)+'"'+(keras?' disabled':'')+'>Setujui</button><button class="btn" data-act="ajuNo" data-id="'+esc(p._id)+'">Tolak…</button>':'')+
+     (p.jenis==='lembur'?'<button class="btn" data-act="ajuPdf" data-id="'+esc(p._id)+'">PDF SPKL</button>':'')+'</div></div>'}).join(''):'<div class="empty">Tidak ada pengajuan.</div>')+'</div>'}
+const ajuSrv={v:null};async function ajuPing(){if(ajuSrv.v!=null||ajuSrv.run)return;ajuSrv.run=1;try{const r=await fetch('/api/pic',{method:'POST',headers:{'content-type':'application/json'},body:'{"a":"ping"}'});ajuSrv.v=r.status!==503}catch(e){ajuSrv.v=null}if(S.tab==='aju')render()}
+async function ajuOk(id,diam){const p=S.aju[id];if(!p||p.status!=='hrd')return false;const w=ajuCek(p);const k=w.find(x=>x.keras);if(k){if(!diam)toast(k.t+'.');return false}
+  if(w.length&&!diam&&!armed('ajuOk'+id)){toast('Ada peringatan: '+w[0].t+'. Klik Setujui lagi untuk tetap menyetujui.');return false}
+  const at=new Date().toISOString();const oleh=(S.backend&&S.backend.email)||'HRD';const upd={status:'disetujui',hrdAt:at,hrdOleh:oleh,riwayat:(p.riwayat||[]).concat({at,oleh,aksi:'disetujui HRD'})};
+  if(p.jenis==='lembur'){const ym=p.tanggal.slice(0,7);const n=Object.values(S.aju).filter(x=>x.nomor&&x.jenis==='lembur'&&x.tanggal.slice(0,7)===ym).length+1;upd.nomor='SPKL/'+ym.replace('-','/')+'/'+String(n).padStart(3,'0');
+    const kk=keyFor(parse(p.tanggal));p.baris.forEach(r=>patchPer(kk,p.tipe==='jam'?{lembur:{[r.id]:{[p.tanggal]:r.jam}}}:{absensi:{[r.id]:{[p.tanggal]:p.tipe}}}))}
+  else p.tanggalList.forEach(d=>patchPer(keyFor(parse(d)),{absensi:{[p.empId]:{[d]:'C'}}}));
+  setSaving(1);try{await S.db.doc('pengajuan/'+id).update(upd);Object.assign(S.aju[id],upd)}catch(e){handleErr(e);return false}finally{setSaving(-1)}
+  logAct('data','Menyetujui '+(p.jenis==='lembur'?'SPKL '+upd.nomor+' · '+p.baris.map(x=>x.nama).join(', '):'cuti · '+p.nama),{ket:ajuJudul(p).slice(0,200)});
+  if(!diam){toast(p.jenis==='lembur'?'SPKL disetujui ('+upd.nomor+') dan masuk ke '+(p.tipe==='jam'?'Lembur':'Absensi ('+p.tipe+')')+'.':'Disetujui. Absensi diisi C untuk '+p.tanggalList.length+' hari.');render(true)}return true}
+async function ajuSemua(){const ids=Object.keys(S.aju).filter(id=>ajuAman(S.aju[id]));if(!ids.length){toast('Tidak ada yang aman untuk disetujui sekaligus.');return}
+  if(!armed('ajuSemua')){toast('Klik lagi untuk menyetujui '+ids.length+' pengajuan tanpa peringatan.');return}
+  let n=0;for(const id of ids.sort((a,b)=>String(S.aju[a].dibuat).localeCompare(String(S.aju[b].dibuat))))if(await ajuOk(id,true))n++;toast(n+' pengajuan disetujui.');render(true)}
+function ajuNoForm(id){const p=S.aju[id];openModal('<h3>Tolak pengajuan</h3><p class="note" style="margin:0">'+esc(ajuJudul(p))+'<br>'+esc(ajuSub(p))+'</p><div class="form"><label class="full">Alasan (terlihat oleh PIC di Status input)<textarea id="aju_ket" rows="3" maxlength="200"></textarea></label></div><div class="row"><button class="btn danger" data-act="ajuNoGo" data-id="'+esc(id)+'">Tolak</button><button class="btn" data-act="closeModal">Batal</button></div>')}
+async function ajuNoGo(id){const p=S.aju[id];const ket=$('#aju_ket').value.trim();if(!ket){toast('Isi alasan.');return}const at=new Date().toISOString();const oleh=(S.backend&&S.backend.email)||'HRD';
+  const upd={status:'ditolak',alasanTolak:ket,hrdAt:at,hrdOleh:oleh,riwayat:(p.riwayat||[]).concat({at,oleh,aksi:'ditolak HRD: '+ket})};
+  setSaving(1);try{await S.db.doc('pengajuan/'+id).update(upd);Object.assign(S.aju[id],upd)}catch(e){handleErr(e);return}finally{setSaving(-1)}
+  logAct('data','Menolak '+(p.jenis==='lembur'?'SPKL':'cuti '+p.nama),{ket});closeModal();toast('Pengajuan ditolak. PIC melihat alasannya di Status input.');render(true)}
+async function ajuPdf(id){const p=S.aju[id];if(!p)return;if(!window.jspdf){toast('Pustaka PDF belum termuat. Coba lagi sebentar.');return}if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  // A5 mendatar: hari/tanggal & jenis di atas, tabel per karyawan (bagian, jam, pekerjaan masing-masing), kolom Diajukan (PIC) dan Memeriksa (HRD).
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a5',orientation:'landscape'});const st=S.settings||{};const L=8,R=202,W=R-L;
+  const head=()=>{doc.setDrawColor(0);doc.setLineWidth(.4);doc.rect(L,8,W,16);doc.line(L+34,8,L+34,24);
+    const lg=st.logo||SRT_LOGO;try{const pr=doc.getImageProperties(lg);let h=12,w=pr.width*h/pr.height;if(w>28){w=28;h=w*pr.height/pr.width}doc.addImage(lg,(pr.fileType||'PNG'),L+17-w/2,16-h/2,w,h)}catch(e){}
+    doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('SURAT PERINTAH KERJA LEMBUR',L+34+(W-34)/2,15,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(String(st.nama||'CV. Sopandi Tekno Utama')+' · No. '+(p.nomor||'(belum disetujui HRD)'),L+34+(W-34)/2,20.5,{align:'center'})};
+  head();let y=30;doc.setFontSize(8.5);
+  const f=(k,v,x,w)=>{doc.setFont('helvetica','bold');doc.text(k,x,y);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(String(v),w)[0],x+28,y);doc.setLineWidth(.15);doc.line(x+27,y+1,x+28+w,y+1)};
+  f('HARI / TANGGAL',':  '+HARI[parse(p.tanggal).getDay()]+', '+fmtD(p.tanggal),L,62);f('JENIS LEMBUR',':  '+AJU_T[p.tipe],L+100,64);y+=5;
+  const C=[['NO',8],['NRP / ID',16],['NAMA KARYAWAN',40],['BAGIAN',28],['MULAI',14],['SELESAI',14],['JAM',10],['PEKERJAAN',64]];let x0;
+  const row=(v,hd)=>{const lines=hd?[1]:doc.splitTextToSize(String(v[7]),C[7][1]-2.5);const h=hd?7:Math.max(6.5,lines.length*3.4+3);if(y+h>124){doc.addPage();head();y=30}
+    x0=L;doc.setLineWidth(.25);if(hd){doc.setFillColor(238,240,244);doc.rect(L,y,W,h,'F')}doc.setFont('helvetica',hd?'bold':'normal');doc.setFontSize(hd?7:8);
+    C.forEach(([,w],i)=>{doc.rect(x0,y,w,h);const t=i===7&&!hd?lines:doc.splitTextToSize(String(v[i]),w-2.5)[0];doc.text(t,i===0||i>=4&&i<=6?x0+w/2:x0+1.3,y+(hd?4.6:4.3),i===0||i>=4&&i<=6?{align:'center'}:{});x0+=w});y+=h};
+  row(C.map(c=>c[0]),1);p.baris.forEach((r,i)=>row([i+1,r.id,r.nama,r.bagian||'',r.mulai,r.selesai,r.jam,r.kerja],0));
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('Total: '+p.baris.length+' orang · '+(p.totalJam||0)+' jam',R,y+4.5,{align:'right'});y+=8;
+  if(y>104){doc.addPage();head();y=30}
+  const cw=W/2;const tt=[['DIAJUKAN OLEH,','PIC',(p.oleh||{}).nama||'',p.dibuat,'Diajukan'],['MEMERIKSA & MENYETUJUI,','HRD',st.pembuat||'HRD',p.status==='disetujui'?p.hrdAt:'','Disetujui']];
+  doc.setLineWidth(.4);doc.rect(L,y,W,24);tt.forEach((t,i)=>{const x=L+i*cw+cw/2;if(i)doc.line(L+i*cw,y,L+i*cw,y+24);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(t[0],x,y+4.5,{align:'center'});
+    if(t[3]){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(29,122,70);doc.text(t[4]+' '+fmtD(String(t[3]).slice(0,10)),x,y+12,{align:'center'});doc.text('(persetujuan elektronik di sistem)',x,y+15,{align:'center'});doc.setTextColor(0)}
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(String(t[2]),x,y+20,{align:'center'});doc.setFontSize(7);doc.setTextColor(93,104,121);doc.text(t[1],x,y+23,{align:'center'});doc.setTextColor(0)});
+  try{await S.dl.save({filename:'SPKL '+p.tanggal+' '+(p.nomor||id).replace(/\//g,'-')+'.pdf',data:new Blob([doc.output('arraybuffer')])});toast('PDF SPKL diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal.')}}
+
+// ===== Akses PIC (portal /pic) =====
+// pic/{empId} = {empId,nama,hp,aktif,passHash,passSalt,gantiPass,dev:[],ses:[],gagal,kunci,terakhir,timLalu}. Password awal dibuat di sini
+// (acak, ditampilkan sekali) dan disimpan sebagai hash PBKDF2-SHA256 100.000 putaran — sama dengan lib/pic.js. PIN dibuat PIC sendiri di HP-nya.
+async function picHash(pass){const salt=crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},key,256);const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');return {salt:hex(salt),hash:hex(bits)}}
+function picPassAcak(){const h='abcdefghjkmnpqrstuvwxyz',r=crypto.getRandomValues(new Uint8Array(8));return [...r.slice(0,4)].map(x=>h[x%h.length]).join('')+[...r.slice(4)].map(x=>x%10).join('')}
+const picNormHp=s=>{let d=String(s||'').replace(/\D/g,'');if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d;return d};
+function picStatus(x){if(x.aktif===false)return ['Dicabut','p-mute'];if(!x.passHash)return ['Belum diberi password','p-bad'];if(x.kunci&&x.kunci>Date.now())return ['Terkunci sementara','p-bad'];if(x.gantiPass)return ['Belum ganti password awal','p-warn'];return ['Aktif','p-ok']}
+function picPanel(){const L=Object.entries(S.pic||{}).sort((a,b)=>String(a[1].nama).localeCompare(String(b[1].nama)));const ro=S.readonly;
+  return '<div class="panel"><h2>Akses PIC (portal Approval Cuti &amp; SPKL)</h2><p class="note" style="margin-top:0">Link tetap: <b>'+esc(location.origin+'/pic')+'</b>. PIC masuk dengan nomor WhatsApp + password, lalu membuat PIN 6 angka untuk HP-nya (diingat 30 hari). Password awal wajib diganti saat pertama masuk. Lupa password/PIN → Reset. Cabut → akses langsung mati.</p>'+
+  (ro?'':'<div class="row" style="margin-bottom:8px"><button class="btn primary" data-act="picTambah">+ Tambah PIC</button><button class="btn" data-act="ajuLink">Salin link portal</button></div>')+
+  '<div class="list">'+(L.length?L.map(([id,x])=>{const s=picStatus(x);return '<div class="li" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div class="t" style="flex:1 1 220px;min-width:0"><div class="name">'+esc(x.nama||id)+' <span class="pill '+s[1]+'">'+s[0]+'</span></div>'+
+    '<div class="sub">'+esc(((S.emps[id]||{}).jabatan)||id)+' · WA '+esc(x.hp||'belum diisi')+' · terakhir masuk '+(x.terakhir?esc(fmtD(String(x.terakhir).slice(0,10))):'—')+'</div></div>'+
+    (ro?'':'<div class="row" style="flex:0 1 auto;flex-wrap:wrap"><button class="btn" data-act="picPass" data-id="'+esc(id)+'">'+(x.passHash?'Reset password/PIN':'Buat password')+'</button><button class="btn" data-act="picUbah" data-id="'+esc(id)+'">Ubah WA</button>'+
+     (x.aktif===false?'<button class="btn" data-act="picAktif" data-id="'+esc(id)+'">Aktifkan</button>':'<button class="btn danger" data-act="picCabut" data-id="'+esc(id)+'">Cabut</button>')+'</div>')+'</div>'}).join(''):'<div class="empty">Belum ada PIC.</div>')+'</div></div>'}
+function picAkses(){openModal('<div>'+picPanel()+'</div><div class="row"><button class="btn" data-act="closeModal">Tutup</button></div>')}
+function picRefresh(){if($('#modalRoot .panel')&&document.querySelector('#modalRoot [data-act="picTambah"]'))picAkses();render(true)}
+function picForm(id){const x=id?S.pic[id]:null;const e=id?S.emps[id]:null;
+  openModal('<h3>'+(x?'Ubah nomor WA · '+esc(x.nama):'Tambah PIC')+'</h3><div class="form">'+(x?'':'<label class="full">Karyawan<select id="pic_emp"><option value="">Pilih…</option>'+empList().filter(e=>!S.pic[e.id]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nama)+' · '+esc(e.jabatan||'')+'</option>').join('')+'</select></label>')+
+  '<label class="full">Nomor WhatsApp untuk masuk<input id="pic_hp" type="tel" value="'+esc(x?x.hp:'')+'" placeholder="0812…"><span class="hint">Diambil dari data karyawan bila kosong.</span></label></div><div class="row"><button class="btn primary" data-act="picSimpan" data-id="'+esc(id||'')+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button></div>');
+  const sel=$('#pic_emp');if(sel)sel.onchange=()=>{const em=S.emps[sel.value];if(em&&!$('#pic_hp').value)$('#pic_hp').value=em.wa||''}}
+async function picSimpan(id){const eid=id||($('#pic_emp')||{}).value;const e=S.emps[eid];if(!e){toast('Pilih karyawan.');return}const hp=picNormHp($('#pic_hp').value||e.wa);if(hp.length<10){toast('Isi nomor WhatsApp yang benar.');return}
+  const dup=Object.entries(S.pic||{}).find(([k,v])=>k!==eid&&v.hp===hp);if(dup){toast('Nomor itu sudah dipakai PIC '+dup[1].nama+'.');return}
+  setSaving(1);try{if(id)await S.db.doc('pic/'+eid).update({hp});else await S.db.doc('pic/'+eid).set({empId:eid,nama:e.nama,hp,aktif:true,gantiPass:true,passHash:'',passSalt:'',dev:[],ses:[],gagal:0,kunci:0,dibuat:new Date().toISOString()});
+    (S.pic=S.pic||{})[eid]=Object.assign(S.pic[eid]||{empId:eid,nama:e.nama,aktif:true,gantiPass:true,passHash:''},{hp});logAct('data',(id?'Mengubah nomor WA PIC ':'Menambah PIC ')+e.nama,{});closeModal();toast(id?'Nomor disimpan.':'PIC ditambahkan. Klik Buat password.');picAkses()}catch(err){handleErr(err)}finally{setSaving(-1)}}
+async function picPass(id){const x=S.pic[id];if(!x)return;if(!(window.crypto&&crypto.subtle)){toast('Buat password hanya bisa di alamat https (aplikasi di Vercel).');return}if(!x.hp){toast('Isi nomor WA '+x.nama+' dulu (Ubah WA).');return}if(x.passHash&&!armed('picPass'+id)){toast('Klik lagi untuk reset. Password & PIN lama tidak berlaku lagi.');return}
+  const pw=picPassAcak();const h=await picHash(pw);setSaving(1);
+  try{await S.db.doc('pic/'+id).update({passHash:h.hash,passSalt:h.salt,gantiPass:true,dev:[],ses:[],gagal:0,kunci:0,aktif:true});Object.assign(x,{passHash:h.hash,gantiPass:true,aktif:true,kunci:0});logAct('data','Membuat password awal PIC '+x.nama,{});
+    openModal('<h3>Password awal · '+esc(x.nama)+'</h3><p class="note" style="margin:0">Kirim ke '+esc(x.nama)+' (mis. lewat WhatsApp). Password ini <b>hanya tampil sekali</b> dan wajib diganti saat pertama masuk.</p>'+
+      '<div style="font:700 26px ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:14px 0;padding:12px;border:1px dashed var(--line);border-radius:10px">'+esc(pw)+'</div>'+
+      '<p class="sub">Link: '+esc(location.origin+'/pic')+' · Nomor WA: '+esc(x.hp||'—')+'</p><div class="row"><button class="btn primary" data-act="picSalin" data-id="'+esc(location.origin+'/pic\nNomor WA: '+(x.hp||'')+'\nPassword awal: '+pw)+'">Salin pesan</button><button class="btn" data-act="picAkses">Selesai</button></div>')}
+  catch(err){handleErr(err)}finally{setSaving(-1)}}
+async function picCabut(id,aktif){const x=S.pic[id];if(!x)return;if(!aktif&&!armed('picCabut'+id)){toast('Klik lagi untuk mencabut akses '+x.nama+'.');return}
+  setSaving(1);try{await S.db.doc('pic/'+id).update(aktif?{aktif:true}:{aktif:false,dev:[],ses:[]});x.aktif=!!aktif;logAct('data',(aktif?'Mengaktifkan':'Mencabut')+' akses PIC '+x.nama,{});toast(aktif?'Akses diaktifkan. Buat password baru bila perlu.':'Akses '+x.nama+' dicabut.');picRefresh()}catch(err){handleErr(err)}finally{setSaving(-1)}}
+
+// ===== Portal PIC: data yang dibaca portal (/pic) lewat api/pic =====
+// dokumen/portal = {sop, pp, kar, libur, cuti}. kar = karyawan aktif {id,nama,bagian,jabatan,lb,sisa:{tahunCuti:n}} untuk pencarian nama,
+// bagian otomatis di SPKL dan sisa cuti. Ditulis ulang otomatis (paling cepat tiap 8 detik) saat aplikasi HRD terbuka dan datanya berubah.
+// Draf tidak ikut. SOP berlaku yang sedang direvisi (Draf) tetap menampilkan versi berlaku terakhir dari riwayat. Gambar tanda tangan tidak ikut.
+function portalSnap(){
+  const sop=Object.entries(S.sop||{}).map(([id,x0])=>{const x=sopNorm(x0);let v=null;
+    if(x.status==='Berlaku')v={revisi:sopRev(x),berlaku:x.berlaku||'',judul:x.judul,tujuanJ:x.tujuanJ||'',tujuan:x.tujuan||'',bagian:x.bagian,penutup:x.penutup||'',ttd:x.ttd||[]};
+    else{const r=(x0.riwayat||[])[(x0.riwayat||[]).length-1];if(r&&r.isi)v={revisi:r.revisi||'',berlaku:r.berlaku||'',judul:r.isi.judul||x.judul,tujuanJ:x.tujuanJ||'',tujuan:r.isi.tujuan||'',bagian:r.isi.bagian||[],penutup:r.isi.penutup||'',ttd:r.isi.ttd||[]}}
+    if(!v)return null;return {id,nomor:x.nomor||'',divisi:x.divisi||'',dept:x.dept||'',revisi:v.revisi,berlaku:v.berlaku,judul:v.judul||'',tujuanJ:v.tujuanJ,tujuan:v.tujuan,
+      bagian:(v.bagian||[]).map(b=>({j:b.j||'',isi:b.isi||''})),penutup:v.penutup,ttd:(v.ttd||[]).map(t=>({l:t.l||'',n:t.n||'',j:t.j||''}))}}).filter(Boolean).sort((a,b)=>(a.nomor||'').localeCompare(b.nomor||''));
+  const raw=(S.dok||{}).peraturan;let pp=null;
+  if(raw&&+raw.tahap===PP_TAHAP.length-1){const d=ppData();const st=S.settings||{};pp={judul:d.judul||'PERATURAN PERUSAHAAN',tahun:d.revisi||d.dasar||'',direktur:st.direktur||'',poin:d.poin.map(p=>({j:p.j,i:p.i.map(([,t])=>ppText(t,false))}))}}
+  const y0=cutiYearOf(new Date());const ys=[y0,y0+1];
+  const kar=empList().map(e=>({id:e.id,nama:e.nama,bagian:e.kpiDivisi||e.jabatan||'',jabatan:e.jabatan||'',lb:!!e.cutiLiburBebas,sisa:Object.fromEntries(ys.map(y=>[y,cutiSisa(e,y)]))}));
+  return {sop,pp,kar,libur:[...holidays()].sort(),cuti:ys.map(y=>Object.assign({y},cutiRange(y)))}}
+function portalSync(){if(S.readonly||!S.db||!['settings','sop','dok','emps','periods'].every(k=>S.ready[k]))return;const now=Date.now();if(portalSync.busy||now-(portalSync.t||0)<8000)return;portalSync.t=now;
+  const snap=portalSnap();const cur=(S.dok||{}).portal||{};const key=JSON.stringify(snap);if(key===JSON.stringify({sop:cur.sop||[],pp:cur.pp||null,kar:cur.kar||[],libur:cur.libur||[],cuti:cur.cuti||[]}))return;
+  portalSync.busy=true;const d=Object.assign({diubah:new Date().toISOString()},snap);
+  S.db.doc('dokumen/portal').set(d).then(()=>{(S.dok=S.dok||{}).portal=d}).catch(e=>console.error('portal',e)).finally(()=>{portalSync.busy=false})}
+
 // ===== Pengajian mingguan =====
 // Disimpan di settings/company.pengajian = {peserta:[{id,kuota,awal}], absen:[{id,empId,tgl,ket}]}. Disimpan sebagai array
 // karena update() menggabungkan map (kunci yang dihapus tidak akan hilang). Kuota = jatah boleh tidak hadir, tidak pernah direset.
@@ -1971,6 +2112,7 @@ const PAGE_HELP={
  sop:['SOP (standar kerja) tiap divisi: tulis, simpan draf, tandai berlaku, unduh Word atau cetak.',['Klik + Buat SOP, pilih divisi dan mulai dari kerangka atau contoh.','Isi langkah kerja satu kotak satu langkah; pratinjau cetak di kanan berubah saat mengetik.','Simpan &amp; tandai berlaku setelah disetujui. Mengubah SOP yang berlaku membuat versi baru.','SOP yang berlaku lebih dari 1 tahun ditandai Perlu ditinjau.']],
  pp:['Peraturan Perusahaan per poin. Teks biru diambil dari Pengaturan (telat, cuti, SP).',['Pilih poin di kiri untuk membaca. Ubah untuk menambah, mengubah atau menghapus aturan.','Tandai aturan baru atau diubah supaya karyawan tahu apa yang berbeda.','Unduh Word atau Cetak / PDF untuk dibagikan dan diajukan ke Disnaker.']],
  org:['Bagan perusahaan, dibuat otomatis dari jabatan di Data karyawan.',['Pindah jabatan atau resign: bagan ikut berubah.','Sembunyikan seseorang dari bagan lewat form karyawan (Tampil di bagan).','Cetak / PDF untuk ditempel atau disahkan Direktur.']],
+ aju:['Approval Cuti dan SPKL yang dikirim PIC dari HP lewat portal /pic.',['Atur siapa PIC dan buat password awal di Akses PIC (atau Pengaturan → Akses PIC).','Setujui semua yang aman: menyetujui sekaligus yang tanpa peringatan. Yang ada tanda (H-7, sisa cuti, absensi terisi) diperiksa satu per satu.','Cuti → kode C di hari yang dihitung (Minggu dilewati; tanggal merah dilewati untuk karyawan yang dicentang di Data karyawan → Cuti).','SPKL Jam → Lembur; Minggu/Tanggal Merah → kode LM/LTM di Absensi. PDF SPKL bisa diunduh.','Periode yang payroll-nya sudah dikunci harus dibuka dulu.']],
  ngaji:['Kehadiran pengajian mingguan untuk karyawan yang wajib hadir, dengan jatah boleh tidak hadir.',['Klik Catat tidak hadir setiap ada peserta yang tidak datang.','Sisa kuota berkurang satu per catatan dan tidak direset.','Kuota habis lalu tidak hadir lagi berarti dikeluarkan sesuai aturan; prosesnya lewat data karyawan.','Atur peserta untuk menambah atau mengganti karyawan yang wajib hadir.']],
  telat:['Rekap telat, daftar yang perlu dicek, dan jadwal shift grup A/B/C. Potongan masuk ke payroll per jam.',['Unggah file mesin absen: telat dihitung otomatis, karyawan shift dibandingkan dengan jam shift grupnya.','Tab Perlu dicek: hari tanpa scan masuk. Tidak dipotong sampai Anda memilih Isi telat atau Tidak telat.','Telat dengan keterangan: buka nama di Rekap, centang izin / tugas atasan.','1–60 menit dihitung 1 jam, 61–120 menit 2 jam. Hari Minggu tidak dihitung.','Jadwal shift berganti tiap Senin; pindah grup lewat tab Jadwal shift.']],
  ot:['Jam lembur harian di luar jam kerja biasa.',['Ketik jumlah jam di tanggal lemburnya, atau pakai Impor laporan lembur.','Lembur hari Minggu dan tanggal merah tidak diisi di sini, tetapi di Absensi dengan kode LM atau LTM.','Tarif lembur per jam diatur di Pengaturan, atau khusus per karyawan di data Karyawan.']],
@@ -2079,7 +2221,7 @@ async function logXlsx(){
   try{await S.dl.save({filename:'Riwayat perubahan '+todayISO()+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('Riwayat diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal.')}}
 
 // ===== Cuti habis: kode C ditolak =====
-function cutiOk(empId,d,extra){const e=S.emps[empId];if(!e)return true;return cutiSisa(e,cutiYearOf(d))-(extra||0)>=1}
+function cutiOk(empId,d,extra){const e=S.emps[empId];if(!e||cutiLewat(e,d))return true;return cutiSisa(e,cutiYearOf(d))-(extra||0)>=1}
 function cutiTolak(empId,d){const y=cutiYearOf(d);toast('Cuti '+enm(empId)+' sudah habis untuk tahun cuti '+cutiYrLbl(y)+'. Pakai I (izin), atau tambah kuotanya di halaman Cuti.')}
 
 // ===== Telat tanpa keterangan =====
@@ -2750,7 +2892,8 @@ function empForm(e){
    sec('ident',f('wa','No WhatsApp',e.wa,'tel',{hint:'Format 62…, tanpa + atau spasi'})+f('email','Email (untuk kirim slip)',e.email||'','email')+
     f('namaKtp','Nama sesuai KTP',e.namaKtp||'')+f('nik','NIK (16 digit)',e.nik||'','text',{attr:' inputmode="numeric" maxlength="20"'})+
     f('npwp','NPWP',e.npwp||'')+f('ktpUrl','Link foto KTP',e.ktpUrl||'','url')+f('alamat','Alamat sesuai KTP',e.alamat||'','text',{full:true}))+
-   sec('cuti',f('kuotaCuti','Kuota cuti '+cutiYrLbl(cutiAwalYear()),e.kuotaCuti,'number',{hint:'Tahun cuti '+cutiLabel(cutiAwalYear())+'. Tahun berikutnya pakai kuota default di Pengaturan, bisa diubah per orang di halaman Cuti'})+f('cutiTerpakaiAwal','Cuti terpakai sebelum sistem',e.cutiTerpakaiAwal,'number',{hint:'Dari sheet CUTI lama (Apr–Sep '+cutiAwalYear()+')'}))+
+   sec('cuti',f('kuotaCuti','Kuota cuti '+cutiYrLbl(cutiAwalYear()),e.kuotaCuti,'number',{hint:'Tahun cuti '+cutiLabel(cutiAwalYear())+'. Tahun berikutnya pakai kuota default di Pengaturan, bisa diubah per orang di halaman Cuti'})+f('cutiTerpakaiAwal','Cuti terpakai sebelum sistem',e.cutiTerpakaiAwal,'number',{hint:'Dari sheet CUTI lama (Apr–Sep '+cutiAwalYear()+')'})+
+    '<label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input id="f_cutiLiburBebas" type="checkbox"'+(e.cutiLiburBebas?' checked':'')+' style="width:auto"> Tanggal merah tidak dihitung cuti<span class="hint" style="margin-left:6px">Hari Minggu tidak pernah dihitung. Tanggal merah (Pengaturan) dilewati hanya untuk karyawan yang dicentang.</span></label>')+
   '<div class="row"><button class="btn primary" id="empSaveBtn" data-act="saveEmp" data-new="'+(isNew?1:0)+'">Simpan</button><button class="btn" data-act="closeModal">Batal</button><span class="sub" id="fsum"></span></div>');
   empCheck();
 }
@@ -2997,7 +3140,7 @@ async function repXlsx(){
 function repDone(){const key=S.periodKey;const per=S.periods[key];if(per&&!(per.ceklis||{}).laporan&&!S.readonly)patchPeriod({ceklis:{laporan:true}})}
 
 // ===== Cadangan data =====
-const BK_COLS=[['employees','emps'],['loans','loans'],['warnings','warns'],['notes','notes'],['periods','periods'],['kpiDivisi','kpiD'],['kpiNilai','kpiN'],['surat','surat'],['riwayat','logs'],['sop','sop'],['dokumen','dok'],['ttd','ttd']];
+const BK_COLS=[['employees','emps'],['loans','loans'],['warnings','warns'],['notes','notes'],['pengajuan','aju'],['periods','periods'],['kpiDivisi','kpiD'],['kpiNilai','kpiN'],['surat','surat'],['riwayat','logs'],['sop','sop'],['dokumen','dok'],['ttd','ttd']];
 function backupObj(){const o={settings:{company:clone(S.settings||{})}};BK_COLS.forEach(([c,k])=>{o[c]=clone(S[k]||{})});return o}
 async function backupDownload(){
   if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
@@ -3446,7 +3589,7 @@ function ttdField(k,label,hint){const v=(S.settings||{})[k];return '<label class
 function ttdLoad(file,k){
   const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(k==='logo'?300:400)/im.width,(k==='logo'?300:160)/im.height);const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*sc));cv.height=Math.max(1,Math.round(im.height*sc));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);S.settings=Object.assign({},S.settings,{[k]:cv.toDataURL('image/png')});const el=$('#ttdimg_'+k);if(el){el.src=S.settings[k];el.style.display=''}toast((k==='logo'?'Logo':'Tanda tangan')+' dipilih. Klik Simpan untuk menyimpan.')};im.onerror=()=>toast('File gambar tidak bisa dibaca.');im.src=fr.result};fr.readAsDataURL(file)}
 // Pengaturan dibagi per bagian. Semua isian tetap ada di halaman (disimpan bersama oleh saveSet); yang tidak dipilih disembunyikan.
-const SET_TABS=[['perusahaan','Perusahaan'],['gaji','Gaji & potongan'],['absensi','Absensi & shift'],['cuti','Cuti'],['ttd','Tanda tangan'],['pengingat','Pengingat'],['cadangan','Cadangan data']];
+const SET_TABS=[['perusahaan','Perusahaan'],['gaji','Gaji & potongan'],['absensi','Absensi & shift'],['cuti','Cuti'],['ttd','Tanda tangan'],['pengingat','Pengingat'],['pic','Akses PIC'],['cadangan','Cadangan data']];
 const SET_FIELD={nama:'perusahaan',alamat:'perusahaan',pembuat:'perusahaan',mengetahui:'perusahaan',menyetujui:'perusahaan',logo:'perusahaan',direktur:'perusahaan',jab:'perusahaan',spLama:'perusahaan',
   uangLembur:'gaji',uangMakan:'gaji',makanMinJam:'gaji',shPotong:'gaji',shPotongRendah:'gaji',shBatas:'gaji',pb_A:'gaji',tutup:'gaji',
   telatTarif:'absensi',jamMasuk:'absensi',telatToleransi:'absensi',telatToleransiPP:'absensi',shiftJam:'absensi',shift_A:'absensi',telatBebasJab:'absensi',libur:'absensi',
@@ -3459,7 +3602,7 @@ function vSet(){
   const s=S.settings||{};const f=(k,l,t,h)=>'<label>'+l+'<input id="s_'+k+'" type="'+(t||'text')+'" value="'+esc(s[k]==null?'':s[k])+'">'+(h?'<span class="hint">'+h+'</span>':'')+'</label>';
   const tab=S.setTab||'perusahaan';
   return topbar('Pengaturan',false)+'<div class="segtab settabs" role="group" aria-label="Bagian pengaturan">'+SET_TABS.map(([k,l])=>'<button data-act="setTab" data-id="'+k+'" aria-pressed="'+(tab===k)+'">'+l+'</button>').join('')+'</div>'+
-  '<div data-setsec="cadangan">'+backupPanel()+'</div><div data-setsec="pengingat">'+remPanel()+'</div><div data-setsec="ttd">'+ttdPanel()+'</div>'+
+  '<div data-setsec="cadangan">'+backupPanel()+'</div><div data-setsec="pic">'+picPanel()+'</div><div data-setsec="pengingat">'+remPanel()+'</div><div data-setsec="ttd">'+ttdPanel()+'</div>'+
   '<div class="panel" id="setPanel"><h2 id="setJudul">Pengaturan</h2><div class="form" id="setForm">'+f('nama','Nama perusahaan')+f('alamat','Alamat')+f('pembuat','Pembuat laporan')+f('mengetahui','Mengetahui')+f('menyetujui','Menyetujui')+
   ttdField('logo','Logo perusahaan','Unggah logo (PNG latar transparan paling rapi). Tampil di kiri atas slip gaji. Klik Simpan setelah memilih.')+
   f('uangLembur','Tarif lembur per jam (Rp)','number')+
@@ -3524,6 +3667,21 @@ document.addEventListener('click',async ev=>{
   if(a==='cutiBcaGo')return cutiBcaGo();
   if(a==='cutiRekap')return cutiRekap();
   if(a==='ngAbsen')return ngAbsenForm();
+  if(a==='ajuF'){S.ajuF=id;return render(true)}
+  if(a==='ajuOk')return ajuOk(id);
+  if(a==='ajuNo')return ajuNoForm(id);
+  if(a==='ajuNoGo')return ajuNoGo(id);
+  if(a==='ajuSemua')return ajuSemua();
+  if(a==='picAkses')return picAkses();
+  if(a==='picTambah')return picForm();
+  if(a==='picUbah')return picForm(id);
+  if(a==='picSimpan')return picSimpan(id);
+  if(a==='picPass')return picPass(id);
+  if(a==='picCabut')return picCabut(id,false);
+  if(a==='picAktif')return picCabut(id,true);
+  if(a==='picSalin'){(navigator.clipboard?navigator.clipboard.writeText(id):Promise.reject()).then(()=>toast('Pesan disalin.'),()=>toast('Salin manual: '+id));return}
+  if(a==='ajuPdf')return ajuPdf(id);
+  if(a==='ajuLink'){const l=location.origin+'/pic';(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Link disalin: '+l),()=>toast('Link form: '+l));return}
   if(a==='ngAbsenGo')return ngAbsenGo();
   if(a==='ngPeserta')return ngPesertaForm();
   if(a==='ngPesertaGo')return ngPesertaGo();
@@ -3749,7 +3907,23 @@ S.tab=lsGet('hrd.tab')||'dash';renderNav();render();window.__runImport=b=>runImp
 // Perubahan data satu kali (dijalankan otomatis oleh akun HRD yang login, lalu ditandai di settings.migrasi supaya tidak terulang).
 // Jabatan yang punya indikator dan target KPI. Karyawan lain tidak dinilai.
 function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.jabatan||'');return j==='OPERATOR CNC'||j==='MANAGER CNC'||/PROGRAMMER|\bCAM\b|CUTTING/.test(j)}
-const MIGRATIONS=[{id:'2026-12-17-pengajian',run:async db=>{
+// Cari karyawan aktif dari nama: sama persis, atau semua kata nama dicari ada di namanya. Hanya dipakai bila hasilnya tepat satu.
+function cariNama(n){const N=x=>String(x||'').toUpperCase().replace(/[^A-Z ]/g,' ').trim().split(/\s+/).filter(Boolean);const w=N(n);const em=empList();
+  const sama=em.filter(e=>N(e.nama).join(' ')===w.join(' '));if(sama.length)return sama;return em.filter(e=>{const v=N(e.nama);return w.every(x=>v.includes(x))})}
+const MIGRATIONS=[{id:'2026-12-17-pic',run:async db=>{
+  // Akses portal PIC untuk Gustiar, Dede Tarmana, Teguh, Wawan Anjani. Password awal dibuat HRD di Pengaturan → Akses PIC.
+  const out=[],gagal=[];for(const n of ['Gustiar','Dede Tarmana','Teguh','Wawan Anjani']){const f=cariNama(n);if(f.length!==1){gagal.push(n+(f.length?' (ada '+f.length+' nama mirip)':' (tidak ditemukan)'));continue}
+    const e=f[0];const ref=db.doc('pic/'+e.id);if((await ref.get()).exists)continue;
+    await ref.set({empId:e.id,nama:e.nama,hp:picNormHp(e.wa),aktif:true,gantiPass:true,passHash:'',passSalt:'',dev:[],ses:[],gagal:0,kunci:0,dibuat:new Date().toISOString()});out.push(e.nama)}
+  if(gagal.length)logAct('data','Akses PIC belum ditambahkan otomatis',{ket:gagal.join(', ')+' — tambahkan lewat Pengaturan → Akses PIC'});
+  return (out.length?['akses PIC: '+out.join(', ')]:[]).concat(gagal.length?['PIC belum ketemu: '+gagal.join(', ')+' (tambah manual di Pengaturan → Akses PIC)']:[])}},
+{id:'2026-12-17-cuti-libur',run:async db=>{
+  // Tanggal merah (selain Minggu) tidak dihitung cuti untuk Indrie, Samia, Restu, Yahya, Wawan (Data karyawan → Cuti).
+  const out=[],gagal=[];for(const n of ['Indrie','Samia','Restu','Yahya','Wawan']){const f=cariNama(n);if(f.length!==1){gagal.push(n+(f.length?' (ada '+f.length+' nama mirip)':' (tidak ditemukan)'));continue}
+    await db.doc('employees/'+f[0].id).update({cutiLiburBebas:true});out.push(f[0].nama)}
+  if(gagal.length)logAct('data','Tanda tanggal merah tidak dihitung cuti belum dipasang',{ket:gagal.join(', ')+' — centang di Data karyawan → Cuti'});
+  return (out.length?['tanggal merah tidak dihitung cuti: '+out.join(', ')]:[]).concat(gagal.length?['belum ketemu: '+gagal.join(', ')+' (centang di Data karyawan → Cuti)']:[])}},
+{id:'2026-12-17-pengajian',run:async db=>{
   // Peserta wajib pengajian mingguan: Restu Purnomo (sisa 3 dari 5) dan Gilang Ramadhan (sisa 1 dari 5). Dicari dari nama karyawan aktif.
   const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z]/g,'');const find=n=>empList().find(e=>norm(e.nama)===norm(n))||empList().find(e=>norm(e.nama).includes(norm(n)));
   const want=[['Restu Purnomo',2],['Gilang Ramadhan',4]];const g=ngCfg();const out=[];
@@ -3947,7 +4121,7 @@ function db_subscribe(db,err){
     if(target==='emps'&&snap.docs.length)S.needImport=false;
     if(target==='periods'||target==='kpiN'){const pre=target==='periods'?'periods/':'kpiNilai/';for(const p in Q)if(p.startsWith(pre)){const k=p.slice(pre.length);const pend=Q[p].patch&&Object.keys(Q[p].patch).length;if(!o[k]&&pend&&Q[p].create)o[k]=clone(Q[p].create);if(o[k]&&pend)deepMerge(o[k],clone(Q[p].patch))}}
     render()},err);
-  coll('employees','emps');coll('loans','loans');coll('warnings','warns');coll('interns','interns');coll('notes','notes');coll('periods','periods');coll('kpiDivisi','kpiD');coll('kpiNilai','kpiN');coll('surat','surat');coll('riwayat','logs');coll('sop','sop');coll('dokumen','dok');coll('ttd','ttd');
+  coll('employees','emps');coll('loans','loans');coll('warnings','warns');coll('interns','interns');coll('notes','notes');coll('pengajuan','aju');coll('pic','pic');coll('periods','periods');coll('kpiDivisi','kpiD');coll('kpiNilai','kpiN');coll('surat','surat');coll('riwayat','logs');coll('sop','sop');coll('dokumen','dok');coll('ttd','ttd');
 }
 async function runImport(btn){
   btn.disabled=true;btn.textContent='Mengimpor…';

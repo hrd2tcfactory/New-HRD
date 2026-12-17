@@ -147,3 +147,36 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 **Slip sisa cuti:** di jendela yang sama ada dua tombol:
 - **Kirim slip via email…** mengirim slip PDF ke email masing-masing karyawan. Hanya karyawan yang masih punya sisa cuti yang ikut, dan statusnya tercatat "Terkirim".
 - **Unduh slip (PDF)** mengunduh semua slip dalam satu file.
+
+## Portal PIC: Approval Cuti & SPKL dari HP
+
+Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan Anjani** (ditambahkan otomatis dari data karyawan). Operator tetap memakai form cuti kertas yang ditandatangani atasan, lalu PIC menginputnya di portal. Sakit dan izin tetap dicatat HRD di Absensi.
+
+Link tetap: **/pic** (contoh: newhrdsistem.vercel.app/pic), dipakai terus setiap ada cuti atau lembur.
+
+**Masuk:**
+1. Nomor WhatsApp + password. Password awal dibuat HRD dan wajib diganti saat pertama masuk (minimal 8 karakter, huruf dan angka).
+2. PIC membuat PIN 6 angka untuk HP-nya. HP diingat 30 hari; berikutnya cukup PIN.
+3. Salah 5 kali → terkunci 15 menit. Lupa password/PIN → HRD klik **Reset password/PIN**.
+
+**Menu di portal:**
+- **Approval Cuti:** beberapa karyawan sekaligus. Nama dicari dengan mengetik (boleh beberapa kata), tanggal mulai s/d selesai, alasan (opsional). Jumlah hari dan sisa cuti dihitung otomatis. Kurang dari H-7 atau sisa cuti kurang tetap terkirim, tetapi ditandai untuk HRD.
+- **Ajukan SPKL (Surat Perintah Kerja Lembur):** wajib sebelum lembur. Jenis: Jam, Minggu, atau Tanggal Merah. Daftar per orang: karyawan (bagian terisi otomatis), jam mulai–selesai, pekerjaan. Ada tombol **Tim terakhir**.
+- **SOP & Peraturan:** hanya yang berlaku, bisa dibaca dan diunduh PDF.
+- **Status input:** menunggu HRD, disetujui, atau ditolak beserta alasannya.
+
+**Hitung hari cuti (berlaku di seluruh aplikasi):**
+- Hari Minggu tidak dihitung.
+- Tanggal merah (Pengaturan → Absensi → Tanggal merah) tidak dihitung hanya untuk karyawan yang dicentang **Tanggal merah tidak dihitung cuti** di Data karyawan → Cuti. Saat fitur dipasang, aplikasi mencentang otomatis Indrie, Samia, Restu, Yahya, dan Wawan bila namanya ditemukan; yang tidak ditemukan muncul di pemberitahuan dan di Riwayat, centang manual.
+
+**Di aplikasi HRD (Absensi → Pengajuan):**
+- **Setujui semua yang aman** menyetujui sekaligus yang tanpa peringatan. Yang ada tanda (H-7, sisa cuti kurang, absensi sudah terisi) diperiksa satu per satu.
+- Cuti yang disetujui → kode C di Absensi, hanya di hari yang dihitung.
+- SPKL Jam → jam lembur per orang di Lembur. SPKL Minggu / Tanggal Merah → kode LM / LTM di Absensi. SPKL mendapat nomor (SPKL/tahun/bulan/urut) dan bisa diunduh sebagai PDF.
+- Periode yang payroll-nya sudah dikunci harus dibuka dulu.
+- Penerima email Pengingat diberi tahu setiap ada kiriman dari PIC.
+
+**Persiapan sekali saja:**
+1. Isi **FIREBASE_SERVICE_ACCOUNT** di Vercel (langkah 1–3 di bagian *Pengingat email otomatis dari server*), lalu Redeploy. Tanpa ini portal menampilkan "belum diaktifkan".
+2. Buka aplikasi HRD sekali supaya daftar karyawan dan sisa cuti untuk portal ikut tersimpan. Data ini diperbarui otomatis setiap aplikasi HRD dibuka.
+3. **Pengaturan → Akses PIC**: periksa nomor WhatsApp tiap PIC (**Ubah WA** bila kosong/salah), lalu klik **Buat password**. Password tampil sekali; kirim ke PIC bersama link portal (tombol **Salin pesan**).

@@ -160,6 +160,15 @@ test('cuti: kuota − terpakai sebelum sistem − kode C, dan atur ulang', () =>
   assert.equal(app.cutiSisa(S.emps.K1, 2026), 11, 'kode C sebelum tanggal atur ulang tidak dihitung');
 });
 
+test('cuti: hari Minggu tidak dihitung; tanggal merah tidak dihitung hanya untuk karyawan bertanda cutiLiburBebas', () => {
+  // 4 Okt 2026 hari Minggu, 6 Okt dijadikan tanggal merah
+  const ab = { '2026-10-03': 'C', '2026-10-04': 'C', '2026-10-05': 'C', '2026-10-06': 'C' };
+  setup({ emps: [emp({ gajiPokok: 4800000, kuotaCuti: 12 })], periods: { [OKT]: per({ absensi: { K1: ab } }) }, settings: { cutiAwalTahun: 2026, cutiMulaiBulan: 4, libur: ['2026-10-06'] } });
+  assert.equal(app.cutiUsed(S.emps.K1, 2026), 3, 'Minggu dilewati, tanggal merah tetap dihitung');
+  S.emps.K1.cutiLiburBebas = true;
+  assert.equal(app.cutiUsed(S.emps.K1, 2026), 2, 'tanggal merah juga dilewati');
+});
+
 test('slip gaji periode yang dikunci tetap memakai kuota cuti karyawan', () => {
   // Salinan karyawan di payroll yang dikunci tidak menyimpan kuota cuti; slip harus tetap membaca kuota 12.
   const ab = { '2026-10-01': 'C', '2026-10-02': 'C' };
