@@ -258,10 +258,14 @@ input.bad{border-color:var(--bad)}
 .histbtns{display:inline-flex;gap:2px}.histbtns .btn{font-size:17px;line-height:1;padding:6px 9px}.histbtns .btn:disabled{opacity:.35;cursor:default}
 .srvset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2)}.srvset summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.srvset ol{margin:10px 0 0 18px;padding:0;line-height:1.55;font-size:13px}.srvset li{margin:4px 0}
 .xsum dd{text-align:left}.xsum{grid-template-columns:150px minmax(0,1fr)}
-.subtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px 0 14px;overflow-x:auto;scrollbar-width:thin}
-.subtabs button{all:unset;cursor:pointer;padding:9px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
-.subtabs button:hover{color:var(--fg)}.subtabs button[aria-current="true"]{color:var(--g,var(--accent));border-bottom-color:var(--g,var(--accent))}
+.tabrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 -2px}.attmode button[aria-pressed="true"]{background:var(--g,var(--accent));color:#fff}
+.subtabs{display:flex;width:max-content;max-width:100%;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);overflow-x:auto;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs button{all:unset;cursor:pointer;padding:7px 14px;border-radius:8px;font-weight:600;font-size:13.5px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.subtabs button:hover{color:var(--fg)}.subtabs button[aria-current="true"]{background:var(--surface);color:var(--g,var(--accent));box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .subtabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tabn{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;background:var(--bad);color:#fff}
+
 .note.intro{display:none}.settabs{flex-wrap:wrap;margin-bottom:14px}[hidden]{display:none!important}
 .paytbl td.act{white-space:nowrap}.paytbl tr.open td{background:var(--surface-2)}.paydet td{background:var(--surface-2);padding:10px 14px 14px;white-space:normal}.chkinfo{margin-top:8px}.chkinfo summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}.paygrid>div{display:flex;flex-direction:column;gap:2px;font-size:13px}.paygrid b{font-size:12px;color:var(--muted)}
@@ -688,23 +692,24 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 
 // ---------- nav ----------
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
-const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','ngaji','aju']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','aju','ngaji']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','empAll','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
-const SUB_LBL={att:'Absensi',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',aju:'Pengajuan',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+const SUB_LBL={att:'Kehadiran',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',aju:'Pengajuan',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 const ATT_MODE=[['hari','Harian'],['tabel','Sebulan'],['jam','Jam scan']];
-function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';
-  if(g[0]==='absensi')return '<nav class="subtabs g-'+g[3].toLowerCase()+'" aria-label="Absensi">'+ATT_MODE.map(([m,l])=>'<button data-act="goAtt" data-id="'+m+'" aria-current="'+(S.tab==='att'&&(S.attMode||'hari')===m)+'">'+l+'</button>').join('')+
-    g[4].filter(k=>k!=='att').map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+'</button>').join('')+'</nav>';return '<nav class="subtabs g-'+g[3].toLowerCase()+'" aria-label="'+esc(g[1])+'">'+g[4].map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+'</button>').join('')+'</nav>'}
+// Tab grup: tombol berkelompok tepat di bawah judul halaman (dipasang oleh topbar). Kehadiran punya pilihan tampilan Harian / Sebulan / Jam scan.
+function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';const nAju=Object.values(S.aju||{}).filter(p=>p.status==='hrd').length;
+  return '<div class="tabrow g-'+g[3].toLowerCase()+'"><nav class="subtabs" aria-label="'+esc(g[1])+'">'+g[4].map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+(k==='aju'&&nAju?'<em class="tabn" title="Menunggu HRD">'+nAju+'</em>':'')+'</button>').join('')+'</nav>'+
+  (S.tab==='att'?'<div class="segtab attmode" role="group" aria-label="Tampilan kehadiran">'+ATT_MODE.map(([m,l])=>'<button data-act="goAtt" data-id="'+m+'" aria-pressed="'+((S.attMode||'hari')===m)+'">'+l+'</button>').join('')+'</div>':'')+'</div>'}
 function tutupSisa(){try{if(!S.ready.emps||!S.ready.settings||!S.periodKey)return 0;return tutupBulan(S.periodKey).utama.filter(x=>!x.done).length}catch(e){return 0}}
 function renderNav(){const cur=navGrupOf(S.tab);const n=tutupSisa();$('#nav').innerHTML=NAV_GRUP.map(([id,l,ic,grp,subs])=>{const last=lsGet('hrd.sub.'+id);const tgt=subs.includes(S.tab)?S.tab:(subs.includes(last)?last:subs[0]);
     return '<button'+(grp?' class="g-'+grp.toLowerCase()+'"':'')+' data-tab="'+tgt+'" aria-current="'+(cur[0]===id)+'">'+icon(ic)+'<span>'+l+'</span>'+(id==='beranda'&&n?'<em class="navn" title="Langkah tutup bulan yang belum selesai">'+n+'</em>':'')+'</button>'}).join('')}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;S.tab=b.dataset.tab;S.armed=null;lsSet('hrd.tab',S.tab);renderNav();render(true);window.scrollTo(0,0)});
 
-function topbar(title,withPeriod,extra){
+function topbar(title,withPeriod,extra){if(navGrupOf(S.tab)[0]==='absensi')title='Absensi';const st=S._sub?'':(S._sub=true,subTabs());
   return '<div class="topbar"><h1>'+esc(title)+(PAGE_HELP[S.tab]?'<button class="helpbtn" data-act="pageHelp" aria-label="Petunjuk halaman ini" title="Petunjuk halaman ini">?</button>':'')+'</h1><div class="row">'+(extra||'')+
   (withPeriod?'<div class="period"><button class="btn ghost icon" data-act="prev" aria-label="Periode sebelumnya">‹</button><div class="lbl"><b>'+periodLabel(S.periodKey)+'</b><small>'+periodSub(S.periodKey)+'</small></div><button class="btn ghost icon" data-act="next" aria-label="Periode berikutnya">›</button></div>':'')+
-  histBtns()+'<span class="saving" id="savingEl">'+(S.saving>0?'Menyimpan…':'Tersimpan')+'</span></div></div>'}
+  histBtns()+'<span class="saving" id="savingEl">'+(S.saving>0?'Menyimpan…':'Tersimpan')+'</span></div></div>'+st}
 
 // ---------- render ----------
 function render(force){
@@ -720,7 +725,8 @@ function render(force){
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
   const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,ngaji:vNgaji,aju:vAju,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
   lsSet('hrd.sub.'+navGrupOf(S.tab)[0],S.tab);
-  main.innerHTML=subTabs()+f();if(S.tab==='org')requestAnimationFrame(orgLines);if(S.tab==='set')setTabsApply();
+  S._sub=false;const html=f();main.innerHTML=(S._sub?'':subTabs())+html;S._sub=true;
+  const tc=main.querySelector('.subtabs [aria-current="true"]');if(tc){const nv=tc.parentNode;if(tc.offsetLeft+tc.offsetWidth>nv.clientWidth)nv.scrollLeft=tc.offsetLeft-16}if(S.tab==='org')requestAnimationFrame(orgLines);if(S.tab==='set')setTabsApply();
   const gw2=main.querySelector('.tablewrap');if(gw2&&!force){gw2.scrollLeft=gl;gw2.scrollTop=gt}
   if(!force)window.scrollTo(sx,sy);
   if(S.settings)$('#coName').textContent=S.settings.nama||'';
@@ -1752,7 +1758,7 @@ function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.a
   const bebas=empList().filter(e=>e.cutiLiburBebas).map(e=>e.nama);
   return topbar('Pengajuan',false,ro?'':(aman?'<button class="btn primary" data-act="ajuSemua">Setujui semua yang aman ('+aman+')</button>':'')+'<button class="btn" data-act="picAkses">Akses PIC ('+pics.length+')</button>')+
   (ajuSrv.v===false?'<div class="panel" style="padding:12px 14px"><span class="pill p-warn">Portal PIC belum aktif</span> <span class="sub">Server butuh <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel (lihat Panduan → Portal PIC). Setelah itu portal langsung bisa dipakai.</span></div>':'')+
-  '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (nomor WA + password, lalu PIN). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
+  '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (link pribadi tiap PIC + PIN, kirim dari Akses PIC). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
   'Setelah disetujui: cuti → kode C di Absensi, SPKL Jam → Lembur, SPKL Minggu/Tanggal Merah → kode LM/LTM di Absensi.</p>'+
   '<div class="row">'+[['hrd','Menunggu HRD'],['disetujui','Disetujui'],['ditolak','Ditolak']].map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
   '<div class="list">'+(rows.length?rows.map(p=>{const s=AJU_ST[p.status];const w=p.status==='hrd'?ajuCek(p):[];const keras=w.some(x=>x.keras);
@@ -2258,7 +2264,7 @@ function telatRows(key){const per=S.periods[key]||{};const T=per.telat||{},K=per
 function telatCekList(key){const CK=(S.periods[key]||{}).telatCek||{};const out=[];for(const id in CK)for(const d in CK[id]){const x=CK[id][d];if(x&&typeof x==='object'&&S.emps[id])out.push(Object.assign({e:S.emps[id],d},x))}
   return out.sort((a,b)=>String(a.k).localeCompare(String(b.k))||byRank(a.e,b.e)||a.d.localeCompare(b.d))}
 function vTelat(){const tab=S.telatTab||'rekap';const key=S.periodKey;const cek=telatCekList(key);
-  const tabs='<div class="ftabs" role="tablist">'+[['rekap','Rekap telat'],['cek','Perlu dicek'+(cek.length?' <span class="pill p-warn">'+cek.length+'</span>':'')],['jadwal','Jadwal shift'],['manual','Isi manual']].map(([k,l])=>'<button role="tab" data-act="telatTab" data-id="'+k+'" aria-selected="'+(k===tab)+'">'+l+'</button>').join('')+'</div>';
+  const tabs='<div class="seg2" role="group" aria-label="Bagian Telat &amp; Shift" style="margin-bottom:14px">'+[['rekap','Rekap telat'],['cek','Perlu dicek'+(cek.length?' <span class="pill p-warn">'+cek.length+'</span>':'')],['jadwal','Jadwal shift'],['manual','Isi manual']].map(([k,l])=>'<button data-act="telatTab" data-id="'+k+'" aria-pressed="'+(k===tab)+'">'+l+'</button>').join('')+'</div>';
   const body=tab==='cek'?vTelatCek(cek):tab==='jadwal'?vTelatJadwal():tab==='manual'?vTelatManual():vTelatRekap(cek.length);
   return topbar('Telat & Shift',tab!=='jadwal',isLocked()||tab==='jadwal'?'':'<button class="btn primary" data-act="mesinOpen">Unggah file mesin absen</button>')+(tab==='jadwal'?'':lockBanner())+tabs+body}
 function telatAturan(){const c=telatCfg();const st=S.settings||{};
