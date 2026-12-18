@@ -1758,7 +1758,7 @@ function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.a
   const bebas=empList().filter(e=>e.cutiLiburBebas).map(e=>e.nama);
   return topbar('Pengajuan',false,ro?'':(aman?'<button class="btn primary" data-act="ajuSemua">Setujui semua yang aman ('+aman+')</button>':'')+'<button class="btn" data-act="picAkses">Akses PIC ('+pics.length+')</button>')+
   (ajuSrv.v===false?'<div class="panel" style="padding:12px 14px"><span class="pill p-warn">Portal PIC belum aktif</span> <span class="sub">Server butuh <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel (lihat Panduan → Portal PIC). Setelah itu portal langsung bisa dipakai.</span></div>':'')+
-  '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (link pribadi tiap PIC + PIN, kirim dari Akses PIC). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
+  '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (pilih nama + PIN; PIN pertama dibuat dengan kode aktivasi atau link dari Akses PIC). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
   'Setelah disetujui: cuti → kode C di Absensi, SPKL Jam → Lembur, SPKL Minggu/Tanggal Merah → kode LM/LTM di Absensi.</p>'+
   '<div class="row">'+[['hrd','Menunggu HRD'],['disetujui','Disetujui'],['ditolak','Ditolak']].map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
   '<div class="list">'+(rows.length?rows.map(p=>{const s=AJU_ST[p.status];const w=p.status==='hrd'?ajuCek(p):[];const keras=w.some(x=>x.keras);
@@ -1831,19 +1831,26 @@ async function ajuPdf(id){const p=S.aju[id];if(!p)return;if(!window.jspdf){toast
   try{await S.dl.save({filename:'SPKL '+p.tanggal+' '+(p.nomor||id).replace(/\//g,'-')+'.pdf',data:new Blob([doc.output('arraybuffer')])});toast('PDF SPKL diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal.')}}
 
 // ===== Akses PIC (portal /pic) =====
-// pic/{empId} = {empId,nama,hp,aktif,link,pinHash,pinSalt,ses:[],gagal,kunci,terakhir,timLalu}. link = kunci acak di link pribadi
-// /pic#p=<empId>&k=<link> (tidak kedaluwarsa, dikirim sekali). PIN 6 angka dibuat PIC sendiri saat pertama membuka link (hash PBKDF2 di server).
+// pic/{empId} = {empId,nama,hp,aktif,link,pinHash,pinSalt,ses:[],gagal,kunci,terakhir,timLalu}. link = kunci acak di link pribadi; kodeHash/kodeExp = kode aktivasi (sha256, 24 jam)
+// Masuk: /pic → pilih nama → PIN. PIN 6 angka dibuat PIC sendiri (hash PBKDF2 di server) dengan kode aktivasi atau link /pic#p=<empId>&k=<link>.
 function picLinkAcak(){return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g,'-').replace(/\//g,'_')}
 const picNormHp=s=>{let d=String(s||'').replace(/\D/g,'');if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d;return d};
 const picUrl=(id,x)=>location.origin+'/pic#p='+encodeURIComponent(id)+'&k='+x.link;
-function picPesan(id,x){return 'Halo '+x.nama+', ini link Portal PIC (Approval Cuti & SPKL):\n'+picUrl(id,x)+'\n\nSimpan pesan ini. Pertama kali buka, buat PIN 6 angka. Selanjutnya buka link ini lalu masukkan PIN. Link dan PIN jangan dibagikan ke orang lain.'}
-function picStatus(x){if(x.aktif===false)return ['Dicabut','p-mute'];if(x.kunci&&x.kunci>Date.now())return ['Terkunci sementara','p-bad'];if(!x.link)return ['Link belum dikirim','p-bad'];if(!x.pinHash)return ['Belum buat PIN','p-warn'];return ['PIN sudah dibuat','p-ok']}
+function picPesan(id,x){return 'Halo '+x.nama+', ini link Portal PIC (Approval Cuti & SPKL):\n'+picUrl(id,x)+'\n\nPertama kali buka, buat PIN 6 angka. Selanjutnya cukup buka '+location.host+'/pic dari browser mana pun, pilih nama, lalu masukkan PIN. PIN jangan dibagikan ke orang lain.'}
+function picStatus(x){if(x.aktif===false)return ['Dicabut','p-mute'];if(x.kunci&&x.kunci>Date.now())return ['Terkunci sementara','p-bad'];if(!x.pinHash)return ['Belum buat PIN','p-warn'];return ['PIN sudah dibuat','p-ok']}
+// Kode aktivasi 6 angka (sekali pakai, 24 jam) untuk membuat PIN tanpa link. Disimpan sebagai sha256, kode asli hanya tampil sekali di layar HRD.
+async function picKodeBaru(){const a=new Uint32Array(1);let n;do{crypto.getRandomValues(a);n=a[0]}while(n>=4294000000);const kode=String(n%1e6).padStart(6,'0');
+  const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(kode)))).map(b=>b.toString(16).padStart(2,'0')).join('');return {kode,kodeHash:h,kodeExp:Date.now()+864e5}}
+function picKodeModal(x,kode){openModal('<h3>Kode aktivasi · '+esc(x.nama)+'</h3><div class="panel" style="text-align:center"><div style="font:800 34px var(--mono,monospace);letter-spacing:8px">'+kode+'</div>'+
+  '<p class="note" style="margin:8px 0 0">Sampaikan ke '+esc(x.nama)+' (lisan, SMS, atau telepon). Berlaku 24 jam, sekali pakai.<br>Caranya: buka <b>'+esc(location.host)+'/pic</b> → pilih nama → masukkan kode → buat PIN.</p></div><div class="row"><button class="btn primary" data-act="picAkses">Selesai</button></div>')}
+async function picKode(id){const x=S.pic[id];if(!x)return;const k=await picKodeBaru();setSaving(1);
+  try{await S.db.doc('pic/'+id).update({kodeHash:k.kodeHash,kodeExp:k.kodeExp,gagal:0,kunci:0});Object.assign(x,{kodeHash:k.kodeHash,kodeExp:k.kodeExp,kunci:0});logAct('data','Membuat kode aktivasi portal PIC '+x.nama,{});picKodeModal(x,k.kode);render(true)}catch(err){handleErr(err)}finally{setSaving(-1)}}
 function picPanel(){const L=Object.entries(S.pic||{}).sort((a,b)=>String(a[1].nama).localeCompare(String(b[1].nama)));const ro=S.readonly;
-  return '<div class="panel"><h2>Akses PIC (portal Approval Cuti &amp; SPKL)</h2><p class="note" style="margin-top:0">Tiap PIC punya <b>link pribadi</b> yang tidak kedaluwarsa: cukup dikirim sekali. Pertama kali dibuka, PIC membuat PIN 6 angka; seterusnya buka link yang sama lalu masukkan PIN (ganti HP juga begitu). Lupa PIN → <b>Reset PIN</b>. Link tersebar → <b>Ganti link</b> (link lama mati). Cabut → akses langsung mati.</p>'+
+  return '<div class="panel"><h2>Akses PIC (portal Approval Cuti &amp; SPKL)</h2><p class="note" style="margin-top:0">PIC membuka <b>'+esc(location.host)+'/pic</b> dari browser mana pun, pilih nama, lalu masukkan PIN 6 angka. Pertama kali, PIC membuat PIN dengan <b>kode aktivasi</b> (sampaikan lisan/SMS/telepon) atau lewat <b>link WA</b>. Lupa PIN → <b>Reset PIN</b> (kode baru langsung muncul). Cabut → akses langsung mati.</p>'+
   (ro?'':'<div class="row" style="margin-bottom:8px"><button class="btn primary" data-act="picTambah">+ Tambah PIC</button></div>')+
   '<div class="list">'+(L.length?L.map(([id,x])=>{const s=picStatus(x);const off=x.aktif===false;return '<div class="li" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div class="t" style="flex:1 1 220px;min-width:0"><div class="name">'+esc(x.nama||id)+' <span class="pill '+s[1]+'">'+s[0]+'</span></div>'+
     '<div class="sub">'+esc(((S.emps[id]||{}).jabatan)||id)+' · WA '+esc(x.hp||'belum diisi')+' · terakhir masuk '+(x.terakhir?esc(fmtD(String(x.terakhir).slice(0,10))):'—')+'</div></div>'+
-    (ro?'':'<div class="row" style="flex:0 1 auto;flex-wrap:wrap">'+(off?'':(x.hp?'<button class="btn'+(x.pinHash?'':' primary')+'" data-act="picKirim" data-id="'+esc(id)+'">Kirim link WA</button>':'')+'<button class="btn" data-act="picSalinLink" data-id="'+esc(id)+'">Salin link</button>'+
+    (ro?'':'<div class="row" style="flex:0 1 auto;flex-wrap:wrap">'+(off?'':(x.pinHash?'':'<button class="btn primary" data-act="picKode" data-id="'+esc(id)+'">Buat kode aktivasi</button>')+(x.hp?'<button class="btn" data-act="picKirim" data-id="'+esc(id)+'">Kirim link WA</button>':'')+'<button class="btn" data-act="picSalinLink" data-id="'+esc(id)+'">Salin link</button>'+
       (x.pinHash||x.kunci?'<button class="btn" data-act="picReset" data-id="'+esc(id)+'">Reset PIN</button>':'')+(x.link?'<button class="btn" data-act="picGanti" data-id="'+esc(id)+'">Ganti link</button>':''))+
      '<button class="btn" data-act="picUbah" data-id="'+esc(id)+'">Ubah WA</button>'+
      (off?'<button class="btn" data-act="picAktif" data-id="'+esc(id)+'">Aktifkan</button>':'<button class="btn danger" data-act="picCabut" data-id="'+esc(id)+'">Cabut</button>')+'</div>')+'</div>'}).join(''):'<div class="empty">Belum ada PIC.</div>')+'</div></div>'}
@@ -1863,12 +1870,12 @@ async function picKirim(id){const x=S.pic[id];if(!x||!x.hp)return;const w=window
   const u='https://wa.me/'+x.hp+'?text='+encodeURIComponent(picPesan(id,x));if(w)w.location.href=u;else location.href=u;logAct('data','Mengirim link portal ke PIC '+x.nama,{});picRefresh()}
 async function picSalinLink(id){const x=S.pic[id];if(!x||!(await picPastikanLink(id)))return;const t=picPesan(id,x);
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Pesan + link '+x.nama+' disalin. Tempel di WhatsApp.'),()=>openModal('<h3>Link '+esc(x.nama)+'</h3><textarea rows="7" style="width:100%" readonly>'+esc(t)+'</textarea><div class="row"><button class="btn" data-act="picAkses">Selesai</button></div>'));picRefresh()}
-async function picReset(id){const x=S.pic[id];if(!x)return;if(!armed('picReset'+id)){toast('Klik lagi untuk reset PIN '+x.nama+'. PIC membuat PIN baru lewat link yang sama.');return}
-  setSaving(1);try{await S.db.doc('pic/'+id).update({pinHash:'',pinSalt:'',ses:[],gagal:0,kunci:0});Object.assign(x,{pinHash:'',kunci:0});logAct('data','Reset PIN PIC '+x.nama,{});toast('PIN '+x.nama+' direset. Minta buka link yang sama lalu buat PIN baru.');picRefresh()}catch(err){handleErr(err)}finally{setSaving(-1)}}
-async function picGanti(id){const x=S.pic[id];if(!x)return;if(!armed('picGanti'+id)){toast('Klik lagi untuk ganti link '+x.nama+'. Link lama langsung tidak berlaku; PIN tetap.');return}
+async function picReset(id){const x=S.pic[id];if(!x)return;if(!armed('picReset'+id)){toast('Klik lagi untuk reset PIN '+x.nama+'. Kode aktivasi baru akan muncul.');return}const k=await picKodeBaru();
+  setSaving(1);try{await S.db.doc('pic/'+id).update({pinHash:'',pinSalt:'',ses:[],gagal:0,kunci:0,kodeHash:k.kodeHash,kodeExp:k.kodeExp});Object.assign(x,{pinHash:'',kunci:0,kodeHash:k.kodeHash,kodeExp:k.kodeExp});logAct('data','Reset PIN PIC '+x.nama,{});picKodeModal(x,k.kode);render(true)}catch(err){handleErr(err)}finally{setSaving(-1)}}
+async function picGanti(id){const x=S.pic[id];if(!x)return;if(!armed('picGanti'+id)){toast('Klik lagi untuk ganti link '+x.nama+'. Link lama tidak bisa lagi dipakai membuat PIN; PIN tetap.');return}
   const link=picLinkAcak();setSaving(1);try{await S.db.doc('pic/'+id).update({link,ses:[]});x.link=link;logAct('data','Mengganti link portal PIC '+x.nama,{});toast('Link baru dibuat. Kirim ke '+x.nama+'.');picRefresh()}catch(err){handleErr(err)}finally{setSaving(-1)}}
 async function picCabut(id,aktif){const x=S.pic[id];if(!x)return;if(!aktif&&!armed('picCabut'+id)){toast('Klik lagi untuk mencabut akses '+x.nama+'.');return}
-  setSaving(1);try{await S.db.doc('pic/'+id).update(aktif?{aktif:true}:{aktif:false,ses:[]});x.aktif=!!aktif;logAct('data',(aktif?'Mengaktifkan':'Mencabut')+' akses PIC '+x.nama,{});toast(aktif?'Akses diaktifkan. Link dan PIN lama berlaku lagi; Ganti link bila perlu.':'Akses '+x.nama+' dicabut.');picRefresh()}catch(err){handleErr(err)}finally{setSaving(-1)}}
+  setSaving(1);try{await S.db.doc('pic/'+id).update(aktif?{aktif:true}:{aktif:false,ses:[]});x.aktif=!!aktif;logAct('data',(aktif?'Mengaktifkan':'Mencabut')+' akses PIC '+x.nama,{});toast(aktif?'Akses diaktifkan. PIN lama berlaku lagi; Reset PIN bila perlu.':'Akses '+x.nama+' dicabut.');picRefresh()}catch(err){handleErr(err)}finally{setSaving(-1)}}
 
 // ===== Portal PIC: data yang dibaca portal (/pic) lewat api/pic =====
 // dokumen/portal = {sop, pp, kar, libur, cuti}. kar = karyawan aktif {id,nama,bagian,jabatan,lb,sisa:{tahunCuti:n}} untuk pencarian nama,
@@ -3713,6 +3720,7 @@ document.addEventListener('click',async ev=>{
   if(a==='picKirim')return picKirim(id);
   if(a==='picSalinLink')return picSalinLink(id);
   if(a==='picReset')return picReset(id);
+  if(a==='picKode')return picKode(id);
   if(a==='picGanti')return picGanti(id);
   if(a==='picCabut')return picCabut(id,false);
   if(a==='picAktif')return picCabut(id,true);

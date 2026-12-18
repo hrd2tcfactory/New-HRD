@@ -152,10 +152,10 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 
 Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan Anjani** (ditambahkan otomatis dari data karyawan). Operator tetap memakai form cuti kertas yang ditandatangani atasan, lalu PIC menginputnya di portal. Sakit dan izin tetap dicatat HRD di Absensi.
 
-**Masuk (link pribadi + PIN):**
-1. Tiap PIC punya **link pribadi** yang dikirim HRD sekali lewat WhatsApp. Link tidak kedaluwarsa.
-2. Pertama kali membuka link, PIC membuat PIN 6 angka. Seterusnya buka link yang sama (atau newhrdsistem.vercel.app/pic di HP yang sama) lalu masukkan PIN. Ganti HP: buka link yang sama, pakai PIN lama.
-3. Salah PIN 5 kali → terkunci 15 menit. Lupa PIN → HRD klik **Reset PIN** (link tetap). Link tersebar ke orang lain → HRD klik **Ganti link** lalu kirim yang baru.
+**Masuk (pilih nama + PIN, tanpa WhatsApp):**
+1. PIC membuka **newhrdsistem.vercel.app/pic** dari browser mana pun (Chrome, Safari, Samsung Internet), pilih namanya, lalu masukkan PIN 6 angka.
+2. Pertama kali (belum punya PIN): HRD klik **Buat kode aktivasi** di Pengaturan → Akses PIC, lalu sampaikan kode 6 angka itu (lisan, SMS, telepon). PIC pilih nama → masukkan kode → buat PIN. Kode sekali pakai dan berlaku 24 jam. Cara lain: kirim **link WA**; membuka link itu langsung ke pembuatan PIN.
+3. Salah PIN 5 kali → terkunci 15 menit. Lupa PIN → HRD klik **Reset PIN**: kode aktivasi baru langsung muncul untuk disampaikan ke PIC. Cabut → akses langsung mati.
 
 **Menu di portal:**
 - **Approval Cuti:** beberapa karyawan sekaligus. Nama dicari dengan mengetik (boleh beberapa kata), tanggal mulai s/d selesai, alasan (opsional). Jumlah hari dan sisa cuti dihitung otomatis. Kurang dari H-7 atau sisa cuti kurang tetap terkirim, tetapi ditandai untuk HRD.
@@ -177,4 +177,4 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 **Persiapan sekali saja:**
 1. Isi **FIREBASE_SERVICE_ACCOUNT** di Vercel (langkah 1–3 di bagian *Pengingat email otomatis dari server*), lalu Redeploy. Tanpa ini portal menampilkan "belum diaktifkan".
 2. Buka aplikasi HRD sekali supaya daftar karyawan dan sisa cuti untuk portal ikut tersimpan. Data ini diperbarui otomatis setiap aplikasi HRD dibuka.
-3. **Pengaturan → Akses PIC**: klik **Kirim link WA** di tiap PIC (WhatsApp terbuka dengan pesan dan link terisi, tinggal kirim). PIC tanpa nomor WA: **Salin link**, lalu tempel di WhatsApp. Minta PIC langsung membuka link dan membuat PIN.
+3. **Pengaturan → Akses PIC**: klik **Buat kode aktivasi** di tiap PIC dan sampaikan kodenya, atau klik **Kirim link WA** / **Salin link**. Minta PIC langsung membuka /pic dan membuat PIN.

@@ -40,12 +40,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 </style></head><body><div class="c">
 
 <section id="vLogin" class="card" hidden><div style="text-align:center;margin:4px 0 6px"><div class="sub firma"></div><h1>Portal PIC</h1></div>
- <div id="eLogin"></div>
- <div class="sub" style="text-align:center;margin-top:6px">Buka <b>link Portal PIC</b> yang dikirim HRD lewat WhatsApp.<br>Link itu khusus untuk Anda. Belum punya atau hilang? Minta ke HRD.</div></section>
+ <div class="sub" style="text-align:center">Pilih nama Anda</div>
+ <div id="eLogin"></div><div id="picList"></div>
+ <div class="sub" style="text-align:center;margin-top:12px">Nama tidak ada? Hubungi HRD.</div></section>
+
+<section id="vKode" class="card" hidden><div style="text-align:center"><div class="sub"><span id="kodeNama"></span> · <button class="lnk" id="kodeBukan">Bukan saya</button></div><h2>Kode aktivasi</h2>
+ <div class="sub">Minta kode 6 angka ke HRD (bisa lisan, SMS, atau telepon).</div></div>
+ <label>Kode dari HRD<input id="kodeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="text-align:center;letter-spacing:6px;font-size:22px"></label>
+ <div id="eKode"></div><button class="btn" id="bKode">Lanjut buat PIN</button>
+ <div class="note">Setelah kode benar, buat PIN 6 angka sendiri. Kode hangus setelah dipakai atau setelah 24 jam.</div></section>
 
 <section id="vPin" class="card" hidden><div style="text-align:center"><div class="sub" id="pinSub"></div><h2 id="pinJudul"></h2><div class="sub" id="pinKet"></div></div>
  <div class="dots" id="dots"></div><div id="ePin"></div>
- <div class="pad" id="pad"></div></section>
+ <div class="pad" id="pad"></div><div class="sub" id="pinLupa" style="text-align:center;margin-top:12px">Lupa PIN? Minta HRD <b>Reset PIN</b>.</div></section>
 
 <section id="vHome" hidden><div class="card"><div class="top"><div><div class="sub" id="salam"></div><h2 id="nmHome"></h2></div><button class="lnk" id="bKeluar">Keluar</button></div>
  <div class="tiles"><button class="tile" data-go="cuti"><span class="ic">🏖️</span><b>Approval Cuti</b></button><button class="tile" data-go="spkl"><span class="ic">🕔</span><div><b>Ajukan SPKL</b><div class="sub">Surat Perintah Kerja Lembur</div></div></button>
@@ -81,19 +88,33 @@ const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m
 const fmt=s=>{const d=pd(s);return d.getUTCDate()+' '+MS[d.getUTCMonth()]+' '+d.getUTCFullYear()};const fmtS=s=>{const d=pd(s);return HR[d.getUTCDay()]+' '+d.getUTCDate()+' '+MS[d.getUTCMonth()]};
 const add=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return isoD(d)};
 const msg=(el,t,ok)=>{$(el).innerHTML=t?'<div class="'+(ok?'okm':'err')+'">'+t+'</div>':''};
-let PID=ls.get('pic.pid'),KEY=ls.get('pic.k'),NAMA=ls.get('pic.nama')||'',SESI=null,D=null,DOK=null,CUR=null,AFTER='home';
+let PID=ls.get('pic.pid'),KEY=ls.get('pic.k'),NAMA=ls.get('pic.nama')||'',KODE='',SESI=null,D=null,DOK=null,CUR=null,AFTER='home';
 let CUTI=[],SP={rows:[]};
 
 // ---------- API ----------
 async function api(body){const r=await fetch('/api/pic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({pid:PID,k:KEY,sesi:SESI},body))});
   const j=await r.json().catch(()=>({error:'Server tidak menjawab. Periksa internet.'}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.j=j;throw e}return j}
-function authErr(e,dari){if(e.j&&e.j.relogin){lupa();msg('#eLogin',esc(e.message));return true}if(e.j&&e.j.buatPin){pinMode('baru');msg('#ePin',esc(e.message));return true}
+function authErr(e,dari){if(e.j&&e.j.relogin){lupa();msg('#eLogin',esc(e.message));return true}if(e.j&&e.j.buatPin){KODE='';if(KEY){pinMode('baru');msg('#ePin',esc(e.message))}else{kodeView();msg('#eKode',esc(e.message))}return true}
   if(e.j&&e.j.adaPin){pinMode('buka');msg('#ePin',esc(e.message));return true}if(e.j&&e.j.pin){AFTER=dari||'home';pinMode('buka');return true}return false}
-// Lupakan link di HP ini (link dicabut/diganti HRD, atau "Bukan saya").
-function lupa(){['pic.pid','pic.k','pic.nama','pic.dev','pic.hp'].forEach(k=>ls.set(k,null));PID=KEY=SESI=null;NAMA='';show('login')}
+// Lupakan PIC di HP ini ("Bukan saya", atau akses dicabut HRD) → kembali ke daftar nama.
+function lupa(){['pic.pid','pic.k','pic.nama','pic.dev','pic.hp'].forEach(k=>ls.set(k,null));PID=KEY=SESI=null;NAMA='';KODE='';daftar()}
+async function daftar(){msg('#eLogin','');show('login');$('#picList').innerHTML='<div class="sub" style="text-align:center;padding:10px 0">Memuat…</div>';
+  try{const r=await api({a:'daftar'});$('#picList').innerHTML=r.pic.length?r.pic.map(x=>'<button class="btn g" style="text-align:left" data-pid="'+esc(x.pid)+'" data-nm="'+esc(x.nama)+'">'+esc(x.nama)+'</button>').join(''):'<div class="sub" style="text-align:center">Belum ada PIC terdaftar.</div>'}
+  catch(e){$('#picList').innerHTML='';msg('#eLogin',esc(e.message))}}
+$('#picList').onclick=e=>{const b=e.target.closest('[data-pid]');if(!b)return;if(b.dataset.pid!==PID){KEY=null;ls.set('pic.k',null)}PID=b.dataset.pid;NAMA=b.dataset.nm;ls.set('pic.pid',PID);ls.set('pic.nama',NAMA);masuk()};
+// Sudah tahu siapa PIC-nya: PIN, buat PIN (lewat link), atau kode aktivasi dari HRD.
+async function masuk(){try{const r=await api({a:'buka'});NAMA=r.nama||NAMA;ls.set('pic.nama',NAMA);if(KEY&&!r.link){KEY=null;ls.set('pic.k',null)}
+    if(r.adaPin)pinMode('buka');else if(KEY)pinMode('baru');else kodeView()}
+  catch(e){if(!authErr(e)){pinMode('buka');msg('#ePin',esc(e.message))}}}
+function kodeView(){KODE='';$('#kodeNama').textContent=NAMA||'PIC';$('#kodeIn').value='';msg('#eKode','');show('kode');setTimeout(()=>$('#kodeIn').focus(),50)}
+$('#kodeBukan').onclick=()=>lupa();
+$('#kodeIn').oninput=()=>{const v=$('#kodeIn').value.replace(/\D/g,'').slice(0,6);if(v!==$('#kodeIn').value)$('#kodeIn').value=v};
+$('#bKode').onclick=async()=>{const v=$('#kodeIn').value;if(!/^\d{6}$/.test(v)){msg('#eKode','Kode terdiri dari 6 angka.');return}const b=$('#bKode');b.disabled=true;msg('#eKode','');
+  try{await api({a:'kode',kode:v});KODE=v;pinMode('baru')}catch(e){if(e.j&&e.j.adaPin){pinMode('buka');msg('#ePin',esc(e.message))}else if(e.j&&e.j.relogin){lupa();msg('#eLogin',esc(e.message))}else msg('#eKode',esc(e.message))}finally{b.disabled=false}};
+$('#kodeIn').onkeydown=e=>{if(e.key==='Enter')$('#bKode').click()};
 
 // ---------- tampilan ----------
-const VIEWS=['login','pin','home','cuti','spkl','dok','status'];
+const VIEWS=['login','kode','pin','home','cuti','spkl','dok','status'];
 function show(v){VIEWS.forEach(k=>$('#v'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v);window.scrollTo(0,0)}
 function go(v){if(v==='home')return home();if(v==='cuti'){if(!CUTI.length)CUTI.push(kosongCuti());renderCuti();show('cuti');return}
   if(v==='spkl'){if(!SP.rows.length){SP.rows.push(kosongRow())}renderSpkl();show('spkl');return}
@@ -106,7 +127,7 @@ let PM='buka',PV='',PV1='';const KET_BARU='Buat PIN 6 angka (dipakai di HP mana 
 function pinMode(m){PM=m;PV='';PV1='';msg('#ePin','');
   if(m==='baru'){$('#pinSub').textContent='Halo,';$('#pinJudul').textContent=NAMA||'PIC';$('#pinKet').textContent=KET_BARU}
   else{$('#pinSub').textContent='Halo,';$('#pinJudul').textContent=NAMA||'PIC';$('#pinKet').textContent='Masukkan PIN'}
-  drawPin();show('pin')}
+  $('#pinLupa').hidden=m!=='buka';drawPin();show('pin')}
 function drawPin(){$('#dots').innerHTML=[0,1,2,3,4,5].map(i=>'<i'+(i<PV.length?' class="f"':'')+'></i>').join('');
   $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9',PM==='buka'?'Bukan saya':'',  '0','⌫'].map(k=>'<button data-k="'+k+'"'+(k.length>1||k===''?' class="x"':'')+(k===''?' disabled':'')+'>'+k+'</button>').join('')}
 $('#pad').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;
@@ -115,7 +136,7 @@ $('#pad').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled
   if(PM==='baru'&&!PV1){PV1=PV;PV='';$('#pinKet').textContent='Ulangi PIN yang sama';drawPin();return}
   if(PM==='baru'&&PV!==PV1){msg('#ePin','PIN tidak sama. Ulangi dari awal.');PV=PV1='';$('#pinKet').textContent=KET_BARU;drawPin();return}
   $('#pad').style.pointerEvents='none';
-  try{const r=await api({a:PM==='baru'?'pinbaru':'pin',pin:PV});
+  try{const r=await api(PM==='baru'?{a:'pinbaru',pin:PV,kode:KODE||undefined}:{a:'pin',pin:PV});KODE='';
     SESI=r.sesi;NAMA=r.nama||NAMA;ls.set('pic.nama',NAMA);const to=AFTER;AFTER='home';await muat();go(to)}
   catch(e){PV='';if(PM==='baru')PV1='';drawPin();if(!authErr(e))msg('#ePin',esc(e.message))}finally{$('#pad').style.pointerEvents=''}};
 $('#bKeluar').onclick=async()=>{try{await api({a:'keluar'})}catch(e){}SESI=null;pinMode('buka')};
@@ -233,13 +254,12 @@ async function dokPdf(){const b=$('#dPdf');b.disabled=true;try{await loadPdf()}c
 $('#dCari').oninput=()=>DOK&&dokList();$('#dokItems').onclick=e=>{const b=e.target.closest('.di');if(b)dokOpen(b.dataset.k)};$('#dBack').onclick=dokList;$('#dPdf').onclick=dokPdf;
 
 // ---------- mulai ----------
-// Link dari HRD: /pic#p=<empId>&k=<kunci>. Disimpan di HP ini, lalu dihapus dari alamat supaya tidak ikut ter-screenshot.
+// Tanpa link: pilih nama lalu PIN. Link dari HRD (/pic#p=<empId>&k=<kunci>) tetap bisa dipakai: disimpan di HP ini, lalu dihapus dari alamat.
 async function mulai(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('p')&&h.get('k')){if(h.get('p')!==PID)NAMA='';PID=h.get('p');KEY=h.get('k');ls.set('pic.pid',PID);ls.set('pic.k',KEY);ls.set('pic.nama',NAMA||null);
     try{history.replaceState(null,'',location.pathname)}catch(e){}}
   ls.set('pic.dev',null);ls.set('pic.hp',null);
-  if(!PID||!KEY){show('login');return}
-  try{const r=await api({a:'buka'});NAMA=r.nama||NAMA;ls.set('pic.nama',NAMA);pinMode(r.adaPin?'buka':'baru')}
-  catch(e){if(!authErr(e)){pinMode('buka');msg('#ePin',esc(e.message))}}}
+  if(!PID){daftar();return}
+  masuk()}
 // Link dibuka saat /pic sudah terbuka di tab yang sama: hanya bagian # yang berubah, halaman tidak dimuat ulang.
 window.addEventListener('hashchange',()=>{if(/[#&]k=/.test(location.hash)){SESI=null;D=null;mulai()}});
 mulai();

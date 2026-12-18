@@ -1,7 +1,7 @@
 // Fungsi server Vercel untuk portal PIC (halaman /pic). Hanya PIC yang didaftarkan HRD (koleksi pic/{empId}) yang bisa masuk.
-// Masuk: link pribadi dari HRD (/pic#p=<empId>&k=<kunci>, tidak kedaluwarsa) + PIN 6 angka yang dibuat PIC saat pertama membuka link.
-// PIN berlaku di HP mana pun selama link sama. Salah 5 kali → terkunci 15 menit. Sesi berlaku 12 jam.
-// HRD: Reset PIN (PIC membuat PIN baru lewat link yang sama), Ganti link (link lama mati), Cabut.
+// Masuk: buka /pic dari browser mana pun, pilih nama, masukkan PIN 6 angka. Salah 5 kali → terkunci 15 menit. Sesi berlaku 12 jam.
+// Membuat PIN pertama kali (atau setelah Reset PIN) butuh salah satu: kode aktivasi 6 angka dari HRD (sekali pakai, 24 jam)
+// atau link pribadi dari HRD (/pic#p=<empId>&k=<kunci>). HRD: Buat kode aktivasi, Reset PIN, Ganti link (link lama mati), Cabut.
 // PIC mengirim Approval Cuti (kolektif) dan SPKL; masuk ke pengajuan/{id} dengan status 'hrd' dan disetujui HRD di aplikasi
 // (Absensi → Pengajuan). Daftar karyawan, sisa cuti, SOP & Peraturan dibaca dari dokumen/portal yang ditulis aplikasi HRD.
 // Variabel lingkungan: FIREBASE_SERVICE_ACCOUNT (wajib), GMAIL_USER & GMAIL_APP_PASSWORD (opsional, email ke HRD), MAIL_REPLY_TO.
@@ -45,10 +45,10 @@ async function ambilPic(fs, pid) {
   if (!p || p.aktif === false) throw new Gagal(401, 'Akses PIC tidak aktif. Hubungi HRD.', { relogin: true });
   return { ref, p, id };
 }
-function cekLink(p, k) {
-  const a = Buffer.from(P.sha(String(k || ''))), b = Buffer.from(P.sha(String(p.link || '')));
-  if (!p.link || !k || !crypto.timingSafeEqual(a, b)) throw new Gagal(401, 'Link tidak berlaku lagi. Minta link terbaru ke HRD.', { relogin: true });
-}
+const samaHash = (a, b) => !!a && !!b && crypto.timingSafeEqual(Buffer.from(P.sha(a)), Buffer.from(P.sha(b)));
+const linkOk = (p, k) => !!p.link && samaHash(String(k || ''), String(p.link));
+// Kode aktivasi: HRD menyimpan sha256(kode) di kodeHash dan batas waktunya di kodeExp.
+const kodeOk = (p, kode, now) => !!p.kodeHash && +p.kodeExp > now && /^\d{6}$/.test(String(kode || '')) && samaHash(P.sha(String(kode)), String(p.kodeHash));
 
 async function portal(fs) {
   const d = (await fs.doc('dokumen/portal').get()).data() || {};
@@ -70,23 +70,38 @@ module.exports = async (req, res) => {
     const fs = db();
     if (a === 'ping') return res.status(200).json({ ok: true });
 
-    // ---- 1. buka link: nama + sudah punya PIN atau belum ----
-    if (a === 'buka') {
-      const { p } = await ambilPic(fs, q.pid); cekLink(p, q.k);
-      return res.status(200).json({ ok: true, nama: p.nama || '', adaPin: !!p.pinHash });
+    // ---- 0. daftar nama PIC aktif (halaman masuk) ----
+    if (a === 'daftar') {
+      const l = (await fs.collection('pic').get()).docs.map((x) => ({ pid: x.id, d: x.data() || {} })).filter((x) => x.d.aktif !== false)
+        .map((x) => ({ pid: x.pid, nama: x.d.nama || x.pid })).sort((x, y) => String(x.nama).localeCompare(String(y.nama)));
+      return res.status(200).json({ ok: true, pic: l });
     }
-    // ---- 2. pertama kali: buat PIN ----
-    if (a === 'pinbaru') {
-      const { ref, p } = await ambilPic(fs, q.pid); cekLink(p, q.k);
+    // ---- 1. pilih nama / buka link: sudah punya PIN atau belum ----
+    if (a === 'buka') {
+      const { p } = await ambilPic(fs, q.pid);
+      return res.status(200).json({ ok: true, nama: p.nama || '', adaPin: !!p.pinHash, link: q.k ? linkOk(p, q.k) : false });
+    }
+    // ---- 2a. cek kode aktivasi dari HRD (belum dipakai; dipakai saat PIN dibuat) ----
+    if (a === 'kode') {
+      const { ref, p } = await ambilPic(fs, q.pid); cekKunci(p, now);
       if (p.pinHash) throw new Gagal(409, 'PIN sudah dibuat. Masukkan PIN Anda.', { adaPin: true });
+      if (!kodeOk(p, q.kode, now)) await salah(ref, p, now, 'Kode salah atau sudah kedaluwarsa. Minta kode baru ke HRD.');
+      return res.status(200).json({ ok: true });
+    }
+    // ---- 2b. pertama kali / setelah Reset PIN: buat PIN (dengan kode aktivasi atau link) ----
+    if (a === 'pinbaru') {
+      const { ref, p } = await ambilPic(fs, q.pid);
+      if (p.pinHash) throw new Gagal(409, 'PIN sudah dibuat. Masukkan PIN Anda.', { adaPin: true });
+      if (q.kode) { cekKunci(p, now); if (!kodeOk(p, q.kode, now)) await salah(ref, p, now, 'Kode salah atau sudah kedaluwarsa. Minta kode baru ke HRD.'); }
+      else if (!linkOk(p, q.k)) throw new Gagal(400, 'Masukkan kode aktivasi dari HRD.', { buatPin: true });
       const e = P.pinOk(q.pin); if (e) throw new Gagal(400, e);
       const h = P.buatHash(q.pin); const s = sesiBaru(p, now);
-      await ref.update({ pinHash: h.hash, pinSalt: h.salt, pinDibuat: new Date(now).toISOString(), gagal: 0, kunci: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
+      await ref.update({ pinHash: h.hash, pinSalt: h.salt, pinDibuat: new Date(now).toISOString(), kodeHash: '', kodeExp: 0, gagal: 0, kunci: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
       return res.status(200).json({ ok: true, sesi: s.t, nama: p.nama || '' });
     }
-    // ---- 3. berikutnya: PIN ----
+    // ---- 3. berikutnya: PIN saja (tanpa link) ----
     if (a === 'pin') {
-      const { ref, p } = await ambilPic(fs, q.pid); cekLink(p, q.k); cekKunci(p, now);
+      const { ref, p } = await ambilPic(fs, q.pid); cekKunci(p, now);
       if (!p.pinHash) throw new Gagal(400, 'PIN sudah direset HRD. Buat PIN baru.', { buatPin: true });
       if (!P.cocok(q.pin, p.pinSalt, p.pinHash)) await salah(ref, p, now, 'PIN salah.');
       const s = sesiBaru(p, now); await ref.update({ gagal: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
