@@ -169,6 +169,17 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
   - **Minta batal:** input yang sudah disetujui tidak bisa dihapus PIC. PIC menulis alasan, lalu HRD yang memproses.
 - **Rekap bulanan:** daftar cuti dan SPKL yang disetujui/menunggu HRD pada bulan yang dipilih (geser ‹ ›), dari semua PIC atau **Input saya** saja. Berguna untuk mengecek jadwal tim.
 
+**Cek absensi produksi (manager produksi):**
+- HRD: Pengaturan → Akses PIC → **+ Tambah PIC / manager produksi** (atau **Ubah** di nama yang sudah ada), pilih akses **Manager produksi** (atau **Cuti & SPKL + Manager produksi**). Lalu **Buat kode aktivasi** seperti PIC biasa.
+- Manager produksi membuka **newhrdsistem.vercel.app/pic** di laptop, pilih nama, masukkan PIN, lalu **🏭 Cek absensi produksi**. Akun dengan akses Manager produksi saja tidak bisa mengirim cuti/SPKL, dan PIC biasa tidak bisa membuka menu ini.
+- Tabelnya seperti sheet Shift / Over time: baris karyawan per bagian (kolom Mesin bisa diisi di **Atur daftar**, sekaligus menyembunyikan yang bukan produksi), kolom tanggal 1–31.
+  - **Shift:** 1 / 2 / 3 atau H = masuk; S, I, C, A, L, OFF atau kosong = tidak masuk.
+  - **Over time:** jam lembur (boleh 1,5).
+  - Bisa ketik langsung (panah/Enter untuk pindah sel) atau salin blok dari Google Sheet lalu Ctrl+V di sel pertama. Klik **Simpan**.
+- Sel kuning = beda dengan Absensi/Lembur HRD. Centang **Tampilkan data HRD** untuk melihat kode/jam HRD di tiap sel. Karyawan yang belum diisi sama sekali bulan itu, dan tanggal yang belum diisi siapa pun, tidak dianggap beda.
+- HRD: **Absensi → Cocokkan** berisi daftar selisih per bulan. **Buka di Absensi / Lembur** membawa ke tanggal itu; **Sudah benar** menandai selisih yang tidak perlu diubah.
+- **Absensi dan lembur HRD tidak pernah berubah otomatis.** Catatan manager disimpan terpisah.
+
 **Tanggal merah dari Google Kalender:** Pengaturan → Absensi → **📅 Ambil dari Google Kalender** (setahun sekali, misalnya tiap Desember untuk tahun berikutnya). Libur nasional langsung dicentang; cuti bersama, hari peringatan, dan libur yang jatuh hari Minggu tidak. Periksa, lalu **Tambahkan**. Daftar ini dipakai untuk hitungan cuti, kode LTM, dan jenis SPKL di portal.
 
 **Hitung hari cuti (berlaku di seluruh aplikasi):**
