@@ -1767,7 +1767,7 @@ function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.a
      '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="pill '+s[1]+'">'+esc(s[0])+'</span>'+(p.status==='hrd'?(w.length?'':'<span class="pill p-ok">Aman</span>'):'')+sisa+'<span class="sub">oleh '+esc((p.oleh||{}).nama||'—')+' · masuk '+esc(fmtD(String(p.dibuat).slice(0,10)))+'</span></div>'+
      (p.alasanTolak?'<div class="sub" style="color:var(--bad)">Alasan ditolak: '+esc(p.alasanTolak)+'</div>':'')+w.map(x=>'<div class="sub" style="color:'+(x.keras?'var(--bad)':'var(--warn)')+'">⚠ '+esc(x.t)+'</div>').join('')+'</div>'+
      '<div class="row" style="flex:0 0 auto">'+(!ro&&p.status==='hrd'?'<button class="btn primary" data-act="ajuOk" data-id="'+esc(p._id)+'"'+(keras?' disabled':'')+'>Setujui</button><button class="btn" data-act="ajuNo" data-id="'+esc(p._id)+'">Tolak…</button>':'')+
-     (p.jenis==='lembur'?'<button class="btn" data-act="ajuPdf" data-id="'+esc(p._id)+'">PDF SPKL</button>':'')+'</div></div>'}).join(''):'<div class="empty">Tidak ada pengajuan.</div>')+'</div>'}
+     (p.jenis==='lembur'?'<button class="btn" data-act="ajuPdf" data-id="'+esc(p._id)+'">PDF SPKL</button>':'')+(ro?'':'<button class="btn danger" data-act="ajuHapus" data-id="'+esc(p._id)+'">Hapus</button>')+'</div></div>'}).join(''):'<div class="empty">Tidak ada pengajuan.</div>')+'</div>'}
 const ajuSrv={v:null};async function ajuPing(){if(ajuSrv.v!=null||ajuSrv.run)return;ajuSrv.run=1;try{const r=await fetch('/api/pic',{method:'POST',headers:{'content-type':'application/json'},body:'{"a":"ping"}'});ajuSrv.v=r.status!==503}catch(e){ajuSrv.v=null}if(S.tab==='aju')render()}
 async function ajuOk(id,diam){const p=S.aju[id];if(!p||p.status!=='hrd')return false;const w=ajuCek(p);const k=w.find(x=>x.keras);if(k){if(!diam)toast(k.t+'.');return false}
   if(w.length&&!diam&&!armed('ajuOk'+id)){toast('Ada peringatan: '+w[0].t+'. Klik Setujui lagi untuk tetap menyetujui.');return false}
@@ -1781,6 +1781,27 @@ async function ajuOk(id,diam){const p=S.aju[id];if(!p||p.status!=='hrd')return f
 async function ajuSemua(){const ids=Object.keys(S.aju).filter(id=>ajuAman(S.aju[id]));if(!ids.length){toast('Tidak ada yang aman untuk disetujui sekaligus.');return}
   if(!armed('ajuSemua')){toast('Klik lagi untuk menyetujui '+ids.length+' pengajuan tanpa peringatan.');return}
   let n=0;for(const id of ids.sort((a,b)=>String(S.aju[a].dibuat).localeCompare(String(S.aju[b].dibuat))))if(await ajuOk(id,true))n++;toast(n+' pengajuan disetujui.');render(true)}
+// Hapus riwayat pengajuan. Yang sudah disetujui bisa sekaligus dibatalkan dari absensi/lembur: hanya sel yang isinya masih sama
+// dengan hasil persetujuan (C, jam lembur, LM/LTM) yang dikosongkan; periode yang payroll-nya dikunci tidak diubah.
+function ajuSel(p){const out=[];if(p.jenis==='cuti')(p.tanggalList||[]).forEach(d=>{const k=keyFor(parse(d));if((((S.periods[k]||{}).absensi||{})[p.empId]||{})[d]==='C')out.push({k,patch:{absensi:{[p.empId]:{[d]:''}}},t:d})});
+  else{const k=keyFor(parse(p.tanggal));const per=S.periods[k]||{};(p.baris||[]).forEach(r=>{if(p.tipe==='jam'){if(+(((per.lembur||{})[r.id]||{})[p.tanggal])===+r.jam)out.push({k,patch:{lembur:{[r.id]:{[p.tanggal]:0}}},t:r.nama+' ('+r.jam+' jam)'})}
+    else if(((per.absensi||{})[r.id]||{})[p.tanggal]===p.tipe)out.push({k,patch:{absensi:{[r.id]:{[p.tanggal]:''}}},t:r.nama})})}return out}
+function ajuHapus(id){const p=S.aju[id];if(!p)return;
+  if(p.status!=='disetujui'){if(!armed('ajuHapus'+id)){toast('Klik Hapus lagi untuk menghapus pengajuan ini.');return}return ajuHapusGo(id,false)}
+  const sel=ajuSel(p);const kunci=[...new Set(sel.map(x=>x.k))].filter(k=>isLocked(k));const bisa=sel.length&&!kunci.length;
+  let ket='';if(p.jenis==='cuti'){const e=S.emps[p.empId];const sc=e?cutiSisa(e,cutiYearOf(p.dari)):null;ket='Kode C di '+sel.map(x=>fmtD(x.t).replace(/ \d{4}$/,'')).join(', ')+' dikosongkan.'+(sc!=null?' Sisa cuti kembali '+sc+' → '+(sc+sel.length)+' hari.':'')}
+  else ket=(p.tipe==='jam'?'Jam lembur ':'Kode '+p.tipe+' ')+sel.map(x=>x.t).join(', ')+' di '+fmtD(p.tanggal)+' dikosongkan.';
+  const opt=(v,on,j,t)=>'<label class="full" style="flex-direction:row;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg)"><input type="radio" name="aju_hps" value="'+v+'"'+(on?' checked':'')+' style="width:auto;margin-top:3px"><span><b>'+j+'</b><span class="sub" style="display:block">'+t+'</span></span></label>';
+  openModal('<h3>Hapus pengajuan</h3><p class="note" style="margin:0">'+esc(ajuJudul(p))+(p.nomor?' · '+esc(p.nomor):'')+'</p>'+
+    (kunci.length?'<div class="lockbar" role="status"><div><b>Payroll '+esc(kunci.map(periodLabel).join(', '))+' sudah dikunci</b><span>Absensi tidak diubah. Hanya catatan pengajuannya yang dihapus.</span></div></div>':
+     '<div class="form">'+(bisa?opt('batal',1,p.jenis==='cuti'?'Hapus dan batalkan dari absensi':(p.tipe==='jam'?'Hapus dan batalkan dari Lembur':'Hapus dan batalkan dari absensi'),esc(ket)):'')+
+     opt('catatan',!bisa,'Hapus catatannya saja',bisa?(p.jenis==='cuti'?'Absensi tetap C. Pakai bila cutinya memang terjadi.':'Absensi/lembur tetap.'):'Isi absensi/lembur sudah diubah, jadi tidak ada yang perlu dibatalkan.')+'</div>')+
+    '<div class="row"><button class="btn danger" data-act="ajuHapusGo" data-id="'+esc(id)+'">'+(kunci.length?'Hapus catatan':'Hapus')+'</button><button class="btn" data-act="closeModal">Batal</button></div>')}
+async function ajuHapusGo(id,batal){const p=S.aju[id];if(!p)return;if(batal==null){const r=document.querySelector('#modalRoot input[name="aju_hps"]:checked');batal=!!r&&r.value==='batal'}
+  const sel=batal?ajuSel(p).filter(x=>!isLocked(x.k)):[];
+  if(!(await delDoc('pengajuan/'+id)))return;delete S.aju[id];sel.forEach(x=>patchPer(x.k,x.patch));
+  logAct('data','Menghapus pengajuan '+(p.jenis==='lembur'?'SPKL'+(p.nomor?' '+p.nomor:''):'cuti '+p.nama)+(sel.length?' dan membatalkan isinya':''),{ket:ajuJudul(p).slice(0,200)});
+  closeModal();toast('Pengajuan dihapus'+(sel.length?(p.jenis==='cuti'?'. Kode C dikosongkan di '+sel.length+' hari.':'. Absensi/lembur dibatalkan untuk '+sel.length+' orang.'):'.'));render(true)}
 function ajuNoForm(id){const p=S.aju[id];openModal('<h3>Tolak pengajuan</h3><p class="note" style="margin:0">'+esc(ajuJudul(p))+'<br>'+esc(ajuSub(p))+'</p><div class="form"><label class="full">Alasan (terlihat oleh PIC di Status input)<textarea id="aju_ket" rows="3" maxlength="200"></textarea></label></div><div class="row"><button class="btn danger" data-act="ajuNoGo" data-id="'+esc(id)+'">Tolak</button><button class="btn" data-act="closeModal">Batal</button></div>')}
 async function ajuNoGo(id){const p=S.aju[id];const ket=$('#aju_ket').value.trim();if(!ket){toast('Isi alasan.');return}const at=new Date().toISOString();const oleh=(S.backend&&S.backend.email)||'HRD';
   const upd={status:'ditolak',alasanTolak:ket,hrdAt:at,hrdOleh:oleh,riwayat:(p.riwayat||[]).concat({at,oleh,aksi:'ditolak HRD: '+ket})};
@@ -3681,6 +3702,8 @@ document.addEventListener('click',async ev=>{
   if(a==='ajuF'){S.ajuF=id;return render(true)}
   if(a==='ajuOk')return ajuOk(id);
   if(a==='ajuNo')return ajuNoForm(id);
+  if(a==='ajuHapus')return ajuHapus(id);
+  if(a==='ajuHapusGo')return ajuHapusGo(id);
   if(a==='ajuNoGo')return ajuNoGo(id);
   if(a==='ajuSemua')return ajuSemua();
   if(a==='picAkses')return picAkses();
