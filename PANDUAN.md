@@ -152,12 +152,10 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 
 Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan Anjani** (ditambahkan otomatis dari data karyawan). Operator tetap memakai form cuti kertas yang ditandatangani atasan, lalu PIC menginputnya di portal. Sakit dan izin tetap dicatat HRD di Absensi.
 
-Link tetap: **/pic** (contoh: newhrdsistem.vercel.app/pic), dipakai terus setiap ada cuti atau lembur.
-
-**Masuk:**
-1. Nomor WhatsApp + password. Password awal dibuat HRD dan wajib diganti saat pertama masuk (minimal 8 karakter, huruf dan angka).
-2. PIC membuat PIN 6 angka untuk HP-nya. HP diingat 30 hari; berikutnya cukup PIN.
-3. Salah 5 kali → terkunci 15 menit. Lupa password/PIN → HRD klik **Reset password/PIN**.
+**Masuk (link pribadi + PIN):**
+1. Tiap PIC punya **link pribadi** yang dikirim HRD sekali lewat WhatsApp. Link tidak kedaluwarsa.
+2. Pertama kali membuka link, PIC membuat PIN 6 angka. Seterusnya buka link yang sama (atau newhrdsistem.vercel.app/pic di HP yang sama) lalu masukkan PIN. Ganti HP: buka link yang sama, pakai PIN lama.
+3. Salah PIN 5 kali → terkunci 15 menit. Lupa PIN → HRD klik **Reset PIN** (link tetap). Link tersebar ke orang lain → HRD klik **Ganti link** lalu kirim yang baru.
 
 **Menu di portal:**
 - **Approval Cuti:** beberapa karyawan sekaligus. Nama dicari dengan mengetik (boleh beberapa kata), tanggal mulai s/d selesai, alasan (opsional). Jumlah hari dan sisa cuti dihitung otomatis. Kurang dari H-7 atau sisa cuti kurang tetap terkirim, tetapi ditandai untuk HRD.
@@ -179,4 +177,4 @@ Link tetap: **/pic** (contoh: newhrdsistem.vercel.app/pic), dipakai terus setiap
 **Persiapan sekali saja:**
 1. Isi **FIREBASE_SERVICE_ACCOUNT** di Vercel (langkah 1–3 di bagian *Pengingat email otomatis dari server*), lalu Redeploy. Tanpa ini portal menampilkan "belum diaktifkan".
 2. Buka aplikasi HRD sekali supaya daftar karyawan dan sisa cuti untuk portal ikut tersimpan. Data ini diperbarui otomatis setiap aplikasi HRD dibuka.
-3. **Pengaturan → Akses PIC**: periksa nomor WhatsApp tiap PIC (**Ubah WA** bila kosong/salah), lalu klik **Buat password**. Password tampil sekali; kirim ke PIC bersama link portal (tombol **Salin pesan**).
+3. **Pengaturan → Akses PIC**: klik **Kirim link WA** di tiap PIC (WhatsApp terbuka dengan pesan dan link terisi, tinggal kirim). PIC tanpa nomor WA: **Salin link**, lalu tempel di WhatsApp. Minta PIC langsung membuka link dan membuat PIN.

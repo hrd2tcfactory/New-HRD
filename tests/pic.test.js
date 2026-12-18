@@ -57,13 +57,10 @@ test('SPKL: jam, karyawan dan pekerjaan per baris; wajib sebelum lembur; jenis M
   assert.match(P.periksaSpkl({ tanggal: '2026-12-26', tipe: 'LTM', baris: [{ empId: 'K1', mulai: '08:00', selesai: '12:00', kerja: 'x' }] }, ctx).data.tanda.join(), /tanggal merah/);
 });
 
-test('password & PIN: hash cocok, aturan kekuatan', () => {
-  const h = P.buatHash('rahasia123');
-  assert.ok(P.cocok('rahasia123', h.salt, h.hash));
-  assert.ok(!P.cocok('rahasia124', h.salt, h.hash));
-  assert.match(P.passOk('abc'), /minimal 8/);
-  assert.match(P.passOk('abcdefgh'), /huruf dan angka/);
-  assert.equal(P.passOk('abcd1234'), '');
+test('PIN: hash cocok, aturan kekuatan', () => {
+  const h = P.buatHash('482915');
+  assert.ok(P.cocok('482915', h.salt, h.hash));
+  assert.ok(!P.cocok('482916', h.salt, h.hash));
   assert.match(P.pinOk('123456'), /mudah/);
   assert.match(P.pinOk('111111'), /mudah/);
   assert.match(P.pinOk('12a456'), /6 angka/);

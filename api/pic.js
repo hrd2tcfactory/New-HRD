@@ -1,6 +1,7 @@
 // Fungsi server Vercel untuk portal PIC (halaman /pic). Hanya PIC yang didaftarkan HRD (koleksi pic/{empId}) yang bisa masuk.
-// Masuk: nomor WhatsApp + password (password awal dari HRD, wajib diganti saat pertama masuk), lalu PIN 6 angka per HP.
-// HP diingat 30 hari; berikutnya cukup PIN. Salah 5 kali → terkunci 15 menit. Sesi berlaku 12 jam.
+// Masuk: link pribadi dari HRD (/pic#p=<empId>&k=<kunci>, tidak kedaluwarsa) + PIN 6 angka yang dibuat PIC saat pertama membuka link.
+// PIN berlaku di HP mana pun selama link sama. Salah 5 kali → terkunci 15 menit. Sesi berlaku 12 jam.
+// HRD: Reset PIN (PIC membuat PIN baru lewat link yang sama), Ganti link (link lama mati), Cabut.
 // PIC mengirim Approval Cuti (kolektif) dan SPKL; masuk ke pengajuan/{id} dengan status 'hrd' dan disetujui HRD di aplikasi
 // (Absensi → Pengajuan). Daftar karyawan, sisa cuti, SOP & Peraturan dibaca dari dokumen/portal yang ditulis aplikasi HRD.
 // Variabel lingkungan: FIREBASE_SERVICE_ACCOUNT (wajib), GMAIL_USER & GMAIL_APP_PASSWORD (opsional, email ke HRD), MAIL_REPLY_TO.
@@ -9,7 +10,7 @@ const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
 const P = require('../lib/pic');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DEV_HARI = 30, SESI_JAM = 12, MAKS_GAGAL = 5, KUNCI_MENIT = 15;
+const SESI_JAM = 12, MAKS_GAGAL = 5, KUNCI_MENIT = 15;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function db() {
@@ -28,14 +29,14 @@ async function kirimEmail(settings, to, subject, html) {
 const STATUS = { hrd: 'Menunggu HRD', disetujui: 'Disetujui', ditolak: 'Ditolak' };
 class Gagal extends Error { constructor(kode, pesan, extra) { super(pesan); this.kode = kode; this.extra = extra || {}; } }
 
-function cekKunci(p, now) { if (p.kunci && p.kunci > now) throw new Gagal(423, 'Terlalu banyak salah. Coba lagi ' + Math.ceil((p.kunci - now) / 60000) + ' menit lagi, atau minta HRD reset.'); }
+function cekKunci(p, now) { if (p.kunci && p.kunci > now) throw new Gagal(423, 'Terlalu banyak salah. Coba lagi ' + Math.ceil((p.kunci - now) / 60000) + ' menit lagi, atau minta HRD Reset PIN.'); }
 async function salah(ref, p, now, pesan) {
   const g = (+p.gagal || 0) + 1; const upd = g >= MAKS_GAGAL ? { gagal: 0, kunci: now + KUNCI_MENIT * 60000 } : { gagal: g };
   await ref.update(upd);
   throw new Gagal(401, g >= MAKS_GAGAL ? 'Salah ' + MAKS_GAGAL + ' kali. Akun terkunci ' + KUNCI_MENIT + ' menit.' : pesan + ' Sisa percobaan ' + (MAKS_GAGAL - g) + '.');
 }
-function sesiBaru(p, now, dev) {
-  const t = P.token(); const ses = (p.ses || []).filter((s) => s.exp > now).slice(-9).concat({ h: P.sha(t), exp: now + SESI_JAM * 3600e3, dev: dev ? P.sha(dev).slice(0, 12) : '' });
+function sesiBaru(p, now) {
+  const t = P.token(); const ses = (p.ses || []).filter((s) => s.exp > now).slice(-9).concat({ h: P.sha(t), exp: now + SESI_JAM * 3600e3 });
   return { t, ses };
 }
 async function ambilPic(fs, pid) {
@@ -44,7 +45,10 @@ async function ambilPic(fs, pid) {
   if (!p || p.aktif === false) throw new Gagal(401, 'Akses PIC tidak aktif. Hubungi HRD.', { relogin: true });
   return { ref, p, id };
 }
-function cekTiket(p, tiket, now) { const t = p.tiket || {}; if (!tiket || t.exp < now || t.h !== P.sha(tiket)) throw new Gagal(401, 'Waktu habis. Silakan masuk lagi dengan password.', { relogin: true }); }
+function cekLink(p, k) {
+  const a = Buffer.from(P.sha(String(k || ''))), b = Buffer.from(P.sha(String(p.link || '')));
+  if (!p.link || !k || !crypto.timingSafeEqual(a, b)) throw new Gagal(401, 'Link tidak berlaku lagi. Minta link terbaru ke HRD.', { relogin: true });
+}
 
 async function portal(fs) {
   const d = (await fs.doc('dokumen/portal').get()).data() || {};
@@ -66,41 +70,26 @@ module.exports = async (req, res) => {
     const fs = db();
     if (a === 'ping') return res.status(200).json({ ok: true });
 
-    // ---- 1. password ----
-    if (a === 'login') {
-      const hp = P.normHp(q.hp); const snap = hp.length >= 10 ? await fs.collection('pic').where('hp', '==', hp).limit(2).get() : { docs: [] };
-      const doc = snap.docs.length === 1 ? snap.docs[0] : null; const p = doc ? doc.data() : null;
-      if (!p || p.aktif === false || !p.passHash) { P.cocok('x', '00', '00'); await new Promise((r) => setTimeout(r, 600)); throw new Gagal(401, 'Nomor WhatsApp atau password salah.'); }
-      cekKunci(p, now);
-      if (!P.cocok(q.pass, p.passSalt, p.passHash)) await salah(doc.ref, p, now, 'Nomor WhatsApp atau password salah.');
-      const tiket = P.token(); await doc.ref.update({ gagal: 0, kunci: 0, tiket: { h: P.sha(tiket), exp: now + 10 * 60000 } });
-      return res.status(200).json({ ok: true, step: p.gantiPass ? 'ganti' : 'pin', tiket, pid: doc.id, nama: p.nama || '' });
+    // ---- 1. buka link: nama + sudah punya PIN atau belum ----
+    if (a === 'buka') {
+      const { p } = await ambilPic(fs, q.pid); cekLink(p, q.k);
+      return res.status(200).json({ ok: true, nama: p.nama || '', adaPin: !!p.pinHash });
     }
-    if (a === 'ganti') {
-      const { ref, p } = await ambilPic(fs, q.pid); cekTiket(p, q.tiket, now);
-      const e = P.passOk(q.baru); if (e) throw new Gagal(400, e);
-      if (P.cocok(q.baru, p.passSalt, p.passHash)) throw new Gagal(400, 'Password baru harus berbeda dari password awal.');
-      const h = P.buatHash(q.baru); await ref.update({ passHash: h.hash, passSalt: h.salt, gantiPass: false, passDiganti: new Date(now).toISOString() });
-      return res.status(200).json({ ok: true, step: 'pin' });
-    }
-    // ---- 2. buat PIN untuk HP ini ----
+    // ---- 2. pertama kali: buat PIN ----
     if (a === 'pinbaru') {
-      const { ref, p } = await ambilPic(fs, q.pid); cekTiket(p, q.tiket, now);
-      if (p.gantiPass) throw new Gagal(400, 'Ganti password awal dulu.');
+      const { ref, p } = await ambilPic(fs, q.pid); cekLink(p, q.k);
+      if (p.pinHash) throw new Gagal(409, 'PIN sudah dibuat. Masukkan PIN Anda.', { adaPin: true });
       const e = P.pinOk(q.pin); if (e) throw new Gagal(400, e);
-      const dev = P.token(); const h = P.buatHash(q.pin);
-      const devs = (p.dev || []).filter((d) => d.exp > now).slice(-4).concat({ h: P.sha(dev), salt: h.salt, hash: h.hash, exp: now + DEV_HARI * 864e5 });
-      const s = sesiBaru(p, now, dev);
-      await ref.update({ dev: devs, ses: s.ses, tiket: admin.firestore.FieldValue.delete(), terakhir: new Date(now).toISOString() });
-      return res.status(200).json({ ok: true, dev, sesi: s.t, nama: p.nama || '' });
+      const h = P.buatHash(q.pin); const s = sesiBaru(p, now);
+      await ref.update({ pinHash: h.hash, pinSalt: h.salt, pinDibuat: new Date(now).toISOString(), gagal: 0, kunci: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
+      return res.status(200).json({ ok: true, sesi: s.t, nama: p.nama || '' });
     }
-    // ---- 3. buka berikutnya: PIN ----
+    // ---- 3. berikutnya: PIN ----
     if (a === 'pin') {
-      const { ref, p } = await ambilPic(fs, q.pid); cekKunci(p, now);
-      const d = (p.dev || []).find((x) => x.h === P.sha(q.dev || '') && x.exp > now);
-      if (!d) throw new Gagal(401, 'HP ini perlu masuk lagi dengan password.', { relogin: true });
-      if (!P.cocok(q.pin, d.salt, d.hash)) await salah(ref, p, now, 'PIN salah.');
-      const s = sesiBaru(p, now, q.dev); await ref.update({ gagal: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
+      const { ref, p } = await ambilPic(fs, q.pid); cekLink(p, q.k); cekKunci(p, now);
+      if (!p.pinHash) throw new Gagal(400, 'PIN sudah direset HRD. Buat PIN baru.', { buatPin: true });
+      if (!P.cocok(q.pin, p.pinSalt, p.pinHash)) await salah(ref, p, now, 'PIN salah.');
+      const s = sesiBaru(p, now); await ref.update({ gagal: 0, ses: s.ses, terakhir: new Date(now).toISOString() });
       return res.status(200).json({ ok: true, sesi: s.t, nama: p.nama || '' });
     }
 
@@ -110,7 +99,7 @@ module.exports = async (req, res) => {
     const oleh = { id: pid, nama: p.nama || pid };
 
     if (a === 'keluar') {
-      const dh = P.sha(q.dev || ''); await ref.update({ ses: (p.ses || []).filter((s) => s.h !== P.sha(q.sesi)), dev: (p.dev || []).filter((d) => d.h !== dh) });
+      await ref.update({ ses: (p.ses || []).filter((s) => s.h !== P.sha(q.sesi)) });
       return res.status(200).json({ ok: true });
     }
     if (a === 'dok') {
