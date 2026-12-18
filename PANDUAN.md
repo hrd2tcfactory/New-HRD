@@ -161,10 +161,12 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 
 **Menu di portal:**
 - **Approval Cuti:** beberapa karyawan sekaligus. Nama dicari dengan mengetik (boleh beberapa kata), tanggal mulai s/d selesai, alasan (opsional). Jumlah hari dan sisa cuti dihitung otomatis. Kurang dari H-7 atau sisa cuti kurang tetap terkirim, tetapi ditandai untuk HRD.
-- **Ajukan SPKL (Surat Perintah Kerja Lembur):** wajib sebelum lembur. Jenis: Jam, Minggu, atau Tanggal Merah. Daftar per orang: karyawan (bagian terisi otomatis), jam mulai–selesai, pekerjaan. Ada tombol **Tim terakhir**.
+- **Ajukan SPKL (Surat Perintah Kerja Lembur):** wajib sebelum lembur. Jenis terisi otomatis dari tanggal: tanggal merah → **Tanggal Merah** (disetujui jadi LTM, nama liburnya tampil), Minggu → **Minggu** (LM), hari biasa → **Jam**. Masih bisa diganti manual. Daftar per orang: karyawan (bagian terisi otomatis), jam mulai–selesai, pekerjaan. Ada tombol **Tim terakhir**.
 - **SOP:** hanya yang berlaku, bisa dibaca dan diunduh PDF.
 - **Peraturan Perusahaan:** tombol sendiri, bisa dibaca dan diunduh PDF. Kalau belum di tahap "Sah", ada keterangan tahapnya.
 - **Status input:** menunggu HRD, disetujui, atau ditolak beserta alasannya.
+
+**Tanggal merah dari Google Kalender:** Pengaturan → Absensi → **📅 Ambil dari Google Kalender** (setahun sekali, misalnya tiap Desember untuk tahun berikutnya). Libur nasional langsung dicentang; cuti bersama, hari peringatan, dan libur yang jatuh hari Minggu tidak. Periksa, lalu **Tambahkan**. Daftar ini dipakai untuk hitungan cuti, kode LTM, dan jenis SPKL di portal.
 
 **Hitung hari cuti (berlaku di seluruh aplikasi):**
 - Hari Minggu tidak dihitung.

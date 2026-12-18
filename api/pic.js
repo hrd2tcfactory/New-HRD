@@ -127,7 +127,7 @@ module.exports = async (req, res) => {
       const status = mine.docs.map((x) => x.data()).sort((x, y) => String(y.dibuat).localeCompare(String(x.dibuat))).slice(0, 20)
         .map((x) => ({ ringkas: P.ringkas(x), st: x.status, status: STATUS[x.status] || x.status, alasanTolak: x.alasanTolak || '', nomor: x.nomor || '' }));
       return res.status(200).json({ ok: true, nama: p.nama || '', kar: d.kar.map((k) => ({ id: k.id, nama: k.nama, bagian: k.bagian || '', lb: !!k.lb, sisa: k.sisa || {} })),
-        libur: d.libur || [], cuti: d.cuti || [], diubah: d.diubah || '', hariIni: P.nowWIB(now).tgl, jamIni: P.nowWIB(now).jam, timLalu: p.timLalu || [], status });
+        libur: d.libur || [], liburNama: d.liburNama || {}, cuti: d.cuti || [], diubah: d.diubah || '', hariIni: P.nowWIB(now).tgl, jamIni: P.nowWIB(now).jam, timLalu: p.timLalu || [], status });
     }
     if (a === 'cuti' || a === 'spkl') {
       const d = await portal(fs); const ctx = ctxDari(d, now);
