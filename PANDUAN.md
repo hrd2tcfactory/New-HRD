@@ -142,6 +142,8 @@ Skor tiap indikator 1–5 (4 = tepat target), nilai akhir = rata-rata skor berbo
 
 **Tren bulanan** ada di bawah **Gaji → Laporan**: grafik pengeluaran gaji, lembur, tingkat kehadiran, dan hari tidak masuk per jenis (izin, sakit, cuti, alpha) untuk 6 atau 12 bulan terakhir. Bulan yang belum dikunci berwarna lebih muda karena angkanya masih bisa berubah. Tombol **Tabel** menampilkan angkanya, dan **Unduh Excel** laporan ikut berisi sheet *TREN BULANAN*.
 
+**Rekap kehadiran per orang** ada di **Absensi → Rekap hadir**. Pilih **Bulanan** (periode gaji yang dipilih) atau **Tahunan** (semua periode di tahun itu). Persentase = (Hadir + ½ Setengah hari) ÷ (Hadir + Setengah hari + Izin + Sakit + Alpha); cuti, Minggu, dan libur tidak mengurangi persentase. Warna: hijau ≥ 95%, kuning 85–95%, merah < 85%. Klik nama untuk grafik per bulan orang itu. **% terendah** mengurutkan dari yang paling sering tidak masuk. **Unduh Excel** berisi sheet Bulanan dan Tahunan.
+
 **Uang sisa cuti:** di halaman **Cuti**, tombol **Uang sisa cuti** menghitung sisa cuti × gaji per hari (gaji pokok ÷ pembagi) untuk tahun cuti yang sedang dibuka. Tersedia **Unduh file BCA** (template Multi Payroll yang sama dengan gaji) dan **Unduh rekap (Excel)** berisi kuota, terpakai, sisa, gaji per hari, dan nilainya. Karyawan tanpa rekening BCA 10 digit tidak masuk file BCA tetapi tetap ada di rekap.
 
 **Slip sisa cuti:** di jendela yang sama ada dua tombol:
@@ -160,7 +162,8 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 **Menu di portal:**
 - **Approval Cuti:** beberapa karyawan sekaligus. Nama dicari dengan mengetik (boleh beberapa kata), tanggal mulai s/d selesai, alasan (opsional). Jumlah hari dan sisa cuti dihitung otomatis. Kurang dari H-7 atau sisa cuti kurang tetap terkirim, tetapi ditandai untuk HRD.
 - **Ajukan SPKL (Surat Perintah Kerja Lembur):** wajib sebelum lembur. Jenis: Jam, Minggu, atau Tanggal Merah. Daftar per orang: karyawan (bagian terisi otomatis), jam mulai–selesai, pekerjaan. Ada tombol **Tim terakhir**.
-- **SOP & Peraturan:** hanya yang berlaku, bisa dibaca dan diunduh PDF.
+- **SOP:** hanya yang berlaku, bisa dibaca dan diunduh PDF.
+- **Peraturan Perusahaan:** tombol sendiri, bisa dibaca dan diunduh PDF. Kalau belum di tahap "Sah", ada keterangan tahapnya.
 - **Status input:** menunggu HRD, disetujui, atau ditolak beserta alasannya.
 
 **Hitung hari cuti (berlaku di seluruh aplikasi):**

@@ -56,7 +56,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 
 <section id="vHome" hidden><div class="card"><div class="top"><div><div class="sub" id="salam"></div><h2 id="nmHome"></h2></div><button class="lnk" id="bKeluar">Keluar</button></div>
  <div class="tiles"><button class="tile" data-go="cuti"><span class="ic">🏖️</span><b>Approval Cuti</b></button><button class="tile" data-go="spkl"><span class="ic">🕔</span><div><b>Ajukan SPKL</b><div class="sub">Surat Perintah Kerja Lembur</div></div></button>
- <button class="tile" data-go="dok"><span class="ic">📘</span><b>SOP &amp; Peraturan</b></button><button class="tile" data-go="status"><span class="ic">📋</span><div><b>Status input</b><div class="sub" id="nTunggu"></div></div></button></div>
+ <button class="tile" data-go="dok"><span class="ic">📘</span><b>SOP</b></button><button class="tile" data-go="pp"><span class="ic">📜</span><b>Peraturan Perusahaan</b></button><button class="tile" data-go="status" style="grid-column:1/-1;min-height:64px"><span class="ic">📋</span><div><b>Status input</b><div class="sub" id="nTunggu"></div></div></button></div>
  <div id="recent"></div></div></section>
 
 <section id="vCuti" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Approval Cuti</h2>
@@ -72,7 +72,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
  <div class="chips"><button id="addRow">+ Tambah baris</button><button id="timLalu">↺ Tim terakhir</button></div><div id="eSpkl"></div>
  <div class="sticky"><button class="btn" id="bSpkl">Kirim</button></div></section>
 
-<section id="vDok" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>SOP &amp; Peraturan</h2>
+<section id="vDok" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2 id="dokJudul">SOP</h2>
  <div id="dokList"><input id="dCari" type="search" placeholder="Cari SOP…"><div id="dokItems"></div></div>
  <div id="dokRead" hidden><button class="btn g" id="dBack" style="margin-top:10px">← Kembali ke daftar</button><div id="dokBody" class="doc"></div><button class="btn" id="dPdf">Unduh PDF</button></div></section>
 
@@ -89,7 +89,7 @@ const fmt=s=>{const d=pd(s);return d.getUTCDate()+' '+MS[d.getUTCMonth()]+' '+d.
 const add=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return isoD(d)};
 const msg=(el,t,ok)=>{$(el).innerHTML=t?'<div class="'+(ok?'okm':'err')+'">'+t+'</div>':''};
 let PID=ls.get('pic.pid'),KEY=ls.get('pic.k'),NAMA=ls.get('pic.nama')||'',KODE='',SESI=null,D=null,DOK=null,CUR=null,AFTER='home';
-let CUTI=[],SP={rows:[]};
+let CUTI=[],SP={rows:[]},DMODE='dok';
 
 // ---------- API ----------
 async function api(body){const r=await fetch('/api/pic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({pid:PID,k:KEY,sesi:SESI},body))});
@@ -118,7 +118,7 @@ const VIEWS=['login','kode','pin','home','cuti','spkl','dok','status'];
 function show(v){VIEWS.forEach(k=>$('#v'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v);window.scrollTo(0,0)}
 function go(v){if(v==='home')return home();if(v==='cuti'){if(!CUTI.length)CUTI.push(kosongCuti());renderCuti();show('cuti');return}
   if(v==='spkl'){if(!SP.rows.length){SP.rows.push(kosongRow())}renderSpkl();show('spkl');return}
-  if(v==='dok'){show('dok');dokLoad();return}if(v==='status'){renderStatus();show('status');return}}
+  if(v==='dok'||v==='pp'){DMODE=v;$('#dokJudul').textContent=v==='pp'?'Peraturan Perusahaan':'SOP';show('dok');dokLoad();return}if(v==='status'){renderStatus();show('status');return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
 
 // ---------- masuk ----------
@@ -228,24 +228,25 @@ $('#bSpkl').onclick=async()=>{const b=$('#bSpkl');msg('#eSpkl','');const rows=SP
   catch(e){if(!authErr(e,'spkl'))msg('#eSpkl',esc(e.message))}finally{b.disabled=false}};
 
 // ---------- SOP & Peraturan ----------
-async function dokLoad(){if(DOK){dokList();return}$('#dokItems').innerHTML='<div class="sub" style="padding:10px 0">Memuat…</div>';try{DOK=await api({a:'dok'});dokList()}catch(e){if(!authErr(e,'dok'))$('#dokItems').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
-function dokList(){const q=$('#dCari').value.toLowerCase();let h='';$('#dokRead').hidden=true;$('#dokList').hidden=false;
-  if(DOK.pp&&(!q||'peraturan perusahaan'.includes(q)))h+='<div class="gh">Peraturan</div><button class="di" data-k="pp"><b>'+esc(DOK.pp.judul)+'</b><small>'+esc(DOK.pp.tahun?'Berlaku '+DOK.pp.tahun:'Peraturan Perusahaan')+'</small></button>';
+async function dokLoad(){if(DOK){dokList();return}$('#dokRead').hidden=true;$('#dokList').hidden=false;$('#dokItems').innerHTML='<div class="sub" style="padding:10px 0">Memuat…</div>';try{DOK=await api({a:'dok'});dokList()}catch(e){if(!authErr(e,'dok'))$('#dokItems').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
+const ppKet=pp=>pp.sah===false?'Belum disahkan · tahap: '+(pp.tahap||'draf'):(pp.tahun?'Berlaku '+pp.tahun:'Peraturan Perusahaan');
+function dokList(){if(DMODE==='pp'){$('#dCari').hidden=true;if(DOK.pp)return dokOpen('pp');$('#dokRead').hidden=true;$('#dokList').hidden=false;$('#dokItems').innerHTML='<div class="sub" style="padding:10px 0">Peraturan Perusahaan belum tersedia. Hubungi HRD.</div>';return}
+  $('#dCari').hidden=false;const q=$('#dCari').value.toLowerCase();let h='';$('#dokRead').hidden=true;$('#dokList').hidden=false;
   const g={};DOK.sop.filter(x=>!q||(x.nomor+' '+x.judul+' '+x.divisi).toLowerCase().includes(q)).forEach(x=>(g[x.divisi||'Umum']=g[x.divisi||'Umum']||[]).push(x));
   Object.keys(g).sort().forEach(k=>{h+='<div class="gh">SOP · '+esc(k)+'</div>'+g[k].map(x=>'<button class="di" data-k="'+esc(x.id)+'"><b>'+esc(x.judul)+'</b><small>'+esc(x.nomor)+' · Rev. '+esc(x.revisi)+(x.berlaku?' · berlaku '+fmt(x.berlaku):'')+'</small></button>').join('')});
   $('#dokItems').innerHTML=h||'<div class="sub" style="padding:10px 0">'+(q?'Tidak ditemukan.':'Belum ada SOP atau peraturan yang berlaku.')+'</div>'}
 function dokOpen(k){CUR=k==='pp'?{pp:DOK.pp}:{sop:DOK.sop.find(x=>x.id===k)};if(!CUR.pp&&!CUR.sop)return;let h='';
-  if(CUR.pp){const d=CUR.pp;h='<h2>'+esc(d.judul)+'</h2><div class="meta">'+esc(DOK.perusahaan)+(d.tahun?' · '+esc(d.tahun):'')+'</div>'+d.poin.map((p,i)=>'<h3>'+(i+1)+'. '+esc(p.j)+'</h3><ul>'+p.i.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+(d.direktur?'<p class="meta" style="margin-top:16px">Ditetapkan oleh Direktur: '+esc(d.direktur)+'</p>':'')}
+  if(CUR.pp){const d=CUR.pp;h='<h2>'+esc(d.judul)+'</h2><div class="meta">'+esc(DOK.perusahaan)+(d.tahun?' · '+esc(d.tahun):'')+'</div>'+(d.sah===false?'<div class="note" style="color:var(--warn)">'+esc(ppKet(d))+'. Isi bisa berubah sebelum disahkan.</div>':'')+d.poin.map((p,i)=>'<h3>'+(i+1)+'. '+esc(p.j)+'</h3><ul>'+p.i.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+(d.direktur?'<p class="meta" style="margin-top:16px">Ditetapkan oleh Direktur: '+esc(d.direktur)+'</p>':'')}
   else{const x=CUR.sop;h='<h2>'+esc(x.judul)+'</h2><div class="meta">'+esc(x.nomor)+' · Rev. '+esc(x.revisi)+(x.berlaku?' · berlaku '+fmt(x.berlaku):'')+'<br>'+esc([x.divisi,x.dept].filter(Boolean).join(' · '))+'</div>'+
     (x.tujuan?'<h3>'+esc(x.tujuanJ||'Tujuan')+'</h3><div class="pre">'+esc(x.tujuan)+'</div>':'')+x.bagian.map(b=>'<h3>'+esc(b.j)+'</h3><div class="pre">'+esc(b.isi)+'</div>').join('')+(x.penutup?'<h3>Penutup</h3><div class="pre">'+esc(x.penutup)+'</div>':'')+
     (x.ttd.length?'<p class="meta" style="margin-top:16px">'+x.ttd.map(t=>esc(t.l)+': '+esc(t.n)+(t.j?' ('+esc(t.j)+')':'')).join('<br>')+'</p>':'')}
-  $('#dokBody').innerHTML=h;$('#dokList').hidden=true;$('#dokRead').hidden=false;window.scrollTo(0,0)}
+  $('#dokBody').innerHTML=h;$('#dBack').hidden=DMODE==='pp';$('#dokList').hidden=true;$('#dokRead').hidden=false;window.scrollTo(0,0)}
 function loadPdf(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function dokPdf(){const b=$('#dPdf');b.disabled=true;try{await loadPdf()}catch(e){b.disabled=false;alert('Gagal memuat pembuat PDF. Periksa internet.');return}
   const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});const L=20,R=190,BOT=280;let y=20;
   const T=(t,o)=>{o=o||{};doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...(o.c||[22,32,46]));String(t).split('\n').forEach(par=>{doc.splitTextToSize(par||' ',R-L-(o.ind||0)).forEach(l=>{if(y>BOT){doc.addPage();y=20}doc.text(l,L+(o.ind||0),y);y+=(o.s||10)*.45})});y+=o.after||1.5};
   T(DOK.perusahaan||'',{b:1,s:9,c:[93,104,121]});let name;
-  if(CUR.pp){const d=CUR.pp;name=d.judul;T(d.judul,{b:1,s:15,after:1});if(d.tahun)T(d.tahun,{s:9,c:[93,104,121],after:4});d.poin.forEach((p,i)=>{y+=2;T((i+1)+'. '+p.j,{b:1,s:11});p.i.forEach(t=>T('•  '+t,{ind:3}))});if(d.direktur){y+=6;T('Ditetapkan oleh Direktur: '+d.direktur,{s:9,c:[93,104,121]})}}
+  if(CUR.pp){const d=CUR.pp;name=d.judul;T(d.judul,{b:1,s:15,after:1});if(d.tahun)T(d.tahun,{s:9,c:[93,104,121],after:4});if(d.sah===false)T(ppKet(d),{s:9,c:[154,103,0],after:4});d.poin.forEach((p,i)=>{y+=2;T((i+1)+'. '+p.j,{b:1,s:11});p.i.forEach(t=>T('•  '+t,{ind:3}))});if(d.direktur){y+=6;T('Ditetapkan oleh Direktur: '+d.direktur,{s:9,c:[93,104,121]})}}
   else{const x=CUR.sop;name=x.nomor+' '+x.judul;T(x.judul,{b:1,s:15,after:1});T(x.nomor+' · Rev. '+x.revisi+(x.berlaku?' · berlaku '+fmt(x.berlaku):'')+'\n'+[x.divisi,x.dept].filter(Boolean).join(' · '),{s:9,c:[93,104,121],after:4});
     const sec=(j,t)=>{y+=2;T(j,{b:1,s:11});T(t)};if(x.tujuan)sec(x.tujuanJ||'Tujuan',x.tujuan);x.bagian.forEach(b=>sec(b.j,b.isi));if(x.penutup)sec('Penutup',x.penutup);
     if(x.ttd.length){y+=6;x.ttd.forEach(t=>T(t.l+': '+t.n+(t.j?' ('+t.j+')':''),{s:9,c:[93,104,121],after:.5}))}}

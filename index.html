@@ -339,6 +339,9 @@ details.rjab{margin-bottom:14px}details.rjab summary{cursor:pointer;font-family:
 :root[data-theme="dark"] .tren,:root[data-theme="dark"] .ttip{--t1:#338ced;--t2:#e76624;--t3:#00a888;--t4:#d28e05;--topen:#1757ac}
 .tren .kpis{margin-bottom:12px}.trgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.trgrid{grid-template-columns:1fr}}
 .trcard{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;break-inside:avoid}.trcard h3{margin:0;font-size:14.5px}.trcard .sub{margin:0 0 6px}.trcard svg{display:block;width:100%;height:auto;overflow:visible}
+.rkb{height:8px;border-radius:4px;background:var(--surface-2,rgba(0,0,0,.06));overflow:hidden;min-width:60px}.rkb span{display:block;height:100%;border-radius:4px}
+.rkok{background:#1d9a5b}.rkwarn{background:#e0a100}.rkbad{background:#d64535}.rkh td.num{font-variant-numeric:tabular-nums}.rkh .rkm{font-size:12px;text-align:center;border-radius:4px;padding:2px 3px}
+.rkbig{font:800 34px var(--f-display,inherit);line-height:1}.rkh tbody tr{cursor:pointer}
 .tgl{stroke:var(--line);stroke-width:1;opacity:.7}.tax{fill:var(--muted);font-size:11px}.tval{fill:var(--fg,currentColor);font-weight:600}.thit{fill:transparent}.tbar{transition:opacity .1s}
 .tlg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:0 0 4px}.tlg i,.tsw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .ttip{position:fixed;z-index:60;pointer-events:none;background:var(--fg,#141d2b);color:var(--surface,#fff);font-size:12px;line-height:1.45;padding:7px 9px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .1s}.ttip .tsw{width:8px;height:8px;margin-right:5px}
@@ -485,7 +488,7 @@ const TABS=[
   ['set','Pengaturan','set','Lainnya'],['log','Riwayat','log','Lainnya'],['help','Panduan','help','Lainnya']];
 
 const S={db:null,dl:null,settings:null,emps:{},sop:{},dok:{},ttd:{},surat:{},loans:{},warns:{},interns:{},notes:{},aju:{},pic:{},kpiD:{},kpiN:{},kDiv:'',kpiMonth:null,kpiEmp:null,nCat:'',nSt:'aktif',periods:{},ready:{},tab:'dash',periodKey:null,brush:'H',q:'',status:'',slipEmp:null,dirty:false,saving:0,readonly:false,armed:null};
-S.empView='aktif';S.logs={};S.payFull=lsGet('hrd.payFull')==='1';S.attMode=lsGet('hrd.att')||'hari';S.lq='';S.lk='';S.lw='';S.empSel=null;
+S.empView='aktif';S.logs={};S.payFull=lsGet('hrd.payFull')==='1';S.attMode=lsGet('hrd.att')||'hari';S.rkMode=lsGet('hrd.rkMode')||'bln';S.lq='';S.lk='';S.lw='';S.empSel=null;
 
 // ---------- utils ----------
 const $=s=>document.querySelector(s);
@@ -692,9 +695,9 @@ function armed(id){if(S.armed===id){S.armed=null;return true}S.armed=id;setTimeo
 
 // ---------- nav ----------
 // Menu samping: 7 grup. Halaman di dalam grup tampil sebagai tab di atas halaman (subtabs); tab terakhir per grup diingat.
-const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','ot','telat','aju','ngaji']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
+const NAV_GRUP=[['beranda','Beranda','dash','',['dash']],['absensi','Absensi','att','Harian',['att','rekh','ot','telat','aju','ngaji']],['gaji','Gaji','pay','Gaji',['loan','pay','slip','rep']],
   ['karyawan','Karyawan','emp','Karyawan',['emp','empAll','leave','ctr','sp','kpi']],['dokumen','Dokumen','sop','Dokumen',['sop','pp','org']],['catatan','Catatan','note','Lainnya',['note']],['pengaturan','Pengaturan','set','Lainnya',['set','log','help']]];
-const SUB_LBL={att:'Kehadiran',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',aju:'Pengajuan',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
+const SUB_LBL={att:'Kehadiran',rekh:'Rekap hadir',ot:'Lembur',telat:'Telat & Shift',ngaji:'Pengajian',aju:'Pengajuan',pay:'Payroll',slip:'Slip gaji',loan:'Kasbon',rep:'Laporan',emp:'Data karyawan',empAll:'Data lengkap',leave:'Cuti',ctr:'Kontrak',sp:'Surat Peringatan',kpi:'KPI',sop:'SOP',pp:'Peraturan',org:'Struktur',set:'Pengaturan',log:'Riwayat',help:'Panduan'};
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 const ATT_MODE=[['hari','Harian'],['tabel','Sebulan'],['jam','Jam scan']];
 // Tab grup: tombol berkelompok tepat di bawah judul halaman (dipasang oleh topbar). Kehadiran punya pilihan tampilan Harian / Sebulan / Jam scan.
@@ -723,7 +726,7 @@ function render(force){
   if(!S.db){main.innerHTML=S.dbMissing?'<div class="panel empty"><b>Database tidak bisa dibuka di tampilan ini.</b><br>Buka halaman ini lewat claude.ai dalam keadaan masuk (login) agar data HRD bisa dibaca dan disimpan.</div>':'<div class="empty">Memuat data HRD…</div>';return}
   if(!S.ready.emps||!S.ready.settings){main.innerHTML='<div class="empty">Memuat data HRD…</div>';return}
   const sx=window.scrollX,sy=window.scrollY;const gw=main.querySelector('.tablewrap');const gl=gw?gw.scrollLeft:0;const gt=gw?gw.scrollTop:0;
-  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,ot:vOt,telat:vTelat,ngaji:vNgaji,aju:vAju,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
+  const f={dash:vDash,emp:vEmp,empAll:vEmpAll,att:vAtt,rekh:vRekh,ot:vOt,telat:vTelat,ngaji:vNgaji,aju:vAju,pay:vPay,slip:vSlip,loan:vLoan,sp:vWarn,rep:vRep,help:vHelp,log:vLog,leave:vLeave,ctr:vCtr,note:vNote,kpi:vKpi,set:vSet,sop:vSop,pp:vPP,org:vOrg}[S.tab]||vDash;
   lsSet('hrd.sub.'+navGrupOf(S.tab)[0],S.tab);
   S._sub=false;const html=f();main.innerHTML=(S._sub?'':subTabs())+html;S._sub=true;
   const tc=main.querySelector('.subtabs [aria-current="true"]');if(tc){const nv=tc.parentNode;if(tc.offsetLeft+tc.offsetWidth>nv.clientWidth)nv.scrollLeft=tc.offsetLeft-16}if(S.tab==='org')requestAnimationFrame(orgLines);if(S.tab==='set')setTabsApply();
@@ -1888,7 +1891,8 @@ function portalSnap(){
     if(!v)return null;return {id,nomor:x.nomor||'',divisi:x.divisi||'',dept:x.dept||'',revisi:v.revisi,berlaku:v.berlaku,judul:v.judul||'',tujuanJ:v.tujuanJ,tujuan:v.tujuan,
       bagian:(v.bagian||[]).map(b=>({j:b.j||'',isi:b.isi||''})),penutup:v.penutup,ttd:(v.ttd||[]).map(t=>({l:t.l||'',n:t.n||'',j:t.j||''}))}}).filter(Boolean).sort((a,b)=>(a.nomor||'').localeCompare(b.nomor||''));
   const raw=(S.dok||{}).peraturan;let pp=null;
-  if(raw&&+raw.tahap===PP_TAHAP.length-1){const d=ppData();const st=S.settings||{};pp={judul:d.judul||'PERATURAN PERUSAHAAN',tahun:d.revisi||d.dasar||'',direktur:st.direktur||'',poin:d.poin.map(p=>({j:p.j,i:p.i.map(([,t])=>ppText(t,false))}))}}
+  // Selalu dikirim ke portal PIC. Belum di tahap "Sah" → diberi keterangan tahapnya (sah:false).
+  {const d=ppData();const st=S.settings||{};const th=raw?+raw.tahap||1:1;const sah=th===PP_TAHAP.length;pp={judul:d.judul||'PERATURAN PERUSAHAAN',tahun:d.revisi||d.dasar||'',direktur:st.direktur||'',sah,tahap:sah?'':PP_TAHAP[th-1]||PP_TAHAP[0],poin:d.poin.map(p=>({j:p.j,i:p.i.map(([,t])=>ppText(t,false))}))}}
   const y0=cutiYearOf(new Date());const ys=[y0,y0+1];
   const kar=empList().map(e=>({id:e.id,nama:e.nama,bagian:e.kpiDivisi||e.jabatan||'',jabatan:e.jabatan||'',lb:!!e.cutiLiburBebas,sisa:Object.fromEntries(ys.map(y=>[y,cutiSisa(e,y)]))}));
   return {sop,pp,kar,libur:[...holidays()].sort(),cuti:ys.map(y=>Object.assign({y},cutiRange(y)))}}
@@ -1896,6 +1900,63 @@ function portalSync(){if(S.readonly||!S.db||!['settings','sop','dok','emps','per
   const snap=portalSnap();const cur=(S.dok||{}).portal||{};const key=JSON.stringify(snap);if(key===JSON.stringify({sop:cur.sop||[],pp:cur.pp||null,kar:cur.kar||[],libur:cur.libur||[],cuti:cur.cuti||[]}))return;
   portalSync.busy=true;const d=Object.assign({diubah:new Date().toISOString()},snap);
   S.db.doc('dokumen/portal').set(d).then(()=>{(S.dok=S.dok||{}).portal=d}).catch(e=>console.error('portal',e)).finally(()=>{portalSync.busy=false})}
+
+// ===== Rekap kehadiran (per orang, bulanan & tahunan) =====
+// Persentase = (H + ½SH) ÷ (H+SH+I+S+A), sama dengan Laporan. Cuti (C), Minggu, libur, LM/LTM tidak masuk penyebut.
+const rkPct=c=>{const d=c.H+c.SH+c.I+c.S+c.A;return d?(c.H+c.SH*.5)/d*100:null};
+const rkCls=p=>p==null?'':p>=95?'rkok':p>=85?'rkwarn':'rkbad';
+const rkFmt=p=>p==null?'–':(Math.round(p*10)/10).toLocaleString('id-ID')+'%';
+const rkAda=k=>isLocked(k)||Object.values(((S.periods[k]||{}).absensi)||{}).some(r=>Object.values(r).some(v=>v));
+function rkKeys(y){return Object.keys(S.periods).filter(k=>k.slice(0,4)===y&&rkAda(k)).sort()}
+function rkData(keys){const by={};keys.forEach(k=>payEmps(k).forEach(e=>{const c=(calc(e,k)||{}).c||{};const o=by[e.id]=by[e.id]||{e,c:{H:0,SH:0,I:0,S:0,C:0,A:0},m:{}};
+    for(const x in o.c)o.c[x]+=+c[x]||0;o.m[k]=rkPct(Object.assign({H:0,SH:0,I:0,S:0,A:0},c))}));
+  const L=Object.values(by).map(o=>Object.assign(o,{p:rkPct(o.c)}));const T={H:0,SH:0,I:0,S:0,C:0,A:0};L.forEach(o=>{for(const x in T)T[x]+=o.c[x]});return {L,T,p:rkPct(T)}}
+function rkSort(L){const q=(S.q||'').toLowerCase();L=L.filter(o=>!q||(o.e.nama+' '+(o.e.jabatan||'')).toLowerCase().includes(q));
+  return S.rkSort==='p'?L.sort((a,b)=>(a.p==null?999:a.p)-(b.p==null?999:b.p)||a.e.nama.localeCompare(b.e.nama)):L.sort((a,b)=>a.e.nama.localeCompare(b.e.nama))}
+// Grafik batang persentase (0–100%) per titik {l,v,t}.
+function rkBars(P,label){const y=v=>TP.t+(TH-TP.t-TP.b)*(1-v/100);const step=(TW-TP.l-TP.r)/Math.max(1,P.length),bw=Math.min(34,step*.62);
+  let s=trenGrid([0,25,50,75,100],v=>v+'%',y);
+  P.forEach((d,i)=>{const x=TP.l+step*i+(step-bw)/2;if(d.v!=null){const col={rkok:'#1d9a5b',rkwarn:'#e0a100',rkbad:'#d64535'}[rkCls(d.v)];
+      s+='<path class="tbar" d="'+trenBarPath(x,bw,y(0),y(d.v),true)+'" fill="'+col+'"><title>'+esc(d.t+': '+rkFmt(d.v))+'</title></path><text class="tax tval" x="'+(x+bw/2)+'" y="'+(y(d.v)-5)+'" text-anchor="middle">'+Math.round(d.v)+'</text>'}
+    s+='<text class="tax" x="'+(x+bw/2)+'" y="'+(TH-8)+'" text-anchor="middle">'+esc(d.l)+'</text>'});
+  return trenSvg(label,s)}
+function vRekh(){const key=S.periodKey;const mode=S.rkMode||'bln';const y=key.slice(0,4);const keys=mode==='thn'?rkKeys(y):[key];const D=rkData(keys);const L=rkSort(D.L.slice());
+  const seg=(act,cur,opts)=>'<div class="segtab" role="group">'+opts.map(([v,l])=>'<button data-act="'+act+'" data-id="'+v+'" aria-pressed="'+(cur===v)+'">'+l+'</button>').join('')+'</div>';
+  const judul=mode==='thn'?'Tahun '+y+(keys.length?' ('+keys.length+' periode)':''):periodLabel(key)+' ('+periodSub(key)+')';
+  const T=D.T;const chips='<div class="hchips" style="margin-top:8px">'+[['Hadir',T.H],['Setengah hari',T.SH],['Izin',T.I],['Sakit',T.S],['Cuti',T.C],['Alpha',T.A]].map(x=>'<span'+(x[1]?'':' class="z"')+'>'+x[0]+' '+rp(x[1])+'</span>').join('')+'</div>';
+  let chart;
+  if(mode==='thn')chart=rkBars(keys.map(k=>{const t={H:0,SH:0,I:0,S:0,A:0};D.L.forEach(o=>{if(o.m[k]!=null){const c=(calc(o.e,k)||{}).c||{};for(const x in t)t[x]+=+c[x]||0}});return {l:MS[+k.slice(5)-1],v:rkPct(t),t:trenBln(k)}}),'Persentase kehadiran per bulan '+y);
+  else{const g=[['≥ 95%',L.filter(o=>o.p!=null&&o.p>=95).length,'rkok'],['85–95%',L.filter(o=>o.p!=null&&o.p>=85&&o.p<95).length,'rkwarn'],['< 85%',L.filter(o=>o.p!=null&&o.p<85).length,'rkbad']];const n=g.reduce((a,x)=>a+x[1],0)||1;
+    chart='<div class="hbar" style="height:18px">'+g.filter(x=>x[1]).map(x=>'<span class="'+x[2]+'" style="flex:'+x[1]+'" title="'+x[0]+': '+x[1]+' orang"></span>').join('')+'</div><div class="hchips">'+g.map(x=>'<span><i class="'+x[2]+'"></i>'+x[0]+': <b>'+x[1]+'</b> orang ('+Math.round(x[1]/n*100)+'%)</span>').join('')+'</div>'}
+  const head=mode==='thn'?'<th>Nama</th>'+keys.map(k=>'<th class="num">'+MS[+k.slice(5)-1]+'</th>').join('')+'<th class="num">I</th><th class="num">S</th><th class="num">C</th><th class="num">A</th><th class="num">Setahun</th>'
+    :'<th>Nama</th><th>Jabatan</th><th class="num">Hadir</th><th class="num">½ hari</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Cuti</th><th class="num">Alpha</th><th class="num">Kehadiran</th><th style="min-width:110px"></th>';
+  const bar=p=>'<div class="rkb"><span class="'+rkCls(p)+'" style="width:'+(p==null?0:Math.max(2,p))+'%"></span></div>';
+  const rows=L.map(o=>{const c=o.c;return '<tr data-act="rkOrang" data-id="'+esc(o.e.id)+'"><td><b>'+esc(o.e.nama)+'</b></td>'+(mode==='thn'
+      ?keys.map(k=>'<td class="num"><span class="rkm '+(o.m[k]!=null?rkCls(o.m[k]):'')+'" style="'+(o.m[k]!=null?'color:#fff':'')+'">'+(o.m[k]!=null?Math.round(o.m[k]):'')+'</span></td>').join('')+'<td class="num">'+c.I+'</td><td class="num">'+c.S+'</td><td class="num">'+c.C+'</td><td class="num">'+c.A+'</td>'
+      :'<td class="sub">'+esc(o.e.jabatan||'')+'</td><td class="num">'+c.H+'</td><td class="num">'+c.SH+'</td><td class="num">'+c.I+'</td><td class="num">'+c.S+'</td><td class="num">'+c.C+'</td><td class="num">'+c.A+'</td>')+
+    '<td class="num"><b>'+rkFmt(o.p)+'</b></td>'+(mode==='thn'?'':'<td>'+bar(o.p)+'</td>')+'</tr>'}).join('');
+  return topbar('Rekap kehadiran',true,seg('rkMode',mode,[['bln','Bulanan'],['thn','Tahunan']])+'<button class="btn" data-act="rkXlsx">Unduh Excel</button>')+
+   '<div class="rtop"><div class="panel"><div class="sub">Kehadiran rata-rata · '+esc(judul)+'</div><div class="rkbig" style="margin-top:6px">'+rkFmt(D.p)+'</div>'+chips+
+     '<p class="note" style="margin:10px 0 0">(Hadir + ½ Setengah hari) ÷ (Hadir + Setengah hari + Izin + Sakit + Alpha). Cuti, Minggu dan libur tidak mengurangi persentase. Hijau ≥ 95%, kuning 85–95%, merah &lt; 85%.</p></div>'+
+   '<div class="panel tren"><h2 style="margin:0 0 6px">'+(mode==='thn'?'Per bulan':'Sebaran karyawan')+'</h2>'+(keys.length?chart:'<div class="empty">Belum ada absensi di tahun ini.</div>')+'</div></div>'+
+   '<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><input type="search" id="q" placeholder="Cari nama…" value="'+esc(S.q||'')+'" style="max-width:260px">'+seg('rkSort',S.rkSort||'n',[['n','Urut nama'],['p','% terendah']])+'</div>'+
+   '<div class="tablewrap"><table class="rkh"><thead><tr>'+head+'</tr></thead><tbody>'+(rows||'<tr><td colspan="20" class="empty">Belum ada data.</td></tr>')+'</tbody></table></div><p class="sub" style="margin:8px 0 0">Klik nama untuk grafik per bulan.</p></div>'}
+function rkOrang(id){const e=S.emps[id];if(!e)return;const y=S.periodKey.slice(0,4);const keys=rkKeys(y);const D=rkData(keys);const o=D.L.find(x=>x.e.id===id);
+  if(!o){toast('Belum ada absensi '+e.nama+' di '+y+'.');return}
+  const P=keys.map(k=>({l:MS[+k.slice(5)-1],v:o.m[k]!=null?o.m[k]:null,t:trenBln(k)}));
+  const tb='<div class="tablewrap" style="max-height:none"><table class="rkh"><thead><tr><th>Bulan</th><th class="num">Hadir</th><th class="num">½</th><th class="num">I</th><th class="num">S</th><th class="num">C</th><th class="num">A</th><th class="num">%</th></tr></thead><tbody>'+
+    keys.filter(k=>o.m[k]!==undefined).map(k=>{const c=(calc(e,k)||{}).c||{};const n=x=>+c[x]||0;return '<tr><td>'+MS[+k.slice(5)-1]+'</td><td class="num">'+n('H')+'</td><td class="num">'+n('SH')+'</td><td class="num">'+n('I')+'</td><td class="num">'+n('S')+'</td><td class="num">'+n('C')+'</td><td class="num">'+n('A')+'</td><td class="num"><b>'+rkFmt(o.m[k])+'</b></td></tr>'}).join('')+
+    '<tr><td><b>Setahun</b></td><td class="num">'+o.c.H+'</td><td class="num">'+o.c.SH+'</td><td class="num">'+o.c.I+'</td><td class="num">'+o.c.S+'</td><td class="num">'+o.c.C+'</td><td class="num">'+o.c.A+'</td><td class="num"><b>'+rkFmt(o.p)+'</b></td></tr></tbody></table></div>';
+  openModal('<h3>'+esc(e.nama)+' · kehadiran '+y+'</h3><div class="sub">'+esc(e.jabatan||'')+' · setahun <b>'+rkFmt(o.p)+'</b></div><div class="tren" style="margin:10px 0">'+rkBars(P,'Kehadiran '+e.nama+' per bulan '+y)+'</div>'+tb+'<div class="row"><button class="btn" data-act="closeModal">Tutup</button></div>')}
+async function rkXlsx(){if(!window.XLSX){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}if(!S.dl){toast('Unduhan tidak tersedia di tampilan ini.');return}
+  const y=S.periodKey.slice(0,4);const keys=rkKeys(y);const st=S.settings||{};const wb=XLSX.utils.book_new();const r1=p=>p==null?'':Math.round(p*10)/10;
+  const B=rkData([S.periodKey]);const bl=B.L.sort((a,b)=>a.e.nama.localeCompare(b.e.nama));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[st.nama||''],['REKAP KEHADIRAN '+periodLabel(S.periodKey).toUpperCase()+' ('+periodSub(S.periodKey)+')'],[],['Nama','Jabatan','Hadir','Setengah hari','Izin','Sakit','Cuti','Alpha','Kehadiran (%)']]
+    .concat(bl.map(o=>[o.e.nama,o.e.jabatan||'',o.c.H,o.c.SH,o.c.I,o.c.S,o.c.C,o.c.A,r1(o.p)])).concat([[],['Rata-rata','','','','','','','',r1(B.p)]])),'Bulanan');
+  const T=rkData(keys);const tl=T.L.sort((a,b)=>a.e.nama.localeCompare(b.e.nama));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[st.nama||''],['REKAP KEHADIRAN TAHUN '+y+' (%)'],[],['Nama','Jabatan'].concat(keys.map(trenBln)).concat(['Izin','Sakit','Cuti','Alpha','Setahun (%)'])]
+    .concat(tl.map(o=>[o.e.nama,o.e.jabatan||''].concat(keys.map(k=>r1(o.m[k]))).concat([o.c.I,o.c.S,o.c.C,o.c.A,r1(o.p)]))).concat([[],['Rata-rata',''].concat(keys.map(()=>'')).concat(['','','','',r1(T.p)])])),'Tahunan '+y);
+  try{await S.dl.save({filename:'Rekap kehadiran '+periodLabel(S.periodKey)+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('Rekap kehadiran diunduh.')}catch(e){if(e&&e.code!=='declined')toast('Unduhan gagal.')}}
 
 // ===== Pengajian mingguan =====
 // Disimpan di settings/company.pengajian = {peserta:[{id,kuota,awal}], absen:[{id,empId,tgl,ket}]}. Disimpan sebagai array
@@ -2147,6 +2208,7 @@ const PAGE_HELP={
  dash:['Pekerjaan bulan ini dan ringkasan kondisi hari ini.',['Ikuti Tutup bulan dari atas ke bawah; tombol Kerjakan membawa Anda ke halaman yang tepat. Angka di menu Beranda = langkah yang belum selesai.','Daftar "Perlu perhatian" berisi hal yang mendekati tenggat: kontrak habis, SP berakhir, cuti habis, cadangan lama.','Tombol ‹ › di kanan atas mengganti periode gaji yang ditampilkan.']],
  empAll:['Kartu data lengkap per karyawan: pekerjaan, gaji, cuti, kontak dan identitas.',['Pilih nama di daftar kiri; kartunya tampil di kanan.','Cetak / PDF mencetak kartu itu saja.','Ubah data membuka formulir karyawan.','Unduh Excel berisi semua karyawan dan semua kolom.','Cuti dihitung untuk tahun cuti berjalan, sama seperti halaman Cuti.']],
  emp:['Data induk semua karyawan: jabatan, status, gaji, rekening, dan identitas.',['Klik satu baris untuk melihat rincian di panel kanan, lalu Ubah data untuk menggantinya. Tombol jarang dipakai ada di menu Lainnya.','Formulir dibagi per bagian; titik merah berarti harus diperbaiki, titik kuning berarti peringatan.','Karyawan yang resign: pilih orangnya lalu Proses keluar / resign. Datanya pindah ke tab Keluar dan tetap tersimpan.','Tombol Buat surat menyiapkan kontrak, SP, skorsing, keterangan kerja, dan penawaran kerja.','Tanda merah "SP" di samping nama berarti karyawan itu sedang punya SP berlaku.']],
+ rekh:['Persentase kehadiran tiap orang per bulan atau setahun, dengan grafik. Rumus sama dengan Laporan: (Hadir + ½ Setengah hari) ÷ (Hadir + Setengah hari + Izin + Sakit + Alpha). Cuti tidak mengurangi persentase.',['Bulanan: periode gaji yang dipilih di atas. Tahunan: semua periode di tahun itu yang sudah berisi absensi.','Klik nama untuk melihat grafik per bulan orang itu.','Urutkan menurut % terendah untuk melihat siapa yang paling sering tidak masuk. Unduh Excel untuk arsip.']],
  att:['Kehadiran harian setiap karyawan dalam satu periode gaji.',['Per hari: klik kode di samping nama untuk hari yang dipilih; setiap perubahan bisa diurungkan.','Tabel sebulan: pilih kode di atas tabel, lalu klik atau seret di sel tanggal. Klik judul tanggal untuk mengisi satu kolom.','Baca panel Cek absensi: di situ muncul hari kosong dan kode yang janggal.','Setelah payroll dikunci, absensi periode itu tidak bisa diubah.']],
  sop:['SOP (standar kerja) tiap divisi: tulis, simpan draf, tandai berlaku, unduh Word atau cetak.',['Klik + Buat SOP, pilih divisi dan mulai dari kerangka atau contoh.','Isi langkah kerja satu kotak satu langkah; pratinjau cetak di kanan berubah saat mengetik.','Simpan &amp; tandai berlaku setelah disetujui. Mengubah SOP yang berlaku membuat versi baru.','SOP yang berlaku lebih dari 1 tahun ditandai Perlu ditinjau.']],
  pp:['Peraturan Perusahaan per poin. Teks biru diambil dari Pengaturan (telat, cuti, SP).',['Pilih poin di kiri untuk membaca. Ubah untuk menambah, mengubah atau menghapus aturan.','Tandai aturan baru atau diubah supaya karyawan tahu apa yang berbeda.','Unduh Word atau Cetak / PDF untuk dibagikan dan diajukan ke Disnaker.']],
@@ -3845,6 +3907,10 @@ document.addEventListener('click',async ev=>{
   if(a==='goTab'){closeModal();S.tab=id;S.armed=null;lsSet('hrd.tab',S.tab);renderNav();render(true);window.scrollTo(0,0);return}
   if(a==='cklTick')return cklTick(id);
   if(a==='repXlsx'){await repXlsx();repDone();return}
+  if(a==='rkMode'){S.rkMode=id;lsSet('hrd.rkMode',id);render(true);return}
+  if(a==='rkSort'){S.rkSort=id;render(true);return}
+  if(a==='rkOrang')return rkOrang(id);
+  if(a==='rkXlsx')return rkXlsx();
   if(a==='trenV'){S.trenV=id;render(true);return}
   if(a==='trenR'){S.trenR=+id;render(true);return}
   if(a==='repPrint'){window.print();repDone();return}
