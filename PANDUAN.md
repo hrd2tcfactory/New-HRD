@@ -164,7 +164,10 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 - **Ajukan SPKL (Surat Perintah Kerja Lembur):** wajib sebelum lembur. Jenis terisi otomatis dari tanggal: tanggal merah → **Tanggal Merah** (disetujui jadi LTM, nama liburnya tampil), Minggu → **Minggu** (LM), hari biasa → **Jam**. Masih bisa diganti manual. Daftar per orang: karyawan (bagian terisi otomatis), jam mulai–selesai, pekerjaan. Ada tombol **Tim terakhir**.
 - **SOP:** hanya yang berlaku, bisa dibaca dan diunduh PDF.
 - **Peraturan Perusahaan:** tombol sendiri, bisa dibaca dan diunduh PDF. Kalau belum di tahap "Sah", ada keterangan tahapnya.
-- **Status input:** menunggu HRD, disetujui, atau ditolak beserta alasannya.
+- **Status input:** tab **Cuti** dan **SPKL** terpisah. Isinya menunggu HRD, disetujui, ditolak (beserta alasannya), atau dibatalkan.
+  - **Batalkan:** input yang masih menunggu HRD bisa dibatalkan langsung oleh PIC yang menginputnya (alasan boleh kosong).
+  - **Minta batal:** input yang sudah disetujui tidak bisa dihapus PIC. PIC menulis alasan, lalu HRD yang memproses.
+- **Rekap bulanan:** daftar cuti dan SPKL yang disetujui/menunggu HRD pada bulan yang dipilih (geser ‹ ›), dari semua PIC atau **Input saya** saja. Berguna untuk mengecek jadwal tim.
 
 **Tanggal merah dari Google Kalender:** Pengaturan → Absensi → **📅 Ambil dari Google Kalender** (setahun sekali, misalnya tiap Desember untuk tahun berikutnya). Libur nasional langsung dicentang; cuti bersama, hari peringatan, dan libur yang jatuh hari Minggu tidak. Periksa, lalu **Tambahkan**. Daftar ini dipakai untuk hitungan cuti, kode LTM, dan jenis SPKL di portal.
 
@@ -177,6 +180,7 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 - Cuti yang disetujui → kode C di Absensi, hanya di hari yang dihitung.
 - SPKL Jam → jam lembur per orang di Lembur. SPKL Minggu / Tanggal Merah → kode LM / LTM di Absensi. SPKL mendapat nomor (SPKL/tahun/bulan/urut) dan bisa diunduh sebagai PDF.
 - Periode yang payroll-nya sudah dikunci harus dibuka dulu.
+- Tab **Minta batal** muncul bila PIC meminta pembatalan input yang sudah disetujui (juga tampil di Beranda). **Proses pembatalan** menghapus kode C / LM / LTM / jam lembur dari Absensi dan mengubah status jadi Dibatalkan; **Tolak pembatalan** mengembalikannya ke Disetujui.
 - Penerima email Pengingat diberi tahu setiap ada kiriman dari PIC.
 
 **Persiapan sekali saja:**

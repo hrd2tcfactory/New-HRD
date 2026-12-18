@@ -26,7 +26,7 @@ async function kirimEmail(settings, to, subject, html) {
   if (process.env.MAIL_REPLY_TO) mail.replyTo = process.env.MAIL_REPLY_TO;
   try { await transport.sendMail(mail); return true; } catch (e) { console.error('[pic] email', e && e.code); return false; }
 }
-const STATUS = { hrd: 'Menunggu HRD', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+const STATUS = { hrd: 'Menunggu HRD', disetujui: 'Disetujui', ditolak: 'Ditolak', batal: 'Dibatalkan' };
 class Gagal extends Error { constructor(kode, pesan, extra) { super(pesan); this.kode = kode; this.extra = extra || {}; } }
 
 function cekKunci(p, now) { if (p.kunci && p.kunci > now) throw new Gagal(423, 'Terlalu banyak salah. Coba lagi ' + Math.ceil((p.kunci - now) / 60000) + ' menit lagi, atau minta HRD Reset PIN.'); }
@@ -124,8 +124,9 @@ module.exports = async (req, res) => {
     if (a === 'data') {
       const d = await portal(fs);
       const mine = await fs.collection('pengajuan').where('oleh.id', '==', pid).get();
-      const status = mine.docs.map((x) => x.data()).sort((x, y) => String(y.dibuat).localeCompare(String(x.dibuat))).slice(0, 20)
-        .map((x) => ({ ringkas: P.ringkas(x), st: x.status, status: STATUS[x.status] || x.status, alasanTolak: x.alasanTolak || '', nomor: x.nomor || '' }));
+      const status = mine.docs.map((x) => Object.assign({ _id: x.id }, x.data())).sort((x, y) => String(y.dibuat).localeCompare(String(x.dibuat))).slice(0, 40)
+        .map((x) => ({ id: x._id, jenis: x.jenis, ringkas: P.ringkas(x), st: x.status, status: x.mintaBatal && x.status === 'disetujui' ? 'Disetujui · minta dibatalkan' : (STATUS[x.status] || x.status),
+          mintaBatal: !!x.mintaBatal, alasanTolak: x.alasanTolak || '', nomor: x.nomor || '', ket: x.jenis === 'lembur' ? (x.baris || []).map((b) => b.nama).join(', ') : (x.alasan || '') }));
       return res.status(200).json({ ok: true, nama: p.nama || '', kar: d.kar.map((k) => ({ id: k.id, nama: k.nama, bagian: k.bagian || '', lb: !!k.lb, sisa: k.sisa || {} })),
         libur: d.libur || [], liburNama: d.liburNama || {}, cuti: d.cuti || [], diubah: d.diubah || '', hariIni: P.nowWIB(now).tgl, jamIni: P.nowWIB(now).jam, timLalu: p.timLalu || [], status });
     }
@@ -136,7 +137,7 @@ module.exports = async (req, res) => {
       const list = a === 'cuti' ? r.data : [r.data];
       if (a === 'cuti') for (const c of list) {
         const ada = (await fs.collection('pengajuan').where('empId', '==', c.empId).get()).docs.map((x) => x.data())
-          .find((x) => x.jenis === 'cuti' && x.status !== 'ditolak' && x.dari <= c.sampai && x.sampai >= c.dari);
+          .find((x) => x.jenis === 'cuti' && x.status !== 'ditolak' && x.status !== 'batal' && x.dari <= c.sampai && x.sampai >= c.dari);
         if (ada) throw new Gagal(400, c.nama + ' sudah punya pengajuan cuti di tanggal itu (' + P.ringkas(ada) + ', ' + (STATUS[ada.status] || ada.status) + ').');
       }
       const at = new Date(now).toISOString(); const batch = fs.batch(); const ids = [];
@@ -150,6 +151,40 @@ module.exports = async (req, res) => {
         '<p>' + esc(oleh.nama) + ' mengirim lewat portal PIC:</p><ul>' + list.map((x) => '<li>' + esc(P.ringkas(x)) + (x.tanda && x.tanda.length ? ' <b style="color:#9a6700">(' + esc(x.tanda.join('; ')) + ')</b>' : '') + '</li>').join('') +
         '</ul><p>Setujui atau tolak di aplikasi HRD: Absensi → Pengajuan.</p>');
       return res.status(200).json({ ok: true, n: list.length, ringkas: list.map(P.ringkas) });
+    }
+    // ---- batalkan input sendiri: menunggu HRD → langsung batal; sudah disetujui → minta HRD membatalkan ----
+    if (a === 'batal') {
+      const id = String(q.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); const dref = fs.doc('pengajuan/' + id); const snap = id ? await dref.get() : null;
+      const x = snap && snap.exists ? snap.data() : null;
+      if (!x || !x.oleh || x.oleh.id !== pid) throw new Gagal(404, 'Pengajuan tidak ditemukan.');
+      const alasan = String(q.alasan || '').trim().slice(0, 200); const at = new Date(now).toISOString();
+      let pesan;
+      if (x.status === 'hrd') {
+        await dref.update({ status: 'batal', batalAt: at, batalAlasan: alasan, riwayat: (x.riwayat || []).concat({ at, oleh: oleh.nama, aksi: 'dibatalkan PIC' + (alasan ? ': ' + alasan : '') }) });
+        pesan = 'Dibatalkan.';
+      } else if (x.status === 'disetujui') {
+        if (x.mintaBatal) throw new Gagal(409, 'Permintaan batal sudah dikirim. Menunggu HRD.');
+        if (!alasan) throw new Gagal(400, 'Tulis alasan pembatalan.');
+        await dref.update({ mintaBatal: { at, alasan, oleh: oleh.nama }, riwayat: (x.riwayat || []).concat({ at, oleh: oleh.nama, aksi: 'minta dibatalkan: ' + alasan }) });
+        pesan = 'Permintaan batal dikirim ke HRD. Absensi/lembur dibatalkan setelah HRD memproses.';
+      } else throw new Gagal(400, 'Pengajuan ini sudah ' + (STATUS[x.status] || x.status).toLowerCase() + '.');
+      const st = (await fs.doc('settings/company').get()).data() || {};
+      const to = (((st.pengingat || {}).to) || []).filter((e) => EMAIL_RE.test(e));
+      if (to.length) await kirimEmail(st, to.join(', '), (x.status === 'hrd' ? 'Dibatalkan PIC: ' : 'Minta dibatalkan: ') + P.ringkas(x),
+        '<p>' + esc(oleh.nama) + (x.status === 'hrd' ? ' membatalkan' : ' meminta pembatalan') + ' lewat portal PIC:</p><p><b>' + esc(P.ringkas(x)) + '</b>' + (alasan ? '<br>Alasan: ' + esc(alasan) : '') + '</p>' +
+        (x.status === 'hrd' ? '' : '<p>Proses di aplikasi HRD: Absensi → Pengajuan → Minta batal.</p>'));
+      return res.status(200).json({ ok: true, pesan });
+    }
+    // ---- rekap bulanan cuti & SPKL (semua PIC), bulan kalender YYYY-MM ----
+    if (a === 'rekap') {
+      const b = /^\d{4}-\d{2}$/.test(String(q.bulan || '')) ? q.bulan : P.nowWIB(now).tgl.slice(0, 7);
+      const f = b + '-01', t = b + '-31';
+      const all = (await fs.collection('pengajuan').get()).docs.map((x) => x.data()).filter((x) => x.status === 'hrd' || x.status === 'disetujui');
+      const cuti = all.filter((x) => x.jenis === 'cuti' && x.dari <= t && x.sampai >= f).sort((x, y) => x.dari.localeCompare(y.dari) || String(x.nama).localeCompare(String(y.nama)))
+        .map((x) => ({ nama: x.nama, bagian: x.bagian || '', dari: x.dari, sampai: x.sampai, hari: x.hari, hariBulan: (x.tanggalList || []).filter((d) => d >= f && d <= t).length, alasan: x.alasan || '', st: x.status, oleh: (x.oleh || {}).nama || '', saya: (x.oleh || {}).id === pid }));
+      const spkl = all.filter((x) => x.jenis === 'lembur' && x.tanggal >= f && x.tanggal <= t).sort((x, y) => x.tanggal.localeCompare(y.tanggal))
+        .map((x) => ({ tanggal: x.tanggal, tipe: x.tipe, nomor: x.nomor || '', totalJam: x.totalJam || 0, baris: (x.baris || []).map((r) => ({ nama: r.nama, jam: r.jam, mulai: r.mulai, selesai: r.selesai })), st: x.status, oleh: (x.oleh || {}).nama || '', saya: (x.oleh || {}).id === pid }));
+      return res.status(200).json({ ok: true, bulan: b, cuti, spkl });
     }
     throw new Gagal(400, 'Permintaan tidak dikenal.');
   } catch (e) {

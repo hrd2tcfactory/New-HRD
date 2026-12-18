@@ -15,7 +15,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .btn.g{background:transparent;color:var(--acc);border:1px solid var(--line)}.lnk{border:0;background:none;color:var(--acc);font:600 13.5px inherit;font-family:inherit;padding:4px 0;cursor:pointer}
 .err{background:var(--bads);color:var(--bad);border-radius:10px;padding:9px 11px;font-size:13.5px;margin-top:10px}.okm{background:var(--oks);color:var(--ok);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
 .note{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:12px;font-size:13px;color:var(--muted)}
-.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}.p-ok{background:var(--oks);color:var(--ok)}.p-bad{background:var(--bads);color:var(--bad)}.p-warn{background:var(--warns);color:var(--warn)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}.p-ok{background:var(--oks);color:var(--ok)}.p-bad{background:var(--bads);color:var(--bad)}.p-warn{background:var(--warns);color:var(--warn)}.p-mu{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 [hidden]{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.tile{border:1px solid var(--line);border-radius:14px;padding:14px 12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);color:var(--fg);text-align:left;font:inherit;cursor:pointer}.tile .ic{font-size:22px}.tile b{font-size:14.5px}
@@ -36,6 +36,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .gh{font:600 11.5px inherit;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);margin:14px 0 2px}
 .doc{margin-top:12px;font-size:14px}.doc h2{margin:0 0 4px}.doc h3{font-size:14.5px;margin:16px 0 4px}.doc .pre{white-space:pre-wrap}.doc .meta{color:var(--muted);font-size:12.5px}.doc ul{padding-left:20px;margin:4px 0}.doc li{margin:3px 0}
 .li{border-top:1px solid var(--line);padding:10px 0}.li:first-child{border-top:0}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;margin-top:10px}.seg button{flex:1;border:0;border-radius:8px;padding:8px 6px;font:600 13.5px inherit;font-family:inherit;background:none;color:var(--muted);cursor:pointer}.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bt{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:9px;padding:6px 10px;font:600 13px inherit;font-family:inherit;cursor:pointer;margin-top:6px}.bform textarea{min-height:60px}.bform .btn{margin-top:8px}
+.rkn{font-size:12.5px;color:var(--muted)}
 .back{border:0;background:none;color:var(--acc);font:600 14px inherit;font-family:inherit;padding:0;cursor:pointer;margin-bottom:6px}
 </style></head><body><div class="c">
 
@@ -56,7 +59,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 
 <section id="vHome" hidden><div class="card"><div class="top"><div><div class="sub" id="salam"></div><h2 id="nmHome"></h2></div><button class="lnk" id="bKeluar">Keluar</button></div>
  <div class="tiles"><button class="tile" data-go="cuti"><span class="ic">🏖️</span><b>Approval Cuti</b></button><button class="tile" data-go="spkl"><span class="ic">🕔</span><div><b>Ajukan SPKL</b><div class="sub">Surat Perintah Kerja Lembur</div></div></button>
- <button class="tile" data-go="dok"><span class="ic">📘</span><b>SOP</b></button><button class="tile" data-go="pp"><span class="ic">📜</span><b>Peraturan Perusahaan</b></button><button class="tile" data-go="status" style="grid-column:1/-1;min-height:64px"><span class="ic">📋</span><div><b>Status input</b><div class="sub" id="nTunggu"></div></div></button></div>
+ <button class="tile" data-go="dok"><span class="ic">📘</span><b>SOP</b></button><button class="tile" data-go="pp"><span class="ic">📜</span><b>Peraturan Perusahaan</b></button><button class="tile" data-go="status"><span class="ic">📋</span><div><b>Status input</b><div class="sub" id="nTunggu"></div></div></button><button class="tile" data-go="rekap"><span class="ic">🗓️</span><div><b>Rekap bulanan</b><div class="sub">Cuti &amp; SPKL</div></div></button></div>
  <div id="recent"></div></div></section>
 
 <section id="vCuti" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Approval Cuti</h2>
@@ -77,7 +80,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
  <div id="dokList"><input id="dCari" type="search" placeholder="Cari SOP…"><div id="dokItems"></div></div>
  <div id="dokRead" hidden><button class="btn g" id="dBack" style="margin-top:10px">← Kembali ke daftar</button><div id="dokBody" class="doc"></div><button class="btn" id="dPdf">Unduh PDF</button></div></section>
 
-<section id="vStatus" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Status input</h2><div id="stList" style="margin-top:8px"></div><button class="btn g" id="bMuat">Muat ulang</button></section>
+<section id="vStatus" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Status input</h2>
+ <div class="seg" id="stTab"><button data-j="cuti" aria-pressed="true">Cuti</button><button data-j="lembur" aria-pressed="false">SPKL</button></div><div id="stList" style="margin-top:4px"></div><button class="btn g" id="bMuat">Muat ulang</button></section>
+
+<section id="vRekap" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Rekap bulanan</h2><div class="sub">Cuti &amp; SPKL yang menunggu HRD atau sudah disetujui</div>
+ <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:end;margin-top:8px"><button class="btn g" id="rkPrev" style="margin:0;width:44px">‹</button><label style="margin:0">Bulan<input id="rkBln" type="month"></label><button class="btn g" id="rkNext" style="margin:0;width:44px">›</button></div>
+ <div class="seg" id="rkTab"><button data-j="cuti" aria-pressed="true">Cuti</button><button data-j="spkl" aria-pressed="false">SPKL</button></div>
+ <div class="seg" id="rkSiapa" style="margin-top:6px"><button data-s="semua" aria-pressed="true">Semua PIC</button><button data-s="saya" aria-pressed="false">Input saya</button></div>
+ <div id="rkSum" class="note"></div><div id="rkList"></div></section>
 </div>
 <script>
 (function(){
@@ -115,11 +125,11 @@ $('#bKode').onclick=async()=>{const v=$('#kodeIn').value;if(!/^\d{6}$/.test(v)){
 $('#kodeIn').onkeydown=e=>{if(e.key==='Enter')$('#bKode').click()};
 
 // ---------- tampilan ----------
-const VIEWS=['login','kode','pin','home','cuti','spkl','dok','status'];
+const VIEWS=['login','kode','pin','home','cuti','spkl','dok','status','rekap'];
 function show(v){VIEWS.forEach(k=>$('#v'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v);window.scrollTo(0,0)}
 function go(v){if(v==='home')return home();if(v==='cuti'){if(!CUTI.length)CUTI.push(kosongCuti());renderCuti();show('cuti');return}
   if(v==='spkl'){if(!SP.rows.length){SP.rows.push(kosongRow())}renderSpkl();show('spkl');return}
-  if(v==='dok'||v==='pp'){DMODE=v;$('#dokJudul').textContent=v==='pp'?'Peraturan Perusahaan':'SOP';show('dok');dokLoad();return}if(v==='status'){renderStatus();show('status');return}}
+  if(v==='dok'||v==='pp'){DMODE=v;$('#dokJudul').textContent=v==='pp'?'Peraturan Perusahaan':'SOP';show('dok');dokLoad();return}if(v==='status'){renderStatus();show('status');return}if(v==='rekap'){show('rekap');rekapLoad();return}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
 
 // ---------- masuk ----------
@@ -147,9 +157,47 @@ async function muat(){D=await api({a:'data'});const KM={};D.kar.forEach(k=>KM[k.
 function home(){if(!D){return}const h=+(D.jamIni||'08').slice(0,2);$('#salam').textContent=h<11?'Selamat pagi,':h<15?'Selamat siang,':h<18?'Selamat sore,':'Selamat malam,';$('#nmHome').textContent=D.nama;
   const w=D.status.filter(s=>s.st==='hrd').length;$('#nTunggu').textContent=w?w+' menunggu HRD':'';
   $('#recent').innerHTML=D.status.slice(0,3).map(stripHtml).join('');show('home')}
-const pill=s=>'<span class="pill '+(s.st==='disetujui'?'p-ok':s.st==='ditolak'?'p-bad':'p-warn')+'">'+esc(s.status)+'</span>';
+const pill=s=>'<span class="pill '+(s.st==='disetujui'&&!s.mintaBatal?'p-ok':s.st==='ditolak'?'p-bad':s.st==='batal'?'p-mu':'p-warn')+'">'+esc(s.status)+'</span>';
 const stripHtml=s=>'<div class="strip"><span>'+esc(s.ringkas)+'</span>'+pill(s)+'</div>';
-function renderStatus(){$('#stList').innerHTML=D.status.length?D.status.map(s=>'<div class="li"><div><b>'+esc(s.ringkas)+'</b>'+(s.nomor?' <span class="sub">'+esc(s.nomor)+'</span>':'')+'</div>'+pill(s)+(s.alasanTolak?' <span class="sub">'+esc(s.alasanTolak)+'</span>':'')+'</div>').join(''):'<div class="sub">Belum ada input.</div>'}
+// Status input dipisah Cuti / SPKL. Menunggu HRD → Batalkan langsung; Disetujui → Minta batal (alasan wajib, HRD yang membatalkan).
+let STJ='cuti',BATAL=null;
+function renderStatus(){document.querySelectorAll('#stTab button').forEach(b=>{const n=D.status.filter(s=>s.jenis===b.dataset.j).length;b.setAttribute('aria-pressed',b.dataset.j===STJ);b.textContent=(b.dataset.j==='cuti'?'Cuti':'SPKL')+(n?' ('+n+')':'')});
+  const L=D.status.filter(s=>s.jenis===STJ);
+  $('#stList').innerHTML=L.length?L.map(s=>{const bisa=s.st==='hrd'||(s.st==='disetujui'&&!s.mintaBatal);const buka=BATAL===s.id;
+    return '<div class="li"><div><b>'+esc(s.ringkas)+'</b>'+(s.nomor?' <span class="sub">'+esc(s.nomor)+'</span>':'')+'</div>'+(s.ket&&STJ==='lembur'?'<div class="rkn">'+esc(s.ket)+'</div>':'')+pill(s)+(s.alasanTolak?' <span class="sub">'+esc(s.alasanTolak)+'</span>':'')+
+    (bisa&&!buka?'<div><button class="bt" data-batal="'+esc(s.id)+'">'+(s.st==='hrd'?'Batalkan':'Minta batal')+'</button></div>':'')+
+    (buka?'<div class="bform"><label>'+(s.st==='hrd'?'Alasan (opsional)':'Alasan pembatalan (wajib, dibaca HRD)')+'<textarea id="bAlasan" maxlength="200"></textarea></label><div id="eBatal"></div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" style="background:var(--bad)" data-batalgo="'+esc(s.id)+'">'+(s.st==='hrd'?'Ya, batalkan':'Kirim ke HRD')+'</button><button class="btn g" data-batalx="1">Tidak jadi</button></div></div>':'')+'</div>'}).join(''):'<div class="sub" style="padding:10px 0">Belum ada input '+(STJ==='cuti'?'cuti':'SPKL')+'.</div>'}
+$('#stTab').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;STJ=b.dataset.j;BATAL=null;renderStatus()};
+$('#stList').onclick=async e=>{const b=e.target.closest('[data-batal]');if(b){BATAL=b.dataset.batal;renderStatus();setTimeout(()=>{const t=$('#bAlasan');if(t)t.focus()},30);return}
+  if(e.target.closest('[data-batalx]')){BATAL=null;renderStatus();return}
+  const g=e.target.closest('[data-batalgo]');if(!g)return;const s=D.status.find(x=>x.id===g.dataset.batalgo);const al=($('#bAlasan')||{}).value||'';
+  if(s&&s.st==='disetujui'&&!al.trim()){msg('#eBatal','Tulis alasan pembatalan.');return}g.disabled=true;
+  try{const r=await api({a:'batal',id:g.dataset.batalgo,alasan:al});BATAL=null;await muat();renderStatus();$('#stList').insertAdjacentHTML('afterbegin','<div class="okm">'+esc(r.pesan)+'</div>')}
+  catch(e2){g.disabled=false;if(!authErr(e2,'status'))msg('#eBatal',esc(e2.message))}};
+// ---------- Rekap bulanan (semua PIC) ----------
+let RK=null,RKJ='cuti',RKS='semua';
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const TIPE={jam:'Jam',LM:'Minggu',LTM:'Tanggal Merah'};
+async function rekapLoad(){if(!$('#rkBln').value)$('#rkBln').value=D.hariIni.slice(0,7);$('#rkList').innerHTML='<div class="sub" style="padding:10px 0">Memuat…</div>';$('#rkSum').hidden=true;
+  try{RK=await api({a:'rekap',bulan:$('#rkBln').value});rekapDraw()}catch(e){if(!authErr(e,'rekap'))$('#rkList').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
+function rekapDraw(){if(!RK)return;document.querySelectorAll('#rkTab button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.j===RKJ);b.textContent=(b.dataset.j==='cuti'?'Cuti ('+RK.cuti.length+')':'SPKL ('+RK.spkl.length+')')});
+  document.querySelectorAll('#rkSiapa button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===RKS));
+  const [y,m]=RK.bulan.split('-');const nb=BLN[+m-1]+' '+y;const sp=x=>x.st==='hrd'?' <span class="pill p-warn">Menunggu HRD</span>':'';
+  if(RKJ==='cuti'){const L=RK.cuti.filter(x=>RKS==='semua'||x.saya);const org=new Set(L.map(x=>x.nama)).size;const hr=L.reduce((a,x)=>a+x.hariBulan,0);
+    $('#rkSum').innerHTML='<b>'+org+'</b> orang cuti di '+esc(nb)+' · <b>'+hr+'</b> hari';
+    $('#rkList').innerHTML=L.length?L.map(x=>'<div class="li"><div><b>'+esc(x.nama)+'</b> <span class="rkn">'+esc(x.bagian)+'</span></div><div>'+esc(x.dari===x.sampai?fmtS(x.dari):fmtS(x.dari)+' – '+fmtS(x.sampai))+' · '+x.hari+' hari'+(x.hariBulan!==x.hari?' ('+x.hariBulan+' di bulan ini)':'')+sp(x)+'</div>'+
+      '<div class="rkn">'+(x.alasan?esc(x.alasan)+' · ':'')+'input '+esc(x.oleh)+'</div></div>').join(''):'<div class="sub" style="padding:10px 0">Tidak ada cuti di '+esc(nb)+'.</div>'}
+  else{const L=RK.spkl.filter(x=>RKS==='semua'||x.saya);const jam=L.reduce((a,x)=>a+x.totalJam,0);const org=L.reduce((a,x)=>a+x.baris.length,0);
+    $('#rkSum').innerHTML='<b>'+L.length+'</b> SPKL di '+esc(nb)+' · <b>'+org+'</b> orang-kali · <b>'+jam+'</b> jam';
+    $('#rkList').innerHTML=L.length?L.map(x=>'<div class="li"><div><b>'+esc(fmtS(x.tanggal))+'</b> · '+esc(TIPE[x.tipe]||x.tipe)+' · '+x.baris.length+' orang · '+x.totalJam+' jam'+sp(x)+(x.nomor?' <span class="rkn">'+esc(x.nomor)+'</span>':'')+'</div>'+
+      '<div class="rkn">'+x.baris.map(r=>esc(r.nama)+' '+esc(r.mulai)+'–'+esc(r.selesai)).join(' · ')+'</div><div class="rkn">input '+esc(x.oleh)+'</div></div>').join(''):'<div class="sub" style="padding:10px 0">Tidak ada SPKL di '+esc(nb)+'.</div>'}
+  $('#rkSum').hidden=false}
+$('#rkTab').onclick=e=>{const b=e.target.closest('[data-j]');if(b){RKJ=b.dataset.j;rekapDraw()}};
+$('#rkSiapa').onclick=e=>{const b=e.target.closest('[data-s]');if(b){RKS=b.dataset.s;rekapDraw()}};
+$('#rkBln').onchange=rekapLoad;
+const geser=n=>{const [y,m]=($('#rkBln').value||D.hariIni.slice(0,7)).split('-').map(Number);const d=new Date(Date.UTC(y,m-1+n,1));$('#rkBln').value=d.toISOString().slice(0,7);rekapLoad()};
+$('#rkPrev').onclick=()=>geser(-1);$('#rkNext').onclick=()=>geser(1);
 $('#bMuat').onclick=async()=>{try{await muat();renderStatus()}catch(e){if(!authErr(e,'status'))alert(e.message)}};
 
 // ---------- pencarian nama ----------

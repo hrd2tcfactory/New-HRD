@@ -701,7 +701,7 @@ const SUB_LBL={att:'Kehadiran',rekh:'Rekap hadir',ot:'Lembur',telat:'Telat & Shi
 function navGrupOf(t){return NAV_GRUP.find(g=>g[4].includes(t))||NAV_GRUP[0]}
 const ATT_MODE=[['hari','Harian'],['tabel','Sebulan'],['jam','Jam scan']];
 // Tab grup: tombol berkelompok tepat di bawah judul halaman (dipasang oleh topbar). Kehadiran punya pilihan tampilan Harian / Sebulan / Jam scan.
-function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';const nAju=Object.values(S.aju||{}).filter(p=>p.status==='hrd').length;
+function subTabs(){const g=navGrupOf(S.tab);if(g[4].length<2)return '';const nAju=Object.values(S.aju||{}).filter(p=>p.status==='hrd'||(p.status==='disetujui'&&p.mintaBatal)).length;
   return '<div class="tabrow g-'+g[3].toLowerCase()+'"><nav class="subtabs" aria-label="'+esc(g[1])+'">'+g[4].map(k=>'<button data-act="goTab" data-id="'+k+'" aria-current="'+(S.tab===k)+'">'+esc(SUB_LBL[k]||k)+(k==='aju'&&nAju?'<em class="tabn" title="Menunggu HRD">'+nAju+'</em>':'')+'</button>').join('')+'</nav>'+
   (S.tab==='att'?'<div class="segtab attmode" role="group" aria-label="Tampilan kehadiran">'+ATT_MODE.map(([m,l])=>'<button data-act="goAtt" data-id="'+m+'" aria-pressed="'+((S.attMode||'hari')===m)+'">'+l+'</button>').join('')+'</div>':'')+'</div>'}
 function tutupSisa(){try{if(!S.ready.emps||!S.ready.settings||!S.periodKey)return 0;return tutupBulan(S.periodKey).utama.filter(x=>!x.done).length}catch(e){return 0}}
@@ -754,6 +754,7 @@ function vDash(){
   Object.values(S.warns).forEach(w=>{const st=warnStatus(w,t);if(st.k==='soon'){const e=S.emps[w.empId]||{nama:w.empId};alerts.push({d:st.d,html:'<span class="pill p-warn">'+st.d+' hari</span>',t:w.tingkat+' '+e.nama+' berakhir',s:fmtD(w.sampai)+(w.pelanggaran?' · '+w.pelanggaran:'')})}});
   ((S.settings&&S.settings.reminders)||[]).forEach(r=>{const d=daysBetween(t,r.tanggal);if(d>=-7&&d<=120)alerts.push({d,html:'<span class="pill '+(d<=30?'p-warn':'p-mute')+'">'+(d<0?'Lewat':d+' hari')+'</span>',t:r.judul,s:fmtD(r.tanggal)})});
   {const w=Object.values(S.aju||{}).filter(p=>p.status==='hrd').length;if(w)alerts.push({d:-1,html:'<span class="pill p-warn">'+w+'</span>',t:'Pengajuan cuti/SPKL menunggu persetujuan HRD',s:'Absensi → Pengajuan'})}
+  {const w=Object.values(S.aju||{}).filter(p=>p.status==='disetujui'&&p.mintaBatal).length;if(w)alerts.push({d:-1,html:'<span class="pill p-warn">'+w+'</span>',t:'PIC minta pembatalan cuti/SPKL yang sudah disetujui',s:'Absensi → Pengajuan → Minta batal'})}
   Object.entries(S.notes).forEach(([id,n])=>{if(n.selesai||!n.pengingat)return;const d=daysBetween(t,n.pengingat);if(d<=14)alerts.push({d,html:'<span class="pill '+(d<0?'p-bad':d<=3?'p-warn':'p-mute')+'">'+(d<0?'Lewat '+(-d)+' hr':d===0?'Hari ini':d+' hari')+'</span>',t:'Catatan: '+n.judul,s:fmtD(n.pengingat)+' · '+(NOTE_CATS.find(c=>c===n.kategori)||'Lainnya')})});
   {const pk=shiftKey(keyFor(new Date()),-1);const pp=S.periods[pk];if(pp&&Object.keys(pp.absensi||{}).length&&!isLocked(pk))alerts.push({d:-999,html:'<span class="pill p-warn">Belum dikunci</span>',t:'Payroll '+periodLabel(pk)+' belum dikunci',s:'Kunci di halaman Payroll setelah gaji dibayar'});
    const nk=keyFor(new Date());const ny=cutiYearOf(new Date())+1;const dReset=daysBetween(t,cutiRange(ny).from);if(dReset>=0&&dReset<=45)alerts.push({d:dReset,html:'<span class="pill p-mute">'+dReset+' hari</span>',t:'Saldo cuti diperbarui',s:'Kuota cuti tahun baru mulai '+fmtD(cutiRange(ny).from)})}
@@ -1735,7 +1736,7 @@ async function saveLoan(id){
 // Cuti → kode C di hari yang dihitung (Minggu dilewati; tanggal merah dilewati untuk karyawan bertanda cutiLiburBebas).
 // SPKL Jam → jam lembur per orang di Lembur. SPKL Minggu / Tanggal Merah → kode LM / LTM di Absensi.
 const AJU_T={jam:'Jam',LM:'Minggu',LTM:'Tanggal Merah'};
-const AJU_ST={hrd:['Menunggu HRD','p-warn'],disetujui:['Disetujui','p-ok'],ditolak:['Ditolak','p-bad']};
+const AJU_ST={hrd:['Menunggu HRD','p-warn'],disetujui:['Disetujui','p-ok'],ditolak:['Ditolak','p-bad'],batal:['Dibatalkan','p-mute']};
 function ajuTgl(p){return p.jenis==='lembur'?[p.tanggal]:(p.tanggalList||[])}
 function ajuJudul(p){return p.jenis==='lembur'?'SPKL '+AJU_T[p.tipe]+' · '+(p.baris||[]).length+' orang · '+HARI[parse(p.tanggal).getDay()]+' '+fmtD(p.tanggal)+' · '+(p.totalJam||0)+' jam'
   :'Cuti · '+p.nama+' · '+(p.dari===p.sampai?fmtD(p.dari):fmtD(p.dari)+' – '+fmtD(p.sampai))+' · '+p.hari+' hari'}
@@ -1756,21 +1757,24 @@ function ajuCek(p){const w=[];const kunci=[...new Set(ajuTgl(p).map(d=>keyFor(pa
 function addDaysISO(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
 function ajuAman(p){return p.status==='hrd'&&!ajuCek(p).length}
 function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.assign({_id:id},p)).filter(p=>AJU_ST[p.status]);const f=S.ajuF||'hrd';const ro=S.readonly;
-  const rows=all.filter(p=>p.status===f).sort((a,b)=>f==='hrd'?String(a.dibuat).localeCompare(String(b.dibuat)):String(b.dibuat).localeCompare(String(a.dibuat)));
-  const n=k=>all.filter(p=>p.status===k).length;const aman=all.filter(ajuAman).length;const pics=Object.values(S.pic||{}).filter(x=>x.aktif!==false);
+  const rows=all.filter(p=>f==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===f).sort((a,b)=>f==='hrd'?String(a.dibuat).localeCompare(String(b.dibuat)):String(b.dibuat).localeCompare(String(a.dibuat)));
+  const n=k=>all.filter(p=>k==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===k).length;const aman=all.filter(ajuAman).length;const pics=Object.values(S.pic||{}).filter(x=>x.aktif!==false);
   const bebas=empList().filter(e=>e.cutiLiburBebas).map(e=>e.nama);
   return topbar('Pengajuan',false,ro?'':(aman?'<button class="btn primary" data-act="ajuSemua">Setujui semua yang aman ('+aman+')</button>':'')+'<button class="btn" data-act="picAkses">Akses PIC ('+pics.length+')</button>')+
   (ajuSrv.v===false?'<div class="panel" style="padding:12px 14px"><span class="pill p-warn">Portal PIC belum aktif</span> <span class="sub">Server butuh <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel (lihat Panduan → Portal PIC). Setelah itu portal langsung bisa dipakai.</span></div>':'')+
   '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (pilih nama + PIN; PIN pertama dibuat dengan kode aktivasi atau link dari Akses PIC). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
   'Setelah disetujui: cuti → kode C di Absensi, SPKL Jam → Lembur, SPKL Minggu/Tanggal Merah → kode LM/LTM di Absensi.</p>'+
-  '<div class="row">'+[['hrd','Menunggu HRD'],['disetujui','Disetujui'],['ditolak','Ditolak']].map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
+  '<div class="row">'+[['hrd','Menunggu HRD'],['minta','Minta batal'],['disetujui','Disetujui'],['ditolak','Ditolak'],['batal','Dibatalkan']].filter(([k])=>k!=='minta'||n(k)||f==='minta').map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
   '<div class="list">'+(rows.length?rows.map(p=>{const s=AJU_ST[p.status];const w=p.status==='hrd'?ajuCek(p):[];const keras=w.some(x=>x.keras);
     const sc=p.jenis==='cuti'&&S.emps[p.empId]?cutiSisa(S.emps[p.empId],cutiYearOf(p.dari)):null;const sisa=sc==null?'':'<span class="pill p-mute">Sisa cuti '+(p.status==='hrd'?sc+' → '+(sc-p.hari):sc)+'</span> ';
     return '<div class="li" style="align-items:flex-start;gap:12px"><div class="t" style="flex:1;min-width:0"><div class="name">'+esc(ajuJudul(p))+(p.nomor?' <span class="sub">'+esc(p.nomor)+'</span>':'')+'</div><div class="sub">'+esc(ajuSub(p))+'</div>'+
      '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="pill '+s[1]+'">'+esc(s[0])+'</span>'+(p.status==='hrd'?(w.length?'':'<span class="pill p-ok">Aman</span>'):'')+sisa+'<span class="sub">oleh '+esc((p.oleh||{}).nama||'—')+' · masuk '+esc(fmtD(String(p.dibuat).slice(0,10)))+'</span></div>'+
-     (p.alasanTolak?'<div class="sub" style="color:var(--bad)">Alasan ditolak: '+esc(p.alasanTolak)+'</div>':'')+w.map(x=>'<div class="sub" style="color:'+(x.keras?'var(--bad)':'var(--warn)')+'">⚠ '+esc(x.t)+'</div>').join('')+'</div>'+
+     (p.alasanTolak?'<div class="sub" style="color:var(--bad)">Alasan ditolak: '+esc(p.alasanTolak)+'</div>':'')+
+     (p.status==='disetujui'&&p.mintaBatal?'<div class="sub" style="color:var(--warn)">⚠ '+esc(p.mintaBatal.oleh||'PIC')+' minta dibatalkan: '+esc(p.mintaBatal.alasan||'')+'</div>':'')+
+     (p.status==='batal'?'<div class="sub">Dibatalkan '+esc(((p.riwayat||[]).slice(-1)[0]||{}).oleh||'')+(p.batalAlasan?': '+esc(p.batalAlasan):'')+'</div>':'')+w.map(x=>'<div class="sub" style="color:'+(x.keras?'var(--bad)':'var(--warn)')+'">⚠ '+esc(x.t)+'</div>').join('')+'</div>'+
      '<div class="row" style="flex:0 0 auto">'+(!ro&&p.status==='hrd'?'<button class="btn primary" data-act="ajuOk" data-id="'+esc(p._id)+'"'+(keras?' disabled':'')+'>Setujui</button><button class="btn" data-act="ajuNo" data-id="'+esc(p._id)+'">Tolak…</button>':'')+
-     (p.jenis==='lembur'?'<button class="btn" data-act="ajuPdf" data-id="'+esc(p._id)+'">PDF SPKL</button>':'')+(ro?'':'<button class="btn danger" data-act="ajuHapus" data-id="'+esc(p._id)+'">Hapus</button>')+'</div></div>'}).join(''):'<div class="empty">Tidak ada pengajuan.</div>')+'</div>'}
+     (!ro&&p.status==='disetujui'&&p.mintaBatal?'<button class="btn primary" data-act="ajuBatal" data-id="'+esc(p._id)+'">Proses pembatalan</button><button class="btn" data-act="ajuBatalTolak" data-id="'+esc(p._id)+'">Tolak pembatalan</button>':'')+
+     (p.jenis==='lembur'&&p.status!=='batal'?'<button class="btn" data-act="ajuPdf" data-id="'+esc(p._id)+'">PDF SPKL</button>':'')+(ro?'':'<button class="btn danger" data-act="ajuHapus" data-id="'+esc(p._id)+'">Hapus</button>')+'</div></div>'}).join(''):'<div class="empty">Tidak ada pengajuan.</div>')+'</div>'}
 const ajuSrv={v:null};async function ajuPing(){if(ajuSrv.v!=null||ajuSrv.run)return;ajuSrv.run=1;try{const r=await fetch('/api/pic',{method:'POST',headers:{'content-type':'application/json'},body:'{"a":"ping"}'});ajuSrv.v=r.status!==503}catch(e){ajuSrv.v=null}if(S.tab==='aju')render()}
 async function ajuOk(id,diam){const p=S.aju[id];if(!p||p.status!=='hrd')return false;const w=ajuCek(p);const k=w.find(x=>x.keras);if(k){if(!diam)toast(k.t+'.');return false}
   if(w.length&&!diam&&!armed('ajuOk'+id)){toast('Ada peringatan: '+w[0].t+'. Klik Setujui lagi untuk tetap menyetujui.');return false}
@@ -1800,6 +1804,22 @@ function ajuHapus(id){const p=S.aju[id];if(!p)return;
      '<div class="form">'+(bisa?opt('batal',1,p.jenis==='cuti'?'Hapus dan batalkan dari absensi':(p.tipe==='jam'?'Hapus dan batalkan dari Lembur':'Hapus dan batalkan dari absensi'),esc(ket)):'')+
      opt('catatan',!bisa,'Hapus catatannya saja',bisa?(p.jenis==='cuti'?'Absensi tetap C. Pakai bila cutinya memang terjadi.':'Absensi/lembur tetap.'):'Isi absensi/lembur sudah diubah, jadi tidak ada yang perlu dibatalkan.')+'</div>')+
     '<div class="row"><button class="btn danger" data-act="ajuHapusGo" data-id="'+esc(id)+'">'+(kunci.length?'Hapus catatan':'Hapus')+'</button><button class="btn" data-act="closeModal">Batal</button></div>')}
+// Permintaan batal dari PIC untuk pengajuan yang sudah disetujui: kosongkan isi absensi/lembur yang masih sama (seperti Hapus → batalkan),
+// lalu status 'batal' (catatan tetap ada). Periode yang payroll-nya dikunci tidak diubah.
+function ajuBatal(id){const p=S.aju[id];if(!p||!p.mintaBatal)return;const sel=ajuSel(p);const kunci=[...new Set(sel.map(x=>x.k))].filter(k=>isLocked(k));
+  let ket;if(p.jenis==='cuti'){const e=S.emps[p.empId];const sc=e?cutiSisa(e,cutiYearOf(p.dari)):null;ket=sel.length?'Kode C di '+sel.map(x=>fmtD(x.t).replace(/ \d{4}$/,'')).join(', ')+' dikosongkan.'+(sc!=null?' Sisa cuti kembali '+sc+' → '+(sc+sel.filter(x=>!isLocked(x.k)).length)+' hari.':''):'Absensi sudah tidak berisi C dari pengajuan ini.'}
+  else ket=sel.length?(p.tipe==='jam'?'Jam lembur ':'Kode '+p.tipe+' ')+sel.map(x=>x.t).join(', ')+' di '+fmtD(p.tanggal)+' dikosongkan.':'Absensi/lembur sudah tidak berisi data dari pengajuan ini.';
+  openModal('<h3>Proses pembatalan</h3><p class="note" style="margin:0">'+esc(ajuJudul(p))+(p.nomor?' · '+esc(p.nomor):'')+'<br>Alasan '+esc(p.mintaBatal.oleh||'PIC')+': <b>'+esc(p.mintaBatal.alasan||'')+'</b></p>'+
+    (kunci.length?'<div class="lockbar" role="status"><div><b>Payroll '+esc(kunci.map(periodLabel).join(', '))+' sudah dikunci</b><span>Isi di periode itu tidak diubah; buka kunci dulu bila perlu.</span></div></div>':'')+
+    '<p>'+esc(ket)+' Pengajuan berstatus <b>Dibatalkan</b> (catatan tetap tersimpan).</p><div class="row"><button class="btn primary" data-act="ajuBatalGo" data-id="'+esc(id)+'">Batalkan pengajuan</button><button class="btn" data-act="closeModal">Kembali</button></div>')}
+async function ajuBatalGo(id){const p=S.aju[id];if(!p)return;const sel=ajuSel(p).filter(x=>!isLocked(x.k));const at=new Date().toISOString();const oleh=(S.backend&&S.backend.email)||'HRD';
+  const upd={status:'batal',batalAt:at,batalAlasan:(p.mintaBatal||{}).alasan||'',riwayat:(p.riwayat||[]).concat({at,oleh,aksi:'dibatalkan HRD atas permintaan PIC'})};
+  setSaving(1);try{await S.db.doc('pengajuan/'+id).update(upd);Object.assign(S.aju[id],upd)}catch(e){handleErr(e);return}finally{setSaving(-1)}
+  sel.forEach(x=>patchPer(x.k,x.patch));logAct('data','Membatalkan '+(p.jenis==='lembur'?'SPKL'+(p.nomor?' '+p.nomor:''):'cuti '+p.nama)+' atas permintaan PIC',{ket:ajuJudul(p).slice(0,200)});
+  closeModal();toast('Dibatalkan.'+(sel.length?' Isi absensi/lembur dikosongkan.':''));render(true)}
+async function ajuBatalTolak(id){const p=S.aju[id];if(!p||!p.mintaBatal)return;if(!armed('ajuBT'+id)){toast('Klik lagi untuk menolak permintaan batal. Pengajuan tetap disetujui.');return}
+  const at=new Date().toISOString();const oleh=(S.backend&&S.backend.email)||'HRD';const upd={mintaBatal:null,riwayat:(p.riwayat||[]).concat({at,oleh,aksi:'permintaan batal ditolak HRD'})};
+  setSaving(1);try{await S.db.doc('pengajuan/'+id).update(upd);Object.assign(S.aju[id],upd);logAct('data','Menolak permintaan batal '+ajuJudul(p).slice(0,120),{});toast('Permintaan batal ditolak.');render(true)}catch(e){handleErr(e)}finally{setSaving(-1)}}
 async function ajuHapusGo(id,batal){const p=S.aju[id];if(!p)return;if(batal==null){const r=document.querySelector('#modalRoot input[name="aju_hps"]:checked');batal=!!r&&r.value==='batal'}
   const sel=batal?ajuSel(p).filter(x=>!isLocked(x.k)):[];
   if(!(await delDoc('pengajuan/'+id)))return;delete S.aju[id];sel.forEach(x=>patchPer(x.k,x.patch));
@@ -3942,6 +3962,9 @@ document.addEventListener('click',async ev=>{
   if(a==='rkMode'){S.rkMode=id;lsSet('hrd.rkMode',id);render(true);return}
   if(a==='rkSort'){S.rkSort=id;render(true);return}
   if(a==='liburGoogle')return liburGoogle();
+  if(a==='ajuBatal')return ajuBatal(id);
+  if(a==='ajuBatalGo')return ajuBatalGo(id);
+  if(a==='ajuBatalTolak')return ajuBatalTolak(id);
   if(a==='liburGoogleGo')return liburGoogleGo();
   if(a==='rkKeluar'){S.rkKeluar=id==='1';render(true);return}
   if(a==='rkOrang')return rkOrang(id);
