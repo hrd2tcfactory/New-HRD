@@ -172,12 +172,17 @@ Hanya PIC yang bisa memakai portal ini: **Gustiar, Dede Tarmana, Teguh, Wawan An
 **Cek absensi produksi (manager produksi):**
 - HRD: Pengaturan → Akses PIC → **Ubah** di nama PIC (atau **+ Tambah PIC**), centang **Manager produksi**, Simpan. Kalau orangnya belum jadi PIC, lanjutkan **Buat kode aktivasi** seperti PIC biasa.
 - Manager produksi membuka link portal PIC yang sama (**newhrdsistem.vercel.app/pic**), pilih nama, masukkan PIN. Di Beranda muncul menu tambahan **🏭 Cek absensi produksi**; menu Cuti & SPKL tetap ada. PIC yang tidak dicentang tidak melihat menu ini dan tidak bisa membuka datanya.
-- **Di laptop** tampil tabel sebulan seperti sheet Shift / Over time: baris karyawan per bagian (kolom Mesin bisa diisi di **Atur daftar**, sekaligus menyembunyikan yang bukan produksi), kolom tanggal 1–31.
-- **Di HP** tampil daftar per hari: geser tanggal dengan ‹ ›, ketuk **1 / 2 / 3** atau **Tidak** (ketuk lagi untuk mengosongkan), isi jam di kotak **OT**. **Isi yang kosong seperti kemarin** menyalin shift hari sebelumnya ke yang masih kosong. Di bawah nama ada info HRD; baris kuning = beda.
-  - **Shift:** 1 / 2 / 3 atau H = masuk; S, I, C, A, L, OFF atau kosong = tidak masuk.
-  - **Over time:** jam lembur (boleh 1,5).
-  - Bisa ketik langsung (panah/Enter untuk pindah sel) atau salin blok dari Google Sheet lalu Ctrl+V di sel pertama. Klik **Simpan**.
-- Sel kuning = beda dengan Absensi/Lembur HRD. Centang **Tampilkan data HRD** untuk melihat kode/jam HRD di tiap sel. Karyawan yang belum diisi sama sekali bulan itu, dan tanggal yang belum diisi siapa pun, tidak dianggap beda.
+- Formatnya **sama dengan sheet Production Plan** (tab Shift dan Over time): kolom A Jabatan/mesin, kolom B Nama, lalu tanggal; baris kedua nama hari; karyawan dikelompokkan per Grup A, Grup B, Operator, Cutting, dan seterusnya.
+  - **Shift** (tanggal 1 – akhir bulan): sel **kosong = masuk sesuai jadwal** (hari Minggu/tanggal merah: libur). Yang ditulis hanya kode: 1/2/3 (shift), H, T (telat), L (lembur wajib 8 jam), SH (setengah hari), S, I, A, C, OFF.
+  - **Over time:** per minggu **Sabtu–Jumat** dengan kolom **OT** (total minggu, dihitung sendiri) sesudah tiap Jumat. Rentangnya sama dengan sheet, mis. Desember 2026 = 28 Nov – 1 Jan.
+- **📋 Tempel dari Google Sheet** (laptop): di sheet blok mulai dari kolom Jabatan/Nama sampai tanggal terakhir (baris Grup A, Operator, dan lainnya boleh ikut), Ctrl+C, lalu Ctrl+V di kotak yang muncul.
+  - Baris dicocokkan per **nama**, jadi urutan tidak harus sama. Nama yang belum dikenal dipilih sekali, lalu diingat. Kolom OT dilewati otomatis.
+  - Centang **Susun daftar seperti sheet** (bawaan) supaya grup, jabatan, dan urutan di sistem ikut sheet. Lalu periksa dan klik **Simpan**.
+  - Bisa juga ketik langsung di tabel (panah/Enter untuk pindah sel) atau tempel blok angka di sel mana pun.
+- **Atur daftar:** isi Grup, Jabatan/mesin, dan Urutan per karyawan. Grup kosong = tidak tampil dan tidak dicocokkan.
+- **Sudah diisi s/d:** tanggal terakhir yang sudah lengkap diisi manager (bawaan kemarin). Sel kosong baru dibandingkan dengan HRD sampai tanggal ini; isian yang ditulis selalu dibandingkan.
+- **Di HP** tampil daftar per hari: geser tanggal dengan ‹ ›, ketuk **Masuk / S / I / SH / A / T** (hari Minggu/tanggal merah: **Libur / Masuk (L)**), isi jam di kotak **OT**. Di bawah nama ada info HRD; baris kuning = beda.
+- Sel/baris kuning = beda dengan Absensi/Lembur HRD. Centang **Tampilkan data HRD** untuk melihat kode/jam HRD di tiap sel. Tanggal yang belum diisi HRD sama sekali belum dibandingkan.
 - HRD: **Absensi → Cocokkan** berisi daftar selisih per bulan. **Buka di Absensi / Lembur** membawa ke tanggal itu; **Sudah benar** menandai selisih yang tidak perlu diubah.
 - **Absensi dan lembur HRD tidak pernah berubah otomatis.** Catatan manager disimpan terpisah.
 

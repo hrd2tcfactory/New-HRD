@@ -200,23 +200,24 @@ module.exports = async (req, res) => {
       const kar = d.kar.map((k) => ({ id: k.id, nama: k.nama, bagian: k.bagian || '' }));
       const hrd = PR.hrdBulan(pers, b, kar.map((k) => k.id));
       const doc = (await fs.doc('produksi/' + b).get()).data() || {}; const atur = (await fs.doc('produksi/_atur').get()).data() || {};
-      return res.status(200).json({ ok: true, bulan: b, hariIni, kar, libur: d.libur || [], liburNama: d.liburNama || {}, shift: doc.shift || {}, ot: doc.ot || {},
-        diubah: doc.diubah || '', olehNama: doc.oleh || '', hrdAbs: hrd.abs, hrdLem: hrd.lem, sembunyi: atur.sembunyi || [], mesin: atur.mesin || {} });
+      return res.status(200).json({ ok: true, bulan: b, hariIni, kar, libur: d.libur || [], liburNama: d.liburNama || {}, shift: doc.shift || {}, ot: doc.ot || {}, sd: doc.sd || '',
+        diubah: doc.diubah || '', olehNama: doc.oleh || '', hrdAbs: hrd.abs, hrdLem: hrd.lem, hrdAda: hrd.ada,
+        grup: atur.grup || {}, mesin: atur.mesin || {}, urut: atur.urut || {}, alias: atur.alias || {} });
     }
     if (a === 'prodSimpan') {
       const d = await portal(fs); const ctx = ctxDari(d, now); ctx.hariIni = P.nowWIB(now).tgl;
       const r = PR.periksaUbah(q, ctx); if (r.err) throw new Gagal(400, r.err);
       const dref = fs.doc('produksi/' + q.bulan); const cur = (await dref.get()).data() || {};
       const nx = PR.terapkan(cur, r.list); const at = new Date(now).toISOString();
-      await dref.set({ bulan: q.bulan, shift: nx.shift, ot: nx.ot, diubah: at, oleh: oleh.nama });
-      return res.status(200).json({ ok: true, n: r.list.length, diubah: at, shift: nx.shift, ot: nx.ot });
+      const sd = r.sd !== undefined ? r.sd : cur.sd || '';
+      await dref.set({ bulan: q.bulan, shift: nx.shift, ot: nx.ot, sd, diubah: at, oleh: oleh.nama });
+      return res.status(200).json({ ok: true, n: r.list.length, diubah: at, shift: nx.shift, ot: nx.ot, sd });
     }
     if (a === 'prodAtur') {
       const d = await portal(fs); const ids = new Set(d.kar.map((k) => k.id));
-      const sembunyi = (Array.isArray(q.sembunyi) ? q.sembunyi : []).map(String).filter((x) => ids.has(x)).slice(0, 500);
-      const mesin = {}; Object.entries(q.mesin && typeof q.mesin === 'object' ? q.mesin : {}).forEach(([k, v]) => { const t = String(v || '').trim().slice(0, 30); if (ids.has(k) && t) mesin[k] = t; });
-      await fs.doc('produksi/_atur').set({ sembunyi, mesin, diubah: new Date(now).toISOString(), oleh: oleh.nama });
-      return res.status(200).json({ ok: true, sembunyi, mesin });
+      const x = PR.periksaAtur(q, ids);
+      await fs.doc('produksi/_atur').set(Object.assign(x, { diubah: new Date(now).toISOString(), oleh: oleh.nama }));
+      return res.status(200).json(Object.assign({ ok: true }, x));
     }
     throw new Gagal(400, 'Permintaan tidak dikenal.');
   } catch (e) {
