@@ -1908,7 +1908,11 @@ const rkCls=p=>p==null?'':p>=95?'rkok':p>=85?'rkwarn':'rkbad';
 const rkFmt=p=>p==null?'–':(Math.round(p*10)/10).toLocaleString('id-ID')+'%';
 const rkAda=k=>isLocked(k)||Object.values(((S.periods[k]||{}).absensi)||{}).some(r=>Object.values(r).some(v=>v));
 function rkKeys(y){return Object.keys(S.periods).filter(k=>k.slice(0,4)===y&&rkAda(k)).sort()}
-function rkData(keys){const by={};keys.forEach(k=>payEmps(k).forEach(e=>{const c=(calc(e,k)||{}).c||{};const o=by[e.id]=by[e.id]||{e,c:{H:0,SH:0,I:0,S:0,C:0,A:0},m:{}};
+// Nama & jabatan diambil dari data karyawan sekarang (salinan di payroll terkunci bisa memakai nama lama/nama rekening).
+// Default hanya karyawan aktif; yang sudah keluar ikut bila S.rkKeluar. Orang tanpa satu pun kode absensi tidak ditampilkan.
+const rkAktif=e=>e&&e.aktif!==false&&!e.tglKeluar;
+function rkData(keys){const by={};keys.forEach(k=>payEmps(k).forEach(e0=>{const cur=S.emps[e0.id];if(!cur||(!S.rkKeluar&&!rkAktif(cur)))return;const e=Object.assign({},e0,{nama:cur.nama,jabatan:cur.jabatan});
+    const c=(calc(e0,k)||{}).c||{};if(!['H','SH','I','S','C','A'].some(x=>+c[x]))return;const o=by[e.id]=by[e.id]||{e,c:{H:0,SH:0,I:0,S:0,C:0,A:0},m:{}};
     for(const x in o.c)o.c[x]+=+c[x]||0;o.m[k]=rkPct(Object.assign({H:0,SH:0,I:0,S:0,A:0},c))}));
   const L=Object.values(by).map(o=>Object.assign(o,{p:rkPct(o.c)}));const T={H:0,SH:0,I:0,S:0,C:0,A:0};L.forEach(o=>{for(const x in T)T[x]+=o.c[x]});return {L,T,p:rkPct(T)}}
 function rkSort(L){const q=(S.q||'').toLowerCase();L=L.filter(o=>!q||(o.e.nama+' '+(o.e.jabatan||'')).toLowerCase().includes(q));
@@ -1939,9 +1943,9 @@ function vRekh(){const key=S.periodKey;const mode=S.rkMode||'bln';const y=key.sl
    '<div class="rtop"><div class="panel"><div class="sub">Kehadiran rata-rata · '+esc(judul)+'</div><div class="rkbig" style="margin-top:6px">'+rkFmt(D.p)+'</div>'+chips+
      '<p class="note" style="margin:10px 0 0">(Hadir + ½ Setengah hari) ÷ (Hadir + Setengah hari + Izin + Sakit + Alpha). Cuti, Minggu dan libur tidak mengurangi persentase. Hijau ≥ 95%, kuning 85–95%, merah &lt; 85%.</p></div>'+
    '<div class="panel tren"><h2 style="margin:0 0 6px">'+(mode==='thn'?'Per bulan':'Sebaran karyawan')+'</h2>'+(keys.length?chart:'<div class="empty">Belum ada absensi di tahun ini.</div>')+'</div></div>'+
-   '<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><input type="search" id="q" placeholder="Cari nama…" value="'+esc(S.q||'')+'" style="max-width:260px">'+seg('rkSort',S.rkSort||'n',[['n','Urut nama'],['p','% terendah']])+'</div>'+
+   '<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><input type="search" id="q" placeholder="Cari nama…" value="'+esc(S.q||'')+'" style="max-width:260px">'+'<div class="row">'+seg('rkKeluar',S.rkKeluar?'1':'0',[['0','Karyawan aktif'],['1','+ yang sudah keluar']])+seg('rkSort',S.rkSort||'n',[['n','Urut nama'],['p','% terendah']])+'</div></div>'+
    '<div class="tablewrap"><table class="rkh"><thead><tr>'+head+'</tr></thead><tbody>'+(rows||'<tr><td colspan="20" class="empty">Belum ada data.</td></tr>')+'</tbody></table></div><p class="sub" style="margin:8px 0 0">Klik nama untuk grafik per bulan.</p></div>'}
-function rkOrang(id){const e=S.emps[id];if(!e)return;const y=S.periodKey.slice(0,4);const keys=rkKeys(y);const D=rkData(keys);const o=D.L.find(x=>x.e.id===id);
+function rkOrang(id){const e=S.emps[id];if(!e)return;const kel0=S.rkKeluar;S.rkKeluar=true;const y=S.periodKey.slice(0,4);const keys=rkKeys(y);const D=rkData(keys);S.rkKeluar=kel0;const o=D.L.find(x=>x.e.id===id);
   if(!o){toast('Belum ada absensi '+e.nama+' di '+y+'.');return}
   const P=keys.map(k=>({l:MS[+k.slice(5)-1],v:o.m[k]!=null?o.m[k]:null,t:trenBln(k)}));
   const tb='<div class="tablewrap" style="max-height:none"><table class="rkh"><thead><tr><th>Bulan</th><th class="num">Hadir</th><th class="num">½</th><th class="num">I</th><th class="num">S</th><th class="num">C</th><th class="num">A</th><th class="num">%</th></tr></thead><tbody>'+
@@ -3909,6 +3913,7 @@ document.addEventListener('click',async ev=>{
   if(a==='repXlsx'){await repXlsx();repDone();return}
   if(a==='rkMode'){S.rkMode=id;lsSet('hrd.rkMode',id);render(true);return}
   if(a==='rkSort'){S.rkSort=id;render(true);return}
+  if(a==='rkKeluar'){S.rkKeluar=id==='1';render(true);return}
   if(a==='rkOrang')return rkOrang(id);
   if(a==='rkXlsx')return rkXlsx();
   if(a==='trenV'){S.trenV=id;render(true);return}
