@@ -4,11 +4,14 @@
 // atau link pribadi dari HRD (/pic#p=<empId>&k=<kunci>). HRD: Buat kode aktivasi, Reset PIN, Ganti link (link lama mati), Cabut.
 // PIC mengirim Approval Cuti (kolektif) dan SPKL; masuk ke pengajuan/{id} dengan status 'hrd' dan disetujui HRD di aplikasi
 // (Absensi → Pengajuan). Daftar karyawan, sisa cuti, SOP & Peraturan dibaca dari dokumen/portal yang ditulis aplikasi HRD.
+// PIC yang dicentang Manager produksi oleh HRD (pic/{empId}.produksi === true) juga bisa membuka Cek absensi produksi; PIC lain ditolak.
+// Manager produksi mengisi shift & over time di produksi/{YYYY-MM}; dicocokkan dengan absensi HRD tanpa mengubahnya.
 // Variabel lingkungan: FIREBASE_SERVICE_ACCOUNT (wajib), GMAIL_USER & GMAIL_APP_PASSWORD (opsional, email ke HRD), MAIL_REPLY_TO.
 const crypto = require('crypto');
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
 const P = require('../lib/pic');
+const PR = require('../lib/produksi');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SESI_JAM = 12, MAKS_GAGAL = 5, KUNCI_MENIT = 15;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -112,6 +115,8 @@ module.exports = async (req, res) => {
     const { ref, p, id: pid } = await ambilPic(fs, q.pid);
     if (!(p.ses || []).some((s) => s.h === P.sha(q.sesi || '') && s.exp > now)) throw new Gagal(401, 'Sesi berakhir. Masukkan PIN lagi.', { pin: true });
     const oleh = { id: pid, nama: p.nama || pid };
+    const bisaProd = p.produksi === true;
+    if (a.startsWith('prod') && !bisaProd) throw new Gagal(403, 'Menu ini hanya untuk manager produksi.');
 
     if (a === 'keluar') {
       await ref.update({ ses: (p.ses || []).filter((s) => s.h !== P.sha(q.sesi)) });
@@ -128,7 +133,7 @@ module.exports = async (req, res) => {
         .map((x) => ({ id: x._id, jenis: x.jenis, ringkas: P.ringkas(x), st: x.status, status: x.mintaBatal && x.status === 'disetujui' ? 'Disetujui · minta dibatalkan' : (STATUS[x.status] || x.status),
           mintaBatal: !!x.mintaBatal, alasanTolak: x.alasanTolak || '', nomor: x.nomor || '', ket: x.jenis === 'lembur' ? (x.baris || []).map((b) => b.nama).join(', ') : (x.alasan || '') }));
       return res.status(200).json({ ok: true, nama: p.nama || '', kar: d.kar.map((k) => ({ id: k.id, nama: k.nama, bagian: k.bagian || '', lb: !!k.lb, sisa: k.sisa || {} })),
-        libur: d.libur || [], liburNama: d.liburNama || {}, cuti: d.cuti || [], diubah: d.diubah || '', hariIni: P.nowWIB(now).tgl, jamIni: P.nowWIB(now).jam, timLalu: p.timLalu || [], status });
+        libur: d.libur || [], liburNama: d.liburNama || {}, cuti: d.cuti || [], diubah: d.diubah || '', hariIni: P.nowWIB(now).tgl, jamIni: P.nowWIB(now).jam, timLalu: p.timLalu || [], status, produksi: bisaProd });
     }
     if (a === 'cuti' || a === 'spkl') {
       const d = await portal(fs); const ctx = ctxDari(d, now);
@@ -185,6 +190,33 @@ module.exports = async (req, res) => {
       const spkl = all.filter((x) => x.jenis === 'lembur' && x.tanggal >= f && x.tanggal <= t).sort((x, y) => x.tanggal.localeCompare(y.tanggal))
         .map((x) => ({ tanggal: x.tanggal, tipe: x.tipe, nomor: x.nomor || '', totalJam: x.totalJam || 0, baris: (x.baris || []).map((r) => ({ nama: r.nama, jam: r.jam, mulai: r.mulai, selesai: r.selesai })), st: x.status, oleh: (x.oleh || {}).nama || '', saya: (x.oleh || {}).id === pid }));
       return res.status(200).json({ ok: true, bulan: b, cuti, spkl });
+    }
+    // ---- cek absensi produksi: data sebulan (catatan manager + absensi & lembur HRD untuk dicocokkan) ----
+    if (a === 'prod') {
+      const d = await portal(fs); const hariIni = P.nowWIB(now).tgl;
+      const b = PR.BULAN_RE.test(String(q.bulan || '')) ? q.bulan : hariIni.slice(0, 7);
+      const [y, m] = b.split('-').map(Number); const keys = [-1, 0, 1].map((i) => { const x = new Date(Date.UTC(y, m - 1 + i, 1)); return x.toISOString().slice(0, 7); });
+      const pers = (await Promise.all(keys.map((k) => fs.doc('periods/' + k).get()))).map((x) => (x.exists ? x.data() : {}));
+      const kar = d.kar.map((k) => ({ id: k.id, nama: k.nama, bagian: k.bagian || '' }));
+      const hrd = PR.hrdBulan(pers, b, kar.map((k) => k.id));
+      const doc = (await fs.doc('produksi/' + b).get()).data() || {}; const atur = (await fs.doc('produksi/_atur').get()).data() || {};
+      return res.status(200).json({ ok: true, bulan: b, hariIni, kar, libur: d.libur || [], liburNama: d.liburNama || {}, shift: doc.shift || {}, ot: doc.ot || {},
+        diubah: doc.diubah || '', olehNama: doc.oleh || '', hrdAbs: hrd.abs, hrdLem: hrd.lem, sembunyi: atur.sembunyi || [], mesin: atur.mesin || {} });
+    }
+    if (a === 'prodSimpan') {
+      const d = await portal(fs); const ctx = ctxDari(d, now); ctx.hariIni = P.nowWIB(now).tgl;
+      const r = PR.periksaUbah(q, ctx); if (r.err) throw new Gagal(400, r.err);
+      const dref = fs.doc('produksi/' + q.bulan); const cur = (await dref.get()).data() || {};
+      const nx = PR.terapkan(cur, r.list); const at = new Date(now).toISOString();
+      await dref.set({ bulan: q.bulan, shift: nx.shift, ot: nx.ot, diubah: at, oleh: oleh.nama });
+      return res.status(200).json({ ok: true, n: r.list.length, diubah: at, shift: nx.shift, ot: nx.ot });
+    }
+    if (a === 'prodAtur') {
+      const d = await portal(fs); const ids = new Set(d.kar.map((k) => k.id));
+      const sembunyi = (Array.isArray(q.sembunyi) ? q.sembunyi : []).map(String).filter((x) => ids.has(x)).slice(0, 500);
+      const mesin = {}; Object.entries(q.mesin && typeof q.mesin === 'object' ? q.mesin : {}).forEach(([k, v]) => { const t = String(v || '').trim().slice(0, 30); if (ids.has(k) && t) mesin[k] = t; });
+      await fs.doc('produksi/_atur').set({ sembunyi, mesin, diubah: new Date(now).toISOString(), oleh: oleh.nama });
+      return res.status(200).json({ ok: true, sembunyi, mesin });
     }
     throw new Gagal(400, 'Permintaan tidak dikenal.');
   } catch (e) {
