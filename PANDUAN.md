@@ -117,13 +117,13 @@ Panduan lengkap ada di dalam aplikasi: menu **Lainnya → Panduan**. Bacalah bag
 Ringkasan rutinitas tiap tanggal tutup absen:
 
 1. **Absensi** dan **Lembur** dilengkapi.
-2. **Telat & Shift → Unggah file mesin absen** → Catat → selesaikan tab **Perlu dicek** → centang *izin / tugas atasan* di tab Rekap untuk telat yang ada keterangannya.
+2. **Telat & Shift → Isi manual**: ketik menit telat (tidak otomatis dari mesin absen, karena scan kadang error) → centang *izin / tugas atasan* di tab Rekap untuk telat yang ada keterangannya.
 3. **Payroll**: isi reimburse / bonus / potongan lain, perbaiki semua tanda di panel Cek payroll.
 4. Bayar gaji, lalu **Kunci payroll**.
 5. **Kirim slip via email…** (pilih semua, yang belum terkirim, atau orang tertentu; yang sudah pernah dikirim otomatis sebagai REVISI).
 6. Unduh **Laporan** bulanan dan **cadangan data** (Pengaturan → Cadangan data).
 
-Aturan telat, jam shift, jadwal grup minggu ini, masa berlaku SP, dan nama Direktur diatur di **Pengaturan**. **Jam masuk & pulang dari mesin absen:** colokkan flashdisk dari mesin sidik jari, lalu di **Absensi → Cocokkan mesin absen** pilih file `.txt`-nya (file Excel juga bisa). Cek **Ringkasan** (isi H di sel kosong, catat telat, simpan jam scan, ingat pasangan ID mesin — semua tercentang), pasangkan ID yang belum dikenal, lalu klik **Proses semua**. Kode yang sudah diisi (C, I, S, A) tidak diubah. Hasilnya ada di **Absensi → Jam scan**: jam masuk tebal, jam pulang tipis, garis merah = lupa scan atau kode hadir tanpa scan. Menyimpan jam scan tidak mengubah kode absensi atau gaji, jadi aman juga untuk bulan yang sudah dikunci.
+Aturan telat, jam shift, jadwal grup minggu ini, masa berlaku SP, dan nama Direktur diatur di **Pengaturan**. **Jam masuk & pulang dari mesin absen:** colokkan flashdisk dari mesin sidik jari, lalu di **Absensi → Cocokkan mesin absen** pilih file `.txt`-nya (file Excel juga bisa). Cek **Ringkasan** (isi H di sel kosong, simpan jam scan, ingat pasangan ID mesin — semua tercentang; telat **tidak** dicatat otomatis, isi di Telat & Shift → Isi manual), pasangkan ID yang belum dikenal, lalu klik **Proses semua**. Kode yang sudah diisi (C, I, S, A) tidak diubah. Hasilnya ada di **Absensi → Jam scan**: jam masuk tebal, jam pulang tipis, garis merah = lupa scan atau kode hadir tanpa scan. Menyimpan jam scan tidak mengubah kode absensi atau gaji, jadi aman juga untuk bulan yang sudah dikunci.
 
 **Menu** ada 7: Beranda, Absensi, Gaji, Karyawan, Dokumen, Catatan, Pengaturan. Halaman di dalamnya tampil sebagai tab di atas (misalnya Gaji → Payroll, Slip gaji, Kasbon, Laporan). Pekerjaan bulanan cukup mengikuti **Tutup bulan** di Beranda dari atas ke bawah.
 
