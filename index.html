@@ -2820,22 +2820,7 @@ function mesinParse(wb){
   f=find(['id','nama','tanggal','semua scan']);
   if(f){const {sh,i,h}=f;const ci=col(h,'id'),cn=col(h,'nama'),ct=col(h,'tanggal'),cs=col(h,'semua scan');
     sh.rows.slice(i+1).forEach(r=>{const d=xlsDate(r[ct]);String(r[cs]||'').split(',').forEach(x=>add(r[ci],r[cn],d,xlsMinutes(x)))});return {people,pres,scans,from,to,sumber:sh.n}}
-  // Laporan Kehadiran (.xls) dari mesin: tiap karyawan satu blok "Catatan Kehadiran" (Nama, User ID, Tanggal awal~akhir), baris per hari "21 Sab" berisi jam masuk/keluar
-  const T=x=>String(x==null?'':x).trim().toLowerCase();let blok=0;
-  sheets.forEach(sh=>{const R=sh.rows;R.forEach((r,i)=>r.forEach((v,j)=>{if(T(v)!=='user id')return;const idv=r[j+1];if(idv===''||idv==null)return;
-    const id=typeof idv==='number'?String(Math.round(idv)):String(idv).trim();
-    let c=-1;for(let k=j-1;k>=0;k--)if(T(r[k])==='tanggal'){c=k;break}if(c<0)return;
-    const m=/(\d{4}-\d{2}-\d{2})/.exec(String(r[c+1]||''));if(!m)return;
-    let nama='';for(let a=i;a>=Math.max(0,i-3);a--){const q=R[a]||[];if(T(q[j])==='nama'){nama=q[j+1];break}}
-    let end=r.length;for(let k=c+1;k<r.length;k++)if(T(r[k])==='tanggal'){end=k;break}
-    let hi=-1;for(let a=i+1;a<Math.min(R.length,i+15);a++){if((R[a]||[]).slice(c,end).some(x=>/^jam\s*(masuk|keluar)/.test(T(x)))){hi=a;break}}if(hi<0)return;
-    const cols=[];for(let k=c;k<end;k++)if(/^jam\s*(masuk|keluar)/.test(T(R[hi][k])))cols.push(k);
-    if(!people[id])people[id]={id,nama:String(nama||'').trim()};const d=parse(m[1]);let mulai=false;blok++;
-    for(let a=hi+1;a<R.length;a++){const q=R[a]||[];const dm=/^(\d{1,2})(\s|$)/.exec(String(q[c]==null?'':q[c]).trim());if(!dm){if(mulai)break;continue}
-      let n=0;while(d.getDate()!==+dm[1]&&n<31){d.setDate(d.getDate()+1);n++}if(n>=31)break;mulai=true;const t=iso(d);
-      cols.forEach(k=>{const x=q[k];if(x===''||x==null)return;add(id,nama,t,xlsMinutes(x))});d.setDate(d.getDate()+1)}}))});
-  if(blok)return {people,pres,scans,from,to,sumber:'Laporan Kehadiran'};
-  throw new Error('Tidak menemukan sheet berisi kolom ID, Nama, Tanggal dan Jam (atau Semua Scan), atau blok Catatan Kehadiran (User ID, Nama, Tanggal).')}
+  throw new Error('Tidak menemukan sheet berisi kolom ID, Nama, Tanggal dan Jam (atau Semua Scan).')}
 // Nama di mesin biasanya pendek ("FAHMI", "EGA B", "teguh firmansya"). Skor = bagian nama mesin yang cocok dengan nama di website:
 // kata utuh atau terpotong (min. 4 huruf) bernilai 1, inisial bernilai 0,5 dan hanya dihitung bila ada kata yang cocok.
 function mesinScore(m,w){const A=nameToks(m),B=nameToks(w);if(!A.length||!B.length)return 0;let strong=0,ini=0;const used=new Set();
@@ -2908,7 +2893,7 @@ async function mesinProses(){const M=S.mesin;if(!M)return;const o=mesinOpt();con
    '<p class="note" style="margin:0">Telat tidak dicatat otomatis (scan mesin kadang error). Isi sendiri di Telat &amp; Shift → Isi manual.</p>'+
    '<div class="row" style="justify-content:flex-end">'+(o.jam?'<button class="btn" data-act="goAtt" data-id="jam">Lihat jam scan</button>':'')+'<button class="btn" data-act="goTelatManual">Isi telat manual</button>'+'<button class="btn primary" data-act="closeModal">Selesai</button></div>');
   logAct('absen','Memproses file mesin absen',{ket:periodLabel(key)+' · '+M.file+' · '+[o.isi&&!lk?h.isi+' H':'',o.jam?h.jam+' jam scan':''].filter(Boolean).join(', ')})}
-function mesinOpen(){openModal('<div class="mesinwrap"><h3>Cocokkan dengan mesin absen</h3><p class="note" style="margin:0">Pilih file dari flashdisk mesin absen sidik jari (.txt), atau file Excel (sheet berisi kolom ID, Nama, Tanggal dan Jam, atau rekap harian dengan kolom Semua Scan), atau Laporan Kehadiran (.xls) dari mesin. File .txt paling lengkap (semua karyawan dan semua scan). Website membandingkannya dengan absensi yang tersimpan dan menunjukkan siapa yang tidak terdata.</p><label>File mesin absen<input id="mesinFile" type="file" accept=".txt,.dat,.xlsx,.xls,.csv"></label><div class="row"><button class="btn" data-act="closeModal">Tutup</button></div></div>')}
+function mesinOpen(){openModal('<div class="mesinwrap"><h3>Cocokkan dengan mesin absen</h3><p class="note" style="margin:0">Pilih file dari flashdisk mesin absen sidik jari (.txt), atau file Excel (sheet berisi kolom ID, Nama, Tanggal dan Jam, atau rekap harian dengan kolom Semua Scan). Website membandingkannya dengan absensi yang tersimpan dan menunjukkan siapa yang tidak terdata.</p><label>File mesin absen<input id="mesinFile" type="file" accept=".txt,.dat,.xlsx,.xls,.csv"></label><div class="row"><button class="btn" data-act="closeModal">Tutup</button></div></div>')}
 async function mesinLoad(file){
   if(!window.XLSX&&!/\.(txt|dat|log)$/i.test(file.name)){toast('Pustaka Excel belum termuat. Coba lagi sebentar.');return}
   try{const buf=new Uint8Array(await file.arrayBuffer());const txt=/\.(txt|dat|log)$/i.test(file.name)||!(buf[0]===0x50&&buf[1]===0x4b)&&!(buf[0]===0xd0&&buf[1]===0xcf)&&!/\.(xlsx|xls|csv)$/i.test(file.name);
