@@ -269,7 +269,7 @@ input.bad{border-color:var(--bad)}
 .note.intro{display:none}.settabs{flex-wrap:wrap;margin-bottom:14px}[hidden]{display:none!important}
 .paytbl td.act{white-space:nowrap}.paytbl tr.open td{background:var(--surface-2)}.paydet td{background:var(--surface-2);padding:10px 14px 14px;white-space:normal}.chkinfo{margin-top:8px}.chkinfo summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}.paygrid>div{display:flex;flex-direction:column;gap:2px;font-size:13px}.paygrid b{font-size:12px;color:var(--muted)}
-.payins{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.payin{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}.payin .cellin{width:120px}
+.payins{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.lmbox{margin-top:12px;border:1px dashed var(--line);background:var(--surface-2);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}.lmbox.on{border-color:#e0b400;background:#fffbea}.lmbox .lmk{flex:1 1 260px}.lmbox .lmk .sub{margin-top:2px}.lmbox .lmprev{flex:1 1 260px;font-size:13px}.lmbox .lmprev .ln{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}.lmbox .lmprev .ln span:last-child{font-family:var(--f-mono)}.lmbox .lmprev .ln.tot{font-weight:700;border-bottom:0}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lmbox.on{background:#3a320f}}:root[data-theme=dark] .lmbox.on{background:#3a320f}.payin{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}.payin .cellin{width:120px}
 .ealay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.ealay{grid-template-columns:1fr}}
 .ealist{display:flex;flex-direction:column;gap:8px;position:sticky;top:10px;max-height:calc(100vh - 40px)}.ealist .search{width:100%}
 .eanames{overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px}@media(max-width:900px){.ealist{position:static;max-height:none}.eanames{max-height:240px}}
@@ -617,7 +617,8 @@ function liveCalc(e,key){
   const c=counts(e.id,key);const harian=(+e.gajiPokok||0)/((+e.pembagi)||24);
   const gajiHadir=harian*(c.H+c.SH+c.C);
   const shRate=shRateFor(harian);const potSH=e.status==='TETAP'?0:c.SH*shRate;
-  const lm=Math.round(harian*c.LM)*2;
+  // lmUbah: lembur Minggu yang diisi manual untuk satu periode saja (jam + nominal); periode lain tetap dihitung per hari
+  const lmU=(per.lmUbah||{})[e.id]||{};const lmOn=+lmU.nominal>0;const lm=lmOn?Math.round(+lmU.nominal):Math.round(harian*c.LM)*2;const lmJam=lmOn?(+lmU.jam||0):0;
   const ltm=Math.round(harian*c.LTM)*((+e.kaliLTM)||1);
   const jam=otHours(e.id,key);const rateJam=otRate(e);const lj=Math.round(jam*rateJam);const hariUM=mealDays(e.id,key);const um=hariUM*mealCfg().amt;
   let base=e.metode==='HARIAN'?gajiHadir:(+e.gajiPokok||0);
@@ -629,7 +630,7 @@ function liveCalc(e,key){
   const kas=kasbonFor(e.id,key);
   const tH=telatHitung(e.id,key);const telatJam=tH.jam,telatHari=tH.hari;const telatTarif=telatCfg().tarif;const potTelat=telatBebas(e)?0:telatJam*telatTarif;
   const terima=base+lm+ltm+lj+um+reimb+bonus;
-  return {c,harian,gajiHadir,lm,ltm,jam,lj,um,hariUM,base,pro,reimb,bonus,pot,kas,potAbsen,hariPotong,cutKode:cut.slice(),potSH,shRate,rateJam,telatJam,telatHari,telatTarif,potTelat,terima,potongan:kas+pot+potAbsen+potSH+potTelat,thp:Math.round(terima-kas-pot-potAbsen-potSH-potTelat)}
+  return {c,harian,gajiHadir,lm,lmJam,lmOn,ltm,jam,lj,um,hariUM,base,pro,reimb,bonus,pot,kas,potAbsen,hariPotong,cutKode:cut.slice(),potSH,shRate,rateJam,telatJam,telatHari,telatTarif,potTelat,terima,potongan:kas+pot+potAbsen+potSH+potTelat,thp:Math.round(terima-kas-pot-potAbsen-potSH-potTelat)}
 }
 // Hari kerja yang dibayar untuk karyawan bulanan di satu periode: dari tanggal bergabung (bila di dalam periode)
 // sampai hari terakhir (bila keluar di dalam periode). null = bekerja penuh satu periode.
@@ -961,6 +962,12 @@ function vPay(){
   '</tbody><tfoot><tr><td></td><td>Total</td><td></td><td></td><td></td><td></td><td class="num">'+rp(T.base)+'</td><td class="num">'+rp(T.lm)+'</td><td class="num">'+rp(T.ltm)+'</td><td class="num">'+rp(T.lj)+'</td><td class="num">'+rp(T.um)+'</td><td class="num">'+rp(T.reimb)+'</td><td class="num">'+rp(T.bonus)+'</td><td class="num">−'+rp(T.potSH)+'</td>'+(showAbs?'<td class="num">−'+rp(T.potAbsen)+'</td>':'')+'<td class="num">−'+rp(T.potTelat)+'</td><td class="num">−'+rp(T.kas)+'</td><td class="num">−'+rp(T.pot)+'</td><td class="num">'+rp(T.thp)+'</td><td></td></tr></tfoot></table></div>'):payRingkas(emps,key,flag,dis))+
   '<p class="note intro">Semua angka dihitung otomatis dari halaman Absensi dan Lembur. <b>Bulanan</b> = gaji pokok penuh'+(((S.settings&&S.settings.potongBulanan)||[]).length?', dipotong gaji/hari untuk kode '+S.settings.potongBulanan.join(', '):' (tidak dipotong absen; atur di Pengaturan)')+'. <b>Harian</b> = (gaji pokok ÷ pembagi) × (hari H + SH + C). <b>Setengah hari (SH)</b> dihitung masuk, lalu dipotong Rp '+rp(shRateFor(1e12))+' per hari, atau Rp '+rp(shRateFor(0))+' bila gaji/hari di bawah Rp '+rp((S.settings&&S.settings.shBatas!=null)?S.settings.shBatas:100000)+'. Lembur Minggu = gaji/hari × LM × 2. Lembur tanggal merah = gaji/hari × LTM × pengali. Lembur per jam = jam × tarif. Uang makan = Rp '+rp(mealCfg().amt)+' untuk setiap hari yang lemburnya minimal '+mealCfg().min+' jam.</p>';
 }
+// Kotak lembur Minggu manual (khusus periode yang dibuka) di Rincian payroll, dengan pratinjau baris slip
+function lmBox(e,r,key,dis){const u=(((S.periods[key]||{}).lmUbah)||{})[e.id]||{};const on=r.lmOn;const auto=Math.round(r.harian*(r.c.LM||0))*2;
+  return '<div class="lmbox'+(on?' on':'')+'"><div class="lmk"><b>Lembur Minggu khusus periode ini</b><div class="sub">Hanya untuk '+esc(periodLabel(key))+'. Kosongkan untuk kembali dihitung per hari ('+(r.c.LM||0)+' hari × gaji/hari × 2 = Rp '+rp(auto)+').</div></div>'+
+   '<label class="payin">Jam<input class="cellin" type="number" min="0" step="0.5" data-lmjam="'+esc(e.id)+'" value="'+(u.jam||'')+'" placeholder="'+(r.c.LM||0)+' hari" aria-label="Jam lembur Minggu '+esc(e.nama)+'"'+dis+'></label>'+
+   '<label class="payin">Nominal (Rp)<input class="cellin" type="number" min="0" step="1" data-lmnom="'+esc(e.id)+'" value="'+(u.nominal||'')+'" placeholder="otomatis" aria-label="Nominal lembur Minggu '+esc(e.nama)+'"'+dis+'></label>'+
+   '<div class="lmprev"><div class="sub">Tampil di slip:</div><div class="ln"><span>'+esc(lmLabel(r))+'</span><span>'+rp(r.lm)+'</span></div><div class="ln tot"><span>Take home pay</span><span>'+rp(r.thp)+'</span></div></div></div>'}
 // Tabel ringkas payroll: kolom utama, lembur & potongan dijumlah (rincian kecil di bawahnya); klik Rincian untuk detail & isian.
 function payRingkas(emps,key,flag,dis){const T={base:0,lem:0,tam:0,pot:0,thp:0};const op=S.payOpen||{};const sub=a=>a.filter(x=>x[1]).map(x=>x[0]+' '+rp(x[1])).join(' · ');
   const inp=(k,e,v,l)=>'<label class="payin">'+l+'<input class="cellin" type="number" min="0" step="1000" data-'+k+'="'+esc(e.id)+'" value="'+(v||'')+'" placeholder="0" aria-label="'+l+' '+esc(e.nama)+'"'+dis+'></label>';
@@ -973,9 +980,9 @@ function payRingkas(emps,key,flag,dis){const T={base:0,lem:0,tam:0,pot:0,thp:0};
       '<td class="num"><b>'+rp(r.thp)+'</b></td><td class="act"><button class="btn ghost" data-act="payOpen" data-id="'+esc(e.id)+'" aria-expanded="'+o+'">Rincian '+(o?'▴':'▾')+'</button><button class="btn ghost" data-act="toSlip" data-id="'+esc(e.id)+'">Slip</button></td></tr>'+
       (o?'<tr class="paydet"><td colspan="8"><div class="paygrid">'+
         '<div><b>Gaji</b><span>'+(e.metode==='HARIAN'?'Harian':'Bulanan')+' ÷'+(e.pembagi||24)+' · pokok Rp '+rp(e.gajiPokok)+' · per hari Rp '+rp(r.harian)+'</span><span>Dibayar Rp '+rp(r.base)+(r.pro?' (prorata '+r.pro.dj+'/'+r.pro.wd+' hari kerja)':'')+'</span></div>'+
-        '<div><b>Lembur</b><span>'+(sub([['Minggu',r.lm],['tgl merah',r.ltm],['per jam',r.lj],['uang makan',r.um]])||'Tidak ada')+'</span></div>'+
+        '<div><b>Lembur</b><span>'+(sub([['Minggu',r.lm],['tgl merah',r.ltm],['per jam',r.lj],['uang makan',r.um]]).replace(/^(Minggu [\d.]+)/,r.lmOn?'$1 <span class="pill p-warn">manual</span>':'$1')||'Tidak ada')+'</span></div>'+
         '<div><b>Potongan</b><span>'+(sub([['kasbon',r.kas],['telat',r.potTelat],['setengah hari',r.potSH],['absen',r.potAbsen],['lain',r.pot]])||'Tidak ada')+'</span></div>'+
-        '<div class="payins">'+inp('reimb',e,r.reimb,'Reimburse')+inp('bonus',e,r.bonus,'Bonus')+inp('pot',e,r.pot,'Potongan lain')+'</div></div></td></tr>':'')}).join('');
+        '<div class="payins">'+inp('reimb',e,r.reimb,'Reimburse')+inp('bonus',e,r.bonus,'Bonus')+inp('pot',e,r.pot,'Potongan lain')+'</div></div>'+lmBox(e,r,key,dis)+'</td></tr>':'')}).join('');
   return '<div class="tablewrap paytbl" style="max-height:72vh"><table><thead><tr><th>Karyawan</th><th class="num">Hadir</th><th class="num">Gaji dibayar</th><th class="num">Lembur</th><th class="num">Tambahan</th><th class="num">Potongan</th><th class="num">THP</th><th></th></tr></thead><tbody>'+rows+
    '</tbody><tfoot><tr><td>Total</td><td></td><td class="num">'+rp(T.base)+'</td><td class="num">'+rp(T.lem)+'</td><td class="num">'+rp(T.tam)+'</td><td class="num">−'+rp(T.pot)+'</td><td class="num"><b>'+rp(T.thp)+'</b></td><td></td></tr></tfoot></table></div>'}
 function payRows(){
@@ -1110,10 +1117,11 @@ function terbilang(n){n=Math.floor(Math.abs(n));const s=['','satu','dua','tiga',
   const t=(f(n)||'nol').replace(/\s+/g,' ').trim()+' rupiah';return t.charAt(0).toUpperCase()+t.slice(1)}
 function slipLines(e,r){
   const plus=[['Gaji '+(e.metode==='HARIAN'?'hadir ('+(r.c.H+(r.c.SH||0)+r.c.C)+' hari)':r.pro?'pokok prorata ('+r.pro.dj+'/'+r.pro.wd+' hari kerja)':'pokok'),r.base]];
-  if(r.lm)plus.push(['Lembur hari Minggu ('+r.c.LM+' hari)',r.lm]);if(r.ltm)plus.push(['Lembur tanggal merah ('+r.c.LTM+' hari)',r.ltm]);
+  if(r.lm)plus.push([lmLabel(r),r.lm]);if(r.ltm)plus.push(['Lembur tanggal merah ('+r.c.LTM+' hari)',r.ltm]);
   if(r.lj)plus.push(['Lembur per jam ('+r.jam+' jam'+(r.rateJam?' × '+rp(r.rateJam):'')+')',r.lj]);if(r.um)plus.push(['Uang makan lembur ('+r.hariUM+' hari × '+rp(mealCfg().amt)+')',r.um]);if(r.reimb)plus.push(['Reimburse',r.reimb]);if(r.bonus)plus.push(['Bonus',r.bonus]);
   const minus=[];if(r.potSH)minus.push(['Setengah hari ('+r.c.SH+' × '+rp(r.shRate)+')',r.potSH]);if(r.potAbsen)minus.push(['Potongan absen ('+r.hariPotong+' hari '+(r.cutKode||[]).join('/')+')',r.potAbsen]);if(r.potTelat)minus.push(['Telat tanpa keterangan ('+r.telatJam+' jam × '+rp(r.telatTarif||10000)+')',r.potTelat]);if(r.kas)minus.push(['Kasbon / pinjaman',r.kas]);if(r.pot)minus.push(['Potongan lain',r.pot]);
   return {plus,minus}}
+const lmLabel=r=>'Lembur hari Minggu ('+(r.lmOn?(r.lmJam?r.lmJam+' jam':'diisi manual'):(r.c.LM||0)+' hari')+')';
 function vSlip(){
   const emps=payEmps();if(!S.slipEmp||!emps.some(x=>x.id===S.slipEmp))S.slipEmp=emps[0]&&emps[0].id;
   const e=payEmp(S.slipEmp,S.periodKey);if(!e)return topbar('Slip gaji',true)+'<div class="panel empty">Belum ada karyawan.</div>';
@@ -4100,7 +4108,7 @@ document.addEventListener('change',ev=>{
   if(t.id==='noteSt'){S.nSt=t.value;render(true);return}
   if(t.dataset.noteDone){const id=t.dataset.noteDone,n=S.notes[id];if(!n)return;const n2=Object.assign({},n,{selesai:t.checked});S.notes[id]=n2;render(true);saveDoc('notes/'+id,n2);return}
   if(t.id==='slipSel'){S.slipEmp=t.value;render(true);return}
-  if((t.dataset.ot||t.dataset.telat||t.dataset.reimb||t.dataset.bonus||t.dataset.pot)&&isLocked()){toast('Periode ini sudah dikunci.');render(true);return}
+  if((t.dataset.ot||t.dataset.telat||t.dataset.reimb||t.dataset.bonus||t.dataset.pot||t.dataset.lmjam||t.dataset.lmnom)&&isLocked()){toast('Periode ini sudah dikunci.');render(true);return}
   if(t.dataset.ttd){if(t.files&&t.files[0])ttdLoad(t.files[0],t.dataset.ttd);return}
   if(t.dataset.ttdfile){if(t.files&&t.files[0]&&S.ttdEd)ttdFile(t.files[0]);return}
   if(t.dataset.kuota){const id=t.dataset.kuota,y=S.cutiYear,v=Math.max(0,+t.value||0);const e=S.emps[id];if(!e)return;const pk=kuotaFor(e,y);const e0=clone(e);e.kuotaTahun=Object.assign({},e.kuotaTahun,{[y]:v});queuePatch('employees/'+id,{kuotaTahun:{[y]:v}});if(pk!==v){histDoc('Kuota cuti '+e.nama,'data','employees/'+id,e0,e,'emps',id)}if(pk!==v)logAct('data','Mengubah kuota cuti '+cutiYrLbl(y)+' · '+e.nama,{dari:pk+' hari',ke:v+' hari'});S.dirty=true;return}
@@ -4117,6 +4125,9 @@ document.addEventListener('change',ev=>{
     histPer('Telat '+enm(id)+', '+fmtD(d),'absen',S.periodKey,{telat:{[id]:{[d]:pv}}},{telat:{[id]:{[d]:v}}});patchPeriod({telat:{[id]:{[d]:v}}});S.dirty=true;return}
   if(t.dataset.ot){const v=Math.max(0,+t.value||0);{const pv=+(((P().lembur||{})[t.dataset.ot]||{})[t.dataset.d])||0;if(pv&&pv!==v)logAct('absen','Mengubah lembur · '+enm(t.dataset.ot)+', '+fmtD(t.dataset.d),{dari:pv+' jam',ke:v+' jam'})}if(v>12)toast('Cek lagi: '+v+' jam lembur dalam sehari. Benar?');{const pv0=+(((P().lembur||{})[t.dataset.ot]||{})[t.dataset.d])||0;if(pv0!==v)histPer('Lembur '+enm(t.dataset.ot)+', '+fmtD(t.dataset.d),'absen',S.periodKey,{lembur:{[t.dataset.ot]:{[t.dataset.d]:pv0}}},{lembur:{[t.dataset.ot]:{[t.dataset.d]:v}}})}patchPeriod({lembur:{[t.dataset.ot]:{[t.dataset.d]:v}}});S.dirty=true;return}
   if(t.dataset.reimb){const v=Math.max(0,+t.value||0);{const pv=+((P().reimburse||{})[t.dataset.reimb])||0;if(pv!==v)logAct('gaji','Mengubah reimburse · '+enm(t.dataset.reimb),{dari:'Rp '+rp(pv),ke:'Rp '+rp(v),ket:'Payroll '+periodLabel(S.periodKey)})}bigWarn(t.dataset.reimb,v,'Reimburse');{const pv0=+((P().reimburse||{})[t.dataset.reimb])||0;if(pv0!==v)histPer('Reimburse '+enm(t.dataset.reimb),'gaji',S.periodKey,{reimburse:{[t.dataset.reimb]:pv0}},{reimburse:{[t.dataset.reimb]:v}})}patchPeriod({reimburse:{[t.dataset.reimb]:v}});S.dirty=true;return}
+  if(t.dataset.lmjam||t.dataset.lmnom){const id=t.dataset.lmjam||t.dataset.lmnom,k=t.dataset.lmjam?'jam':'nominal';const v=Math.max(0,+t.value||0);const cur=(P().lmUbah||{})[id]||{};const pv=+cur[k]||0;if(pv===v)return;
+    histPer('Lembur Minggu manual '+enm(id),'gaji',S.periodKey,{lmUbah:{[id]:{[k]:pv}}},{lmUbah:{[id]:{[k]:v}}});patchPeriod({lmUbah:{[id]:{[k]:v}}});
+    logAct('gaji','Mengubah lembur Minggu ('+(k==='jam'?'jam':'nominal')+') · '+enm(id),{dari:k==='jam'?pv+' jam':'Rp '+rp(pv),ke:k==='jam'?v+' jam':'Rp '+rp(v),ket:'Payroll '+periodLabel(S.periodKey)+' (khusus periode ini)'});S.dirty=true;render(true);return}
   if(t.dataset.bonus){const v=Math.max(0,+t.value||0);{const pv=+((P().bonus||{})[t.dataset.bonus])||0;if(pv!==v)logAct('gaji','Mengubah bonus · '+enm(t.dataset.bonus),{dari:'Rp '+rp(pv),ke:'Rp '+rp(v),ket:'Payroll '+periodLabel(S.periodKey)})}bigWarn(t.dataset.bonus,v,'Bonus');{const pv0=+((P().bonus||{})[t.dataset.bonus])||0;if(pv0!==v)histPer('Bonus '+enm(t.dataset.bonus),'gaji',S.periodKey,{bonus:{[t.dataset.bonus]:pv0}},{bonus:{[t.dataset.bonus]:v}})}patchPeriod({bonus:{[t.dataset.bonus]:v}});S.dirty=true;return}
   if(t.dataset.pot){const v=Math.max(0,+t.value||0);{const pv=+((P().potonganLain||{})[t.dataset.pot])||0;if(pv!==v)logAct('gaji','Mengubah potongan lain · '+enm(t.dataset.pot),{dari:'Rp '+rp(pv),ke:'Rp '+rp(v),ket:'Payroll '+periodLabel(S.periodKey)})}bigWarn(t.dataset.pot,v,'Potongan lain');{const pv0=+((P().potonganLain||{})[t.dataset.pot])||0;if(pv0!==v)histPer('Potongan lain '+enm(t.dataset.pot),'gaji',S.periodKey,{potonganLain:{[t.dataset.pot]:pv0}},{potonganLain:{[t.dataset.pot]:v}})}patchPeriod({potonganLain:{[t.dataset.pot]:v}});S.dirty=true;return}
 });
