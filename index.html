@@ -2656,7 +2656,7 @@ const PP_DEFAULT={judul:'PERATURAN PERUSAHAAN',dasar:'Maret 2026',revisi:'Novemb
  {j:'Ketentuan umum',i:[['','Peraturan perusahaan ini dibuat untuk mengatur hubungan kerja antara perusahaan dan karyawan agar tercipta lingkungan kerja yang tertib, aman, dan produktif.'],['baru','Peraturan ini berlaku untuk seluruh karyawan CV Sopandi Tekno Utama, baik karyawan kontrak maupun tetap.']]},
  {j:'Jam kerja',i:[['','Hari kerja: Senin–Sabtu'],['','Jam kerja: 08.00–17.00'],['','Waktu istirahat Senin–Kamis dan Sabtu: 12.00–13.00'],['','Waktu istirahat hari Jumat karyawan non produksi: 11.00–13.00'],['','Shift 1: 00.00–08.00 (coffee break 02.00–02.10 dan 05.30–05.40)'],['','Shift 2: 08.00–16.00 (coffee break 10.00–10.10 dan 15.00–15.10)'],['','Shift 3: 16.00–00.00 (coffee break 18.30–18.40 dan 22.00–22.10)'],['','Istirahat salat & coffee break masing-masing 10 menit pada jam 10.00 dan jam 15.00 (serentak)'],['baru','Karyawan shift dibagi dalam grup (A, B, C). Shift tiap grup bergilir setiap hari Senin dengan urutan 00.00 → 08.00 → 16.00.'],['baru','Bekerja pada hari Minggu dan longshift (melanjutkan kerja 8 jam setelah shift selesai) dihitung sebagai lembur.']]},
  {j:'Kehadiran dan absensi',i:[['','Karyawan wajib hadir tepat waktu'],['diubah','Keterlambatan lebih dari {toleransi} dianggap terlambat.'],['baru','Keterlambatan tanpa keterangan dikenakan potongan gaji {tarifTelat} per jam keterlambatan, dihitung per jam yang dimulai, dan tercantum di slip gaji.'],['baru','Keterlambatan karena izin atau tugas dari atasan tidak dipotong, dengan keterangan dari atasan.'],['diubah','Wajib melakukan absensi fingerprint saat masuk dan pulang kerja'],['','Ketidakhadiran harus jelas']]},
- {j:'Izin dan cuti',i:[['','Izin sakit lebih dari 2 hari wajib melampirkan surat dokter'],['','Izin pribadi harus disetujui atasan'],['baru','Karyawan berhak atas cuti tahunan {kuotaCuti} setelah bekerja 3 bulan.'],['baru','Cuti diajukan kepada atasan dan HRD paling lambat 3 hari sebelumnya.']]},
+ {j:'Izin dan cuti',i:[['','Izin sakit lebih dari 2 hari wajib melampirkan surat dokter'],['','Izin pribadi harus disetujui atasan'],['baru','Karyawan berhak atas cuti tahunan {kuotaCuti} setelah bekerja 3 bulan.'],['baru','Cuti diajukan kepada atasan dan HRD paling lambat 7 hari sebelumnya (H-7).'],['baru','Cuti karyawan bagian operasional maksimal 2 hari berturut-turut, sedangkan untuk staff office maksimal 4 hari berturut-turut.']]},
  {j:'Pakaian dan kedisiplinan',i:[['','Menggunakan APD (Alat Pelindung Diri) sesuai area kerja'],['','Memakai seragam dan sepatu yang sudah ditentukan'],['','Menjaga kebersihan dan kerapihan']]},
  {j:'Kewajiban karyawan',i:[['','Mematuhi semua SOP perusahaan'],['','Menjaga kerahasiaan perusahaan'],['','Menjaga aset dan peralatan perusahaan']]},
  {j:'Larangan',i:[['','Datang terlambat tanpa alasan jelas atau tidak masuk kerja tanpa izin (alpha)'],['','Dilarang merokok di jam kerja. Merokok hanya diperbolehkan pada saat istirahat dan coffee break di area tertentu seperti gazebo, bukan di area kerja.'],['','Terlibat dengan judi online, pinjaman online, mengonsumsi obat-obatan terlarang dan miras yang dapat memengaruhi kinerja dan perusahaan'],['','Melakukan pelanggaran, pencurian atau kecurangan']]},
@@ -4143,7 +4143,18 @@ function kpiDinilai(id){const e=S.emps[id];if(!e)return false;const j=normJab(e.
 // Cari karyawan aktif dari nama: sama persis, atau semua kata nama dicari ada di namanya. Hanya dipakai bila hasilnya tepat satu.
 function cariNama(n){const N=x=>String(x||'').toUpperCase().replace(/[^A-Z ]/g,' ').trim().split(/\s+/).filter(Boolean);const w=N(n);const em=empList();
   const sama=em.filter(e=>N(e.nama).join(' ')===w.join(' '));if(sama.length)return sama;return em.filter(e=>{const v=N(e.nama);return w.every(x=>v.includes(x))})}
-const MIGRATIONS=[{id:'2026-12-17-pic',run:async db=>{
+const MIGRATIONS=[{id:'2026-12-29-pp-cuti',run:async db=>{
+  // Peraturan yang sudah tersimpan: pengajuan cuti H-7 dan batas cuti berturut-turut (operasional 2 hari, staff office 4 hari)
+  const ref=db.doc('dokumen/peraturan');const snap=await ref.get();const raw=snap.exists&&snap.data();if(!raw||!Array.isArray(raw.poin))return [];const d=ppFromDb(raw);
+  const H7='Cuti diajukan kepada atasan dan HRD paling lambat 7 hari sebelumnya (H-7).',MAX='Cuti karyawan bagian operasional maksimal 2 hari berturut-turut, sedangkan untuk staff office maksimal 4 hari berturut-turut.';
+  let p=d.poin.find(x=>/cuti/i.test(x.j||''));if(!p){p={j:'Izin dan cuti',i:[]};d.poin.splice(Math.min(3,d.poin.length),0,p)}
+  let ch=false;const k=p.i.findIndex(x=>/cuti diajukan/i.test(x[1]||''));
+  if(k>=0){if(p.i[k][1]!==H7){p.i[k]=[p.i[k][0]||'baru',H7];ch=true}}else{p.i.push(['baru',H7]);ch=true}
+  if(!p.i.some(x=>/berturut-turut/i.test(x[1]||''))){const j=p.i.findIndex(x=>x[1]===H7);p.i.splice(j+1,0,['baru',MAX]);ch=true}
+  if(!ch)return [];d.diubah=new Date().toISOString();const out=ppToDb(d);await ref.set(out);(S.dok=S.dok||{}).peraturan=out;
+  logAct('data','Mengubah Peraturan Perusahaan',{ket:'Cuti diajukan H-7; batas cuti berturut-turut operasional 2 hari, staff office 4 hari'});
+  return ['peraturan cuti (H-7, batas cuti berturut-turut)']}},
+{id:'2026-12-17-pic',run:async db=>{
   // Akses portal PIC untuk Gustiar, Dede Tarmana, Teguh, Wawan Anjani. Link pribadi dikirim HRD dari Pengaturan → Akses PIC.
   const out=[],gagal=[];for(const n of ['Gustiar','Dede Tarmana','Teguh','Wawan Anjani']){const f=cariNama(n);if(f.length!==1){gagal.push(n+(f.length?' (ada '+f.length+' nama mirip)':' (tidak ditemukan)'));continue}
     const e=f[0];const ref=db.doc('pic/'+e.id);if((await ref.get()).exists)continue;
