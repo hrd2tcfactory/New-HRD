@@ -171,7 +171,7 @@ input.cellin{width:64px;padding:3px 6px;text-align:right;font-family:var(--f-mon
 .slip .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:13px}.slip .cols3 span{display:block;font-size:11px;color:var(--muted)}.slip .ttd{height:34px;display:flex;align-items:flex-end}.slip .ttd img{max-height:34px;max-width:100%;background:#fff;border-radius:3px}
 .slip .terb{font-style:italic;color:var(--muted);font-size:12.5px}
 .list{display:flex;flex-direction:column}
-.li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+.li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}.ajh{all:unset;cursor:pointer;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.ajh:hover .name{text-decoration:underline}.ajh:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.ajh .car{color:var(--muted);width:12px}.ajl{color:var(--accent);font-weight:600;text-decoration:none}.ajl:hover{text-decoration:underline}.ajd{margin:8px 0 4px 18px}.ajt{border-collapse:collapse;font-size:13px;margin-top:6px;width:100%}.ajt th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--surface-2)}.ajt td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}.ajt td.num{font-family:var(--f-mono);white-space:nowrap}.ajt tr.tot td{font-weight:700;border-bottom:0}
 .li:last-child{border-bottom:none}
 .li .t{flex:1;min-width:0}
 .li .t div{overflow:hidden;text-overflow:ellipsis}
@@ -1735,7 +1735,7 @@ async function saveLoan(id){
 const AJU_T={jam:'Jam',LM:'Minggu',LTM:'Tanggal Merah'};
 const AJU_ST={hrd:['Menunggu HRD','p-warn'],disetujui:['Disetujui','p-ok'],ditolak:['Ditolak','p-bad'],batal:['Dibatalkan','p-mute']};
 function ajuTgl(p){return p.jenis==='lembur'?[p.tanggal]:(p.tanggalList||[])}
-function ajuJudul(p){return p.jenis==='lembur'?'SPKL '+AJU_T[p.tipe]+' · '+(p.baris||[]).length+' orang · '+HARI[parse(p.tanggal).getDay()]+' '+fmtD(p.tanggal)+' · '+(p.totalJam||0)+' jam'
+function ajuJudul(p){return p.jenis==='lembur'?'SPKL '+AJU_T[p.tipe]+' · lembur '+HARI[parse(p.tanggal).getDay()]+' '+fmtD(p.tanggal)+' · '+(p.baris||[]).length+' orang · '+(p.totalJam||0)+' jam'
   :'Cuti · '+p.nama+' · '+(p.dari===p.sampai?fmtD(p.dari):fmtD(p.dari)+' – '+fmtD(p.sampai))+' · '+p.hari+' hari'}
 function ajuSub(p){if(p.jenis==='lembur')return (p.baris||[]).map(r=>r.nama+' '+r.mulai+'–'+r.selesai+' ('+r.jam+' j) '+r.kerja).join(' · ');
   return 'Diajukan '+fmtD(p.tglAju||String(p.dibuat).slice(0,10))+((p.lewat||[]).length?' · tidak dihitung: '+p.lewat.map(x=>{const [d,...k]=x.split(' ');return fmtD(d).replace(/ \d{4}$/,'')+' ('+k.join(' ')+')'}).join(', '):'')+(p.alasan?' · '+p.alasan:'')}
@@ -1749,22 +1749,33 @@ function ajuCek(p){const w=[];const kunci=[...new Set(ajuTgl(p).map(d=>keyFor(pa
       if(p.tipe==='jam'){const v=+(((per.lembur||{})[r.id]||{})[p.tanggal])||0;if(v&&v!==r.jam)ad.push(r.nama+' sudah '+v+' jam')}
       else{const v=((per.absensi||{})[r.id]||{})[p.tanggal];if(v&&v!==p.tipe)ad.push(r.nama+' = '+v)}});
     if(ad.length)w.push({t:'Sudah terisi (akan ditimpa): '+ad.join(', ')});
-    if(p.tipe==='LTM'&&!holidays().has(p.tanggal))w.push({t:'Tanggal belum tercatat sebagai tanggal merah di Pengaturan'})}
+    if(p.tipe==='LTM'&&!holidays().has(p.tanggal))w.push({t:'Tanggal belum tercatat sebagai tanggal merah di Pengaturan'});
+    if((p.tanda||[]).some(x=>/setelah lembur/.test(x)))w.push({t:'Diajukan setelah lembur (lembur '+fmtD(p.tanggal)+', diajukan '+fmtD(String(p.dibuat).slice(0,10))+')'})}
   return w}
+// Rincian pengajuan yang dibuka dengan klik: daftar orang SPKL / tanggal cuti
+function ajuRinci(p){const th=a=>'<tr>'+a.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+  if(p.jenis==='lembur')return '<div class="ajd"><div class="sub">Tanggal lembur <b>'+esc(HARI[parse(p.tanggal).getDay()]+', '+fmtD(p.tanggal))+'</b> · diajukan '+esc(fmtD(String(p.dibuat).slice(0,10)))+'</div><table class="ajt">'+th(['No','Nama','Bagian','Jam lembur','Jam','Pekerjaan'])+
+    (p.baris||[]).map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.nama)+'</b></td><td>'+esc(r.bagian||r.jabatan||'—')+'</td><td class="num">'+esc(r.mulai+'–'+r.selesai)+'</td><td class="num">'+r.jam+'</td><td>'+esc(r.kerja||'')+'</td></tr>').join('')+
+    '<tr class="tot"><td></td><td colspan="3">Total '+(p.baris||[]).length+' orang</td><td class="num">'+(p.totalJam||0)+'</td><td></td></tr></table></div>';
+  const tl=p.tanggalList||[];return '<div class="ajd"><table class="ajt">'+th(['Nama','Bagian','Tanggal cuti dihitung','Tidak dihitung','Alasan','Atasan'])+
+    '<tr><td><b>'+esc(p.nama)+'</b></td><td>'+esc(p.bagian||p.jabatan||'—')+'</td><td>'+esc(tl.map(d=>HARI[parse(d).getDay()].slice(0,3)+' '+fmtD(d).replace(/ \d{4}$/,'')).join(', '))+' <span class="sub">('+tl.length+' hari)</span></td><td>'+esc((p.lewat||[]).map(x=>{const [d,...k]=x.split(' ');return fmtD(d).replace(/ \d{4}$/,'')+' ('+k.join(' ')+')'}).join(', ')||'—')+'</td><td>'+esc(p.alasan||'—')+'</td><td>'+esc((p.atasan||{}).nama||'—')+'</td></tr></table>'+
+    '<div class="sub" style="margin-top:6px">Diajukan '+esc(fmtD(p.tglAju||String(p.dibuat).slice(0,10)))+'</div></div>'}
 function addDaysISO(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
 function ajuAman(p){return p.status==='hrd'&&!ajuCek(p).length}
 function vAju(){ajuPing();const all=Object.entries(S.aju).map(([id,p])=>Object.assign({_id:id},p)).filter(p=>AJU_ST[p.status]);const f=S.ajuF||'hrd';const ro=S.readonly;
-  const rows=all.filter(p=>f==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===f).sort((a,b)=>f==='hrd'?String(a.dibuat).localeCompare(String(b.dibuat)):String(b.dibuat).localeCompare(String(a.dibuat)));
-  const n=k=>all.filter(p=>k==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===k).length;const aman=all.filter(ajuAman).length;const pics=Object.values(S.pic||{}).filter(x=>x.aktif!==false);
+  const J=S.ajuJ||'semua';const stOk=p=>f==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===f;const rows=all.filter(p=>J==='semua'||p.jenis===J).filter(p=>f==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===f).sort((a,b)=>f==='hrd'?String(a.dibuat).localeCompare(String(b.dibuat)):String(b.dibuat).localeCompare(String(a.dibuat)));
+  const allJ=all.filter(p=>J==='semua'||p.jenis===J);const n=k=>allJ.filter(p=>k==='minta'?p.status==='disetujui'&&p.mintaBatal:p.status===k).length;const aman=all.filter(ajuAman).length;const pics=Object.values(S.pic||{}).filter(x=>x.aktif!==false);
   const bebas=empList().filter(e=>e.cutiLiburBebas).map(e=>e.nama);
   return topbar('Pengajuan',false,ro?'':(aman?'<button class="btn primary" data-act="ajuSemua">Setujui semua yang aman ('+aman+')</button>':'')+'<button class="btn" data-act="picAkses">Akses PIC ('+pics.length+')</button>')+
   (ajuSrv.v===false?'<div class="panel" style="padding:12px 14px"><span class="pill p-warn">Portal PIC belum aktif</span> <span class="sub">Server butuh <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel (lihat Panduan → Portal PIC). Setelah itu portal langsung bisa dipakai.</span></div>':'')+
   '<p class="note" style="margin:0">PIC mengisi di <b>'+esc(location.origin+'/pic')+'</b> (pilih nama + PIN; PIN pertama dibuat dengan kode aktivasi atau link dari Akses PIC). Hari Minggu tidak dihitung cuti; tanggal merah tidak dihitung untuk: <b>'+(bebas.length?esc(bebas.join(', ')):'belum ada')+'</b> (atur di Data karyawan → Cuti). '+
   'Setelah disetujui: cuti → kode C di Absensi, SPKL Jam → Lembur, SPKL Minggu/Tanggal Merah → kode LM/LTM di Absensi.</p>'+
+  '<div class="seg2" role="group" aria-label="Jenis pengajuan">'+[['semua','Semua',all],['lembur','SPKL / lembur',all.filter(p=>p.jenis==='lembur')],['cuti','Cuti',all.filter(p=>p.jenis==='cuti')]].map(([k,l,a])=>'<button data-act="ajuJ" data-id="'+k+'" aria-pressed="'+(J===k)+'">'+l+' ('+a.filter(stOk).length+')</button>').join('')+'</div>'+
   '<div class="row">'+[['hrd','Menunggu HRD'],['minta','Minta batal'],['disetujui','Disetujui'],['ditolak','Ditolak'],['batal','Dibatalkan']].filter(([k])=>k!=='minta'||n(k)||f==='minta').map(([k,l])=>'<button class="btn'+(f===k?' primary':'')+'" data-act="ajuF" data-id="'+k+'">'+l+' ('+n(k)+')</button>').join('')+'</div>'+
   '<div class="list">'+(rows.length?rows.map(p=>{const s=AJU_ST[p.status];const w=p.status==='hrd'?ajuCek(p):[];const keras=w.some(x=>x.keras);
-    const sc=p.jenis==='cuti'&&S.emps[p.empId]?cutiSisa(S.emps[p.empId],cutiYearOf(p.dari)):null;const sisa=sc==null?'':'<span class="pill p-mute">Sisa cuti '+(p.status==='hrd'?sc+' → '+(sc-p.hari):sc)+'</span> ';
-    return '<div class="li" style="align-items:flex-start;gap:12px"><div class="t" style="flex:1;min-width:0"><div class="name">'+esc(ajuJudul(p))+(p.nomor?' <span class="sub">'+esc(p.nomor)+'</span>':'')+'</div><div class="sub">'+esc(ajuSub(p))+'</div>'+
+    const op=(S.ajuOpen||{})[p._id];const sc=p.jenis==='cuti'&&S.emps[p.empId]?cutiSisa(S.emps[p.empId],cutiYearOf(p.dari)):null;const sisa=sc==null?'':'<span class="pill p-mute">Sisa cuti '+(p.status==='hrd'?sc+' → '+(sc-p.hari):sc)+'</span> ';
+    return '<div class="li" style="align-items:flex-start;gap:12px"><div class="t" style="flex:1;min-width:0"><button class="ajh" data-act="ajuBuka" data-id="'+esc(p._id)+'" aria-expanded="'+!!op+'"><span class="car" aria-hidden="true">'+(op?'▾':'▸')+'</span><span class="name">'+esc(ajuJudul(p))+'</span>'+(p.nomor?' <span class="sub">'+esc(p.nomor)+'</span>':'')+'</button>'+
+     (op?ajuRinci(p):'<div class="sub" style="margin-left:18px">'+(p.jenis==='lembur'?esc((p.baris||[]).map(r=>r.nama).join(', ')):esc(ajuSub(p)))+' · <a href="#" class="ajl" data-act="ajuBuka" data-id="'+esc(p._id)+'">lihat rincian</a></div>')+
      '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="pill '+s[1]+'">'+esc(s[0])+'</span>'+(p.status==='hrd'?(w.length?'':'<span class="pill p-ok">Aman</span>'):'')+sisa+'<span class="sub">oleh '+esc((p.oleh||{}).nama||'—')+' · masuk '+esc(fmtD(String(p.dibuat).slice(0,10)))+'</span></div>'+
      (p.alasanTolak?'<div class="sub" style="color:var(--bad)">Alasan ditolak: '+esc(p.alasanTolak)+'</div>':'')+
      (p.status==='disetujui'&&p.mintaBatal?'<div class="sub" style="color:var(--warn)">⚠ '+esc(p.mintaBatal.oleh||'PIC')+' minta dibatalkan: '+esc(p.mintaBatal.alasan||'')+'</div>':'')+
@@ -1835,8 +1846,9 @@ async function ajuPdf(id){const p=S.aju[id];if(!p)return;if(!window.jspdf){toast
     doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('SURAT PERINTAH KERJA LEMBUR',L+34+(W-34)/2,15,{align:'center'});
     doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(String(st.nama||'CV. Sopandi Tekno Utama')+' · No. '+(p.nomor||'(belum disetujui HRD)'),L+34+(W-34)/2,20.5,{align:'center'})};
   head();let y=30;doc.setFontSize(8.5);
-  const f=(k,v,x,w)=>{doc.setFont('helvetica','bold');doc.text(k,x,y);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(String(v),w)[0],x+28,y);doc.setLineWidth(.15);doc.line(x+27,y+1,x+28+w,y+1)};
-  f('HARI / TANGGAL',':  '+HARI[parse(p.tanggal).getDay()]+', '+fmtD(p.tanggal),L,62);f('JENIS LEMBUR',':  '+AJU_T[p.tipe],L+100,64);y+=5;
+  const f=(k,v,x,w)=>{doc.setFont('helvetica','bold');doc.text(k,x,y);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(String(v),w)[0],x+31,y);doc.setLineWidth(.15);doc.line(x+30,y+1,x+31+w,y+1)};
+  f('TANGGAL LEMBUR',':  '+HARI[parse(p.tanggal).getDay()]+', '+fmtD(p.tanggal),L,62);f('JENIS LEMBUR',':  '+AJU_T[p.tipe],L+100,62);y+=6;
+  {const ta=String(p.dibuat||'').slice(0,10);f('TGL. PENGAJUAN',':  '+(ta?HARI[parse(ta).getDay()]+', '+fmtD(ta):'—'),L,62)}y+=5;
   const C=[['NO',8],['NRP / ID',16],['NAMA KARYAWAN',40],['BAGIAN',28],['MULAI',14],['SELESAI',14],['JAM',10],['PEKERJAAN',64]];let x0;
   const row=(v,hd)=>{const lines=hd?[1]:doc.splitTextToSize(String(v[7]),C[7][1]-2.5);const h=hd?7:Math.max(6.5,lines.length*3.4+3);if(y+h>124){doc.addPage();head();y=30}
     x0=L;doc.setLineWidth(.25);if(hd){doc.setFillColor(238,240,244);doc.rect(L,y,W,h,'F')}doc.setFont('helvetica',hd?'bold':'normal');doc.setFontSize(hd?7:8);
@@ -3881,6 +3893,8 @@ document.addEventListener('click',async ev=>{
   if(a==='cutiRekap')return cutiRekap();
   if(a==='ngAbsen')return ngAbsenForm();
   if(a==='ajuF'){S.ajuF=id;return render(true)}
+  if(a==='ajuJ'){S.ajuJ=id;return render(true)}
+  if(a==='ajuBuka'){ev.preventDefault();S.ajuOpen=Object.assign({},S.ajuOpen,{[id]:!(S.ajuOpen||{})[id]});return render(true)}
   if(a==='ajuOk')return ajuOk(id);
   if(a==='ajuNo')return ajuNoForm(id);
   if(a==='ajuHapus')return ajuHapus(id);

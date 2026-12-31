@@ -41,7 +41,7 @@ test('Approval Cuti menolak nama di luar daftar, tanggal terbalik, dan cuti yang
   assert.match(P.periksaCuti({ tglAju: '2026-12-20', items: [{ empId: 'K1', dari: '2026-12-28' }] }, ctx).err, /setelah hari ini/);
 });
 
-test('SPKL: jam, karyawan dan pekerjaan per baris; wajib sebelum lembur; jenis Minggu harus hari Minggu', () => {
+test('SPKL: jam, karyawan dan pekerjaan per baris; tanggal lampau boleh tapi ditandai; jenis Minggu harus hari Minggu', () => {
   const ok = P.periksaSpkl({ tanggal: '2026-12-19', tipe: 'jam', baris: [
     { empId: 'K1', mulai: '17:00', selesai: '20:00', kerja: 'Kejar order' },
     { empId: 'K3', mulai: '17.00', selesai: '19.00', kerja: 'Packing' },
@@ -49,7 +49,8 @@ test('SPKL: jam, karyawan dan pekerjaan per baris; wajib sebelum lembur; jenis M
   assert.equal(ok.err, undefined);
   assert.deepEqual(ok.data.baris.map((b) => [b.nama, b.bagian, b.jam]), [['ANDI', 'Produksi CNC', 3], ['CITRA', 'Gudang', 2]]);
   assert.equal(ok.data.totalJam, 5);
-  assert.match(P.periksaSpkl({ tanggal: '2026-12-17', tipe: 'jam', baris: [{ empId: 'K1', mulai: '09:00', selesai: '12:00', kerja: 'x' }] }, ctx).err, /sebelum lembur/);
+  assert.match(P.periksaSpkl({ tanggal: '2026-12-17', tipe: 'jam', baris: [{ empId: 'K1', mulai: '09:00', selesai: '12:00', kerja: 'x' }] }, ctx).data.tanda.join(), /setelah lembur/);
+  assert.match(P.periksaSpkl({ tanggal: '2026-11-01', tipe: 'jam', baris: [{ empId: 'K1', mulai: '17:00', selesai: '20:00', kerja: 'x' }] }, ctx).err, /31 hari/);
   assert.equal(P.periksaSpkl({ tanggal: '2026-12-17', tipe: 'jam', baris: [{ empId: 'K1', mulai: '17:00', selesai: '20:00', kerja: 'x' }] }, ctx).err, undefined);
   assert.match(P.periksaSpkl({ tanggal: '2026-12-19', tipe: 'LM', baris: [{ empId: 'K1', mulai: '08:00', selesai: '16:00', kerja: 'x' }] }, ctx).err, /bukan hari Minggu/);
   assert.match(P.periksaSpkl({ tanggal: '2026-12-19', tipe: 'jam', baris: [{ empId: 'K1', mulai: '17:00', selesai: '20:00', kerja: '' }] }, ctx).err, /isi pekerjaan/);

@@ -63,7 +63,7 @@ body.wide .c{max-width:1500px}
 .mx .fu{background-image:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 5px)}.mx th.td{background:var(--acc)!important;color:#fff}
 .mx .ot{background:var(--oks)!important;font-weight:700;min-width:36px}
 .mx td.kos{text-align:left;padding:14px;white-space:normal}
-.pper{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13.5px;color:var(--muted)}.pper b{color:var(--fg)}.pper input[type=date]{width:auto;margin:0;padding:6px 8px}
+.spaju{font-size:13.5px;color:var(--muted);margin:2px 0 8px}.spaju b{color:var(--fg)}.pper{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13.5px;color:var(--muted)}.pper b{color:var(--fg)}.pper input[type=date]{width:auto;margin:0;padding:6px 8px}
 .tpv{max-height:300px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px}.tpv table{border-collapse:collapse;width:100%;font-size:13px}.tpv th,.tpv td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.tpv th{position:sticky;top:0;background:var(--card);color:var(--muted);font-weight:500}.tpv select{margin:0;padding:5px;max-width:230px}
 #tTx{font:12px ui-monospace,monospace;margin-top:8px}
 .dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.dnav b{font-size:15.5px;text-align:center}
@@ -104,8 +104,9 @@ body.wide .c{max-width:1500px}
  <div class="note">Pengajuan cuti akan dikirim ke bagian HRD untuk approval request</div><div id="eCuti"></div>
  <div class="sticky"><button class="btn" id="bCuti">Kirim</button></div></section>
 
-<section id="vSpkl" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Ajukan SPKL</h2><div class="sub">Surat Perintah Kerja Lembur · wajib sebelum lembur</div>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Tanggal<input id="spTgl" type="date"></label><label>Jenis <span id="spAuto" style="color:var(--ok)"></span><select id="spTipe"><option value="jam">Jam</option><option value="LM">Minggu</option><option value="LTM">Tanggal Merah</option></select></label></div>
+<section id="vSpkl" class="card" hidden><button class="back" data-go="home">← Beranda</button><h2>Ajukan SPKL</h2><div class="sub">Surat Perintah Kerja Lembur · sebaiknya diajukan sebelum lembur</div>
+ <div class="spaju">Tanggal pengajuan: <b id="spAju"></b> <span class="sub">(otomatis, hari ini)</span></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Tanggal lembur <span style="color:var(--bad)">*</span><input id="spTgl" type="date" required></label><label>Jenis <span id="spAuto" style="color:var(--ok)"></span><select id="spTipe"><option value="jam">Jam</option><option value="LM">Minggu</option><option value="LTM">Tanggal Merah</option></select></label></div>
  <div id="spInfo"></div>
  <label>Daftar lembur <span class="sub">(bagian otomatis dari nama)</span></label>
  <div class="sp"><div class="sph"><span>Karyawan</span><span>Jam</span><span>Pekerjaan</span><span></span></div><div id="rows"></div></div>
@@ -481,13 +482,14 @@ function jml(r){const a=mnt(r.mulai),b=mnt(r.selesai);if(a==null||b==null)return
 // Jenis SPKL dari tanggal: tanggal merah (daftar HRD) → Tanggal Merah (LTM), Minggu → Minggu (LM), selain itu → Jam.
 function tipeDari(t){if(!t)return 'jam';if((D.libur||[]).includes(t))return 'LTM';return pd(t).getUTCDay()===0?'LM':'jam'}
 const HRP=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-function spInfo(){const t=$('#spTgl').value,v=$('#spTipe').value;if(!t){$('#spInfo').innerHTML='';$('#spAuto').textContent='';return}
+function spInfo(){const t=$('#spTgl').value,v=$('#spTipe').value;if(!t){$('#spInfo').innerHTML='<div class="note" style="font-size:13px">Pilih <b>tanggal karyawan lembur</b>, boleh tanggal yang sudah lewat. Tanggal ini yang masuk ke Lembur/Absensi HRD.</div>';$('#spAuto').textContent='';return}
   const auto=tipeDari(t);const nm=(D.liburNama||{})[t];const hr=HRP[pd(t).getUTCDay()]+' '+fmt(t);$('#spAuto').textContent=v===auto?'· otomatis':'';
   let h;if(v==='LTM')h=(auto==='LTM'?'🔴 '+esc(hr)+(nm?' · <b>'+esc(nm)+'</b>':' · tanggal merah')+'<br>Disetujui HRD → masuk Absensi sebagai <b>LTM</b> (lembur tanggal merah).':'⚠️ '+esc(hr)+' belum tercatat sebagai tanggal merah di HRD. Tetap terkirim, ditandai untuk HRD.');
   else if(v==='LM')h=pd(t).getUTCDay()===0?esc(hr)+' → disetujui masuk Absensi sebagai <b>LM</b>.':'⚠️ Jenis Minggu: pilih tanggal hari Minggu.';
   else h=esc(hr)+(auto==='jam'?' · hari kerja':'')+' → jam lembur masuk ke <b>Lembur</b>.'+(auto!=='jam'?' <span style="color:var(--warn)">(tanggal ini '+(auto==='LTM'?'tanggal merah':'hari Minggu')+')</span>':'');
+  if(t<D.hariIni)h='⏱️ Lembur sudah lewat ('+esc(hr)+'). Tetap terkirim, ditandai <b>diajukan setelah lembur</b> untuk HRD.<br>'+h;
   $('#spInfo').innerHTML='<div class="'+(h.startsWith('⚠️')?'err':v==='jam'?'note':'okm')+'" style="font-size:13px">'+h+'</div>'}
-function renderSpkl(){if(!$('#spTgl').value){$('#spTgl').value=D.hariIni;$('#spTipe').value=tipeDari(D.hariIni)}$('#spTgl').min=D.hariIni;spInfo();
+function renderSpkl(){$('#spAju').textContent=HRP[pd(D.hariIni).getUTCDay()]+', '+fmt(D.hariIni);$('#spTgl').min=pAdd(D.hariIni,-31);$('#spTgl').max=pAdd(D.hariIni,60);spInfo();
   $('#rows').innerHTML=SP.rows.map((r,i)=>{const k=D.KM[r.empId];const j=jml(r);return '<div class="spr" data-i="'+i+'"><div><input class="rnm" data-i="'+i+'" type="search" autocomplete="off" placeholder="🔍 nama" value="'+esc(k?k.nama:r.q)+'"'+(k?' style="font-weight:600"':'')+'>'+(k?'<span class="bg">'+esc(k.bagian||'—')+'</span>':'')+'</div>'+
     '<div class="tm"><input type="time" data-f="mulai" data-i="'+i+'" value="'+esc(r.mulai)+'" aria-label="Jam mulai"><input type="time" data-f="selesai" data-i="'+i+'" value="'+esc(r.selesai)+'" aria-label="Jam selesai"><span class="jm">'+(j!=null?j+' jam':'')+'</span></div>'+
     '<div><textarea data-f="kerja" data-i="'+i+'" maxlength="200" rows="3" placeholder="Pekerjaan…">'+esc(r.kerja)+'</textarea></div><button class="del" data-del="'+i+'" aria-label="Hapus baris">✕</button></div>'}).join('');sumSp()}
@@ -503,9 +505,10 @@ $('#spTipe').onchange=()=>{msg('#eSpkl','');spInfo()};
 $('#spTgl').onchange=()=>{$('#spTipe').value=tipeDari($('#spTgl').value);msg('#eSpkl','');spInfo()};
 $('#bSpkl').onclick=async()=>{const b=$('#bSpkl');msg('#eSpkl','');const rows=SP.rows.filter(r=>r.empId||r.q||(r.kerja&&r.kerja.trim()));
   const bad=rows.findIndex(r=>!r.empId);if(bad>=0){msg('#eSpkl','Baris '+(SP.rows.indexOf(rows[bad])+1)+': pilih nama karyawan dari daftar.');return}
+  if(!$('#spTgl').value){msg('#eSpkl','Isi tanggal lembur.');$('#spTgl').focus();return}
   if(!rows.length){msg('#eSpkl','Tambahkan minimal satu karyawan.');return}b.disabled=true;
   try{const r=await api({a:'spkl',tanggal:$('#spTgl').value,tipe:$('#spTipe').value,baris:rows.map(x=>({empId:x.empId,mulai:x.mulai,selesai:x.selesai,kerja:x.kerja}))});
-    SP.rows=[kosongRow({})];renderSpkl();msg('#eSpkl','Terkirim ke HRD: '+esc(r.ringkas[0])+'.',true);muat().catch(()=>{})}
+    SP.rows=[kosongRow({})];$('#spTgl').value='';$('#spTipe').value='jam';renderSpkl();msg('#eSpkl','Terkirim ke HRD: '+esc(r.ringkas[0])+'.',true);muat().catch(()=>{})}
   catch(e){if(!authErr(e,'spkl'))msg('#eSpkl',esc(e.message))}finally{b.disabled=false}};
 
 // ---------- SOP & Peraturan ----------
